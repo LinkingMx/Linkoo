@@ -21,3 +21,7 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-05 | Interfaz en inglés por ahora | Consistencia con upstream; español pendiente |
 | 2026-12-05 | Trabajo con enjambre de agentes Sonnet supervisados; Docker lo corre solo el supervisor | 4 GB de RAM en Docker Desktop |
 | 2026-12-05 | Esta bóveda es la fuente de verdad; lo liberado se borra de [[Pendientes]] | Memoria persistente sin basura |
+| 2026-12-05 | La bóveda vive en el repo (`nod/vault/`, `vault/` enlace simbólico en la raíz), no en la carpeta padre | Versionada y respaldada junto al código |
+| 2026-12-05 | Toda actualización de la bóveda la hace un agente Sonnet dedicado | Orden y consistencia; pedido del dueño |
+| 2026-12-05 | Cada actualización de la bóveda se commitea y se sube (rama `docs/...`, fast-forward a `main`, push) | La bóveda está en repo público |
+| 2026-12-05 | Por ser pública, la bóveda nunca lleva secretos, teléfonos ni datos de clientes | Privacidad de clientes |

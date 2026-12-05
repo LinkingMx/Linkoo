@@ -5,7 +5,7 @@ tags: [linkoo]
 ---
 # Inicio
 
-Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El código vive en `nod/` (repo `LinkingMx/Linkoo`); esta bóveda explica el porqué y el estado.
+Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El código vive en `nod/` (repo `LinkingMx/Linkoo`); esta bóveda explica el porqué y el estado. Vive en `vault/` dentro del repo (público): `vault/` en la raíz es un enlace simbólico a `nod/vault/`.
 
 ## Estado
 - [[Pendientes]]: lo que falta, en curso e ideas. Lo liberado se borra de aquí.
@@ -33,4 +33,6 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 2. Al liberar algo (en `main` de `origin`): **borrarlo de [[Pendientes]]** y actualizar la nota del módulo y su `actualizado:`.
 3. Decisión nueva y no obvia: una línea fechada en [[Decisiones]].
 4. Sin notas sueltas: solo las de este índice. Si hace falta una nota nueva, se enlaza aquí en la misma edición.
-5. Español, wikilinks, rutas en `código`. Inferencias como `> [!question] Inferencia`. Nunca secretos ni valores de `.env`.
+5. Español, wikilinks, rutas en `código`. Inferencias como `> [!question] Inferencia`. Nunca secretos, valores de `.env`, teléfonos ni datos de clientes: la bóveda es **pública** (repo `LinkingMx/Linkoo`).
+6. Toda actualización de la bóveda la hace un agente Sonnet dedicado.
+7. Cada actualización se commitea y se sube: rama `docs/...` desde `main`, fast-forward a `main` y push a `origin`. `vault/.gitignore` excluye workspace, caché y papelera de Obsidian.

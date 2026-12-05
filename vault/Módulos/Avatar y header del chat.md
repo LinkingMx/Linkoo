@@ -9,7 +9,7 @@ tags: [linkoo, avatar, ui]
 
 Mascota de Linkoo en la cabecera del chat: avatar con estados vivos, pastilla de estado y un mini terminal (`linkoo.log`) con la actividad. Parte de [[Marca e interfaz]]; ver también [[Mapa de cambios vs upstream]] y [[Pruebas y checks]].
 
-Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada). Pendientes: [[Pendientes]].
+Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada), `f0ff3d88` (7 clips de IA: todos los moods animados, incluido `typing`). Pendientes: [[Pendientes]].
 
 ## Origen y diseño elegido
 
@@ -65,7 +65,7 @@ Tiempos (`useAvatarState`): subir de prioridad es inmediato; bajar espera un **h
 | idle | neutral | idle | Ready when you are |
 | thinking | thinking | thinking | Thinking |
 | working | working | working | status (step/sitio/tool) |
-| typing | neutral | working | Typing |
+| typing | neutral | typing | Typing |
 | waiting | listening | waiting | status; prefijo `▸ ` |
 | done | happy | done | Done |
 | error | error | error | Something went wrong; prefijo `! ` |
@@ -102,9 +102,11 @@ Máx. 8 líneas guardadas, 4 visibles; el reloj `HH:MM` es el de la última lín
 
 Estáticos `public/mascot/<frame>@1x|@2x.webp` (128/256 px, ~1.7-2 KB y ~4-5 KB): neutral, happy, thinking, surprised, sleepy, love salen de la hoja 3D `/Users/armingkings/ClaudeCodeDirectories/Websites/Linking Mobbin Hex/mascota-3d/expresiones-violeta.png`; **error, working, listening** son nuevos (Higgsfield Seedream 5.0 Flash), alineados a <= 1 px.
 
-Animados `public/mascot/anim/<mood>@1x|@2x.webp`: idle, thinking, working, waiting, done, error, offline (p. ej. idle 92 KB @2x / 36 KB @1x; offline 95 KB @2x). Presupuesto: **<= 150 KB @2x y <= 60 KB @1x** (el script reintenta una vez con menos calidad y 8 fps).
-- **idle** = clip IA de Higgsfield Seedance 2.0 Mini 480p, 4 s, con segmento de 2,25 s en ping-pong.
-- El resto son procedurales desde los stills (`procedural --from`).
+Animados `public/mascot/anim/<mood>@1x|@2x.webp`: los **8 moods** (idle, thinking, working, typing, waiting, done, error, offline) son clips de IA; `MOOD_ANIM.typing` en `mascot-header.tsx` apunta a `typing` (antes `working`). Tamaños @2x/@1x en KB: working 99,6/41,7; typing 105,3/41,9; waiting 139,6/49,3 (q70, 12 fps); done 106,3/46,4; error 114,4/47,5; offline 96,8/40,3; thinking 85,6/32,5 (el resto q50, 8 fps); idle 92/36. Presupuesto: **<= 150 KB @2x y <= 60 KB @1x** (el script reintenta una vez con menos calidad y 8 fps).
+- Todos son clips de Higgsfield Seedance 2.0 Mini, 480p, 4 s, 1:1, sin audio, rol `start_image` únicamente; se usa el segmento de 2,25 s en ping-pong.
+- Ya no se usa `procedural` como fuente de working/waiting/error (queda como respaldo).
+- Imágenes de inicio (media IDs en Higgsfield): thinking `e4c4c01e-88b7-413a-922f-7f77fc41cf07` (tres puntos), working `eba77cb6-ca61-440d-b21b-bda99eb5ce6c` (ojos concentrados), typing `caf68bef-8060-4383-80c2-7a9456737a23` (neutral), waiting `14a222bf-8dd2-482f-9b02-8e7696603512` (antena brillante), done `4af6c52d-0cbe-4fef-8818-3971bf98cdbe` (^^), error `ec941749-224e-478c-a891-697e71b9d645` (XX), offline `8406eb28-9a81-4e56-93dd-c8e9fb11ce1f` (— —).
+- Patrón de prompt: "Single panel. Locked-off static camera, no zoom, no pan, plain light background. Cute purple robot in a hoodie …<acción del mood>… seamless motion, no cuts."
 
 Regenerar (scripts en `scripts/`):
 
@@ -113,19 +115,21 @@ sh scripts/linkoo-mascot.sh [hoja.png]                 # estáticos (o --single 
 sh scripts/linkoo-mascot-anim.sh procedural [hoja.png] \
   --from working=<png>@<lado>,<x>,<y> --from waiting=... --from error=...
 sh scripts/linkoo-mascot-anim.sh video <clip.mp4> idle --pingpong [--crop WxH+X+Y --start S --dur D]
-# Usado para el idle actual (clip en el scratchpad de la sesión):
-# sh scripts/linkoo-mascot-anim.sh video <hf>/idle.mp4 idle --start 1.0 --dur 2.25 --pingpong
+# Usado para cada mood (idle, thinking, working, typing, waiting, done, error, offline):
+# sh scripts/linkoo-mascot-anim.sh video <clip.mp4> <mood> --start 1.0 --dur 2.25 --pingpong
 ```
 
 > [!warning] Orden
-> Correr `procedural` primero y el comando `video` de idle **al final**: `procedural` sobrescribe `idle`.
+> `procedural` sobrescribe archivos de `anim/` (idle y los moods generados de forma procedural): si se corre, volver a ejecutar después el comando `video` de cada mood para no perder los clips de IA.
 
 Requiere `sips`, `cwebp` y `ffmpeg` (macOS).
 
 ## Costes Higgsfield y lecciones
 
-- Clip idle: ~3,5 créditos (la estimación decía 2). Stills: 3 créditos (un intento falló con paneles divididos; arreglo: referencia cuadrada exacta de 720 px + prompt "single panel").
-- Lección: los roles `start_image`/`end_image` se convirtieron en imágenes de referencia, lo que causó deriva de cámara; el ping-pong arregla el bucle.
+- Clips de IA (480p, 4 s, sin audio): **2 créditos c/u, 14 en total** para los 7 de 2026-12-05 (saldo 149,61 a 135,61); la estimación anterior de ~3,5 era errónea. Stills: 3 créditos (un intento falló con paneles divididos; arreglo: referencia cuadrada exacta de 720 px + prompt "single panel").
+- Lecciones: solo caben **6 trabajos concurrentes** en Higgsfield (el 7.º se rechaza; reenviar). Usar solo `start_image` más "locked-off static camera" mantuvo identidad y encuadre estables. El clip offline tiene una inclinación de cabeza (encaja con "dormido").
+- Pendiente de verificar en vivo (requiere rebuild de Docker): ver [[Pendientes]].
+- Lección anterior: los roles `start_image`/`end_image` se convirtieron en imágenes de referencia, lo que causó deriva de cámara; el ping-pong arregla el bucle.
 
 > [!question] Inferencia
 > `surprised` y `love` no tienen mood asociado en el código leído; probablemente quedan reservados para usos futuros.

@@ -22,6 +22,7 @@ tags: [linkoo, fork]
 | Tests | 20 | medio |
 | Escritorio | ~28 en `desktop/` | medio-alto |
 | Deployment / raíz | `.env.example`, `NOTICE`, `index.html` | bajo |
+| Bóveda | `vault/` (notas Obsidian; `vault/` raíz es enlace simbólico a `nod/vault/`), solo Linkoo | ninguno |
 
 ## Detalle
 

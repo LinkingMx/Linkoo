@@ -8,10 +8,11 @@ tags: [linkoo, pendientes]
 Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se borra de esta lista** y se documenta en la nota del módulo.
 
 ## Bloqueado / espera al dueño
-- [ ] **7 clips de IA del avatar** (pensando, trabajando, escribiendo, te espera, listo, error, sin conexión). Seedance 2.0 Mini 480p 4 s, ~3.5 créditos c/u (~25 total), autorizado por el dueño. Bloqueado por el clasificador de permisos: hace falta la regla `mcp__claude_ai_Higgsfield__generate_video_batch` activa (reiniciar sesión). Las imágenes de inicio ya están subidas a Higgsfield; las rutas locales están en el scratchpad de la sesión (se pierden al reiniciar la Mac: regenerables con `scripts/linkoo-mascot.sh`). Luego: convertir con `scripts/linkoo-mascot-anim.sh video … --pingpong`. Ver [[Avatar y header del chat]].
+- [ ] **Ramas y tags heredados en `origin`**: el fork conserva ~45 ramas de n8n y tags `desktop-v*`. Decidir si se borran (las ramas propias y los worktrees ya se limpiaron). Ver [[Estrategia de fork y actualizaciones]].
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
 
 ## Siguiente
+- [ ] Rebuild Docker y revisar en vivo los 7 clips nuevos del avatar (incluido `typing`). Ver [[Avatar y header del chat]].
 - [ ] Revisar móvil (≤640 px) del header y avatar en emulación de dispositivo; el navegador de pruebas no se achica.
 - [ ] Revisar todos los estados del avatar en vivo (trabajando con herramienta, esperando aprobación, sin conexión) y en modo oscuro.
 - [ ] Fondos transparentes o por tema para los cuadros del avatar (el lila horneado se ve como caja en modo oscuro).
