@@ -141,7 +141,15 @@
   white-space: nowrap;
 }
 .mascot-log-tag {
+  display: inline-block;
+  width: 2ch;
+  margin-right: 1ch;
   color: var(--pixel-drop);
+  font-family: var(--font-mono);
+  font-size: inherit;
+  font-weight: 400;
+  font-variant-emoji: text;
+  text-align: center;
 }
 :root[data-theme='dark'] .mascot-log-tag {
   color: #e88c9b;

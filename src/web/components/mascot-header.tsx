@@ -215,11 +215,13 @@ function MascotTerminal({
       <div className="mascot-terminal-body">
         {lines.map((line) => (
           <div className="mascot-log-line" key={`${line.at}-${line.tag}-${line.text}`}>
-            <span className="mascot-log-tag">{line.tag}</span> {line.text}
+            <span className="mascot-log-tag">{line.tag}</span>
+            {line.text}
           </div>
         ))}
         <div className="mascot-log-line">
-          <span className="mascot-log-tag">›</span> <span className="mascot-log-cursor" />
+          <span className="mascot-log-tag">›</span>
+          <span className="mascot-log-cursor" />
         </div>
       </div>
     </div>
