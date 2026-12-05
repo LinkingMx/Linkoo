@@ -1,1 +1,80 @@
-/* Linkoo brand layer — owner: see plan. Loaded after upstream CSS, before linking.css. */
+/* Linkoo: display + serif faces for page titles (Archivo, Instrument Serif; SIL OFL 1.1). */
+@font-face {
+  font-family: 'Archivo';
+  src: url('/fonts/archivo-latin-wdth-normal.woff2') format('woff2');
+  font-style: normal;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Instrument Serif';
+  src: url('/fonts/instrument-serif-latin-400-italic.woff2') format('woff2');
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --font-display: 'Archivo', 'Hanken Grotesk', system-ui, sans-serif;
+  --font-serif: 'Instrument Serif', Georgia, serif;
+  --display-ink: #31263b;
+  --display-ink-deep: #7a3b52;
+}
+:root[data-theme='dark'] {
+  --display-ink: #faf3f3;
+  --display-ink-deep: #f5c0c0;
+}
+.linking-eyebrow {
+  margin: 0 0 10px;
+  font: 400 12px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.linking-eyebrow span {
+  color: #9c8a90;
+}
+.linking-serif {
+  display: block;
+  margin-bottom: 4px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--foreground);
+}
+.linking-display,
+.settings-sidebar h1.linking-display {
+  font-family: var(--font-display);
+  font-variation-settings: 'wdth' 118;
+  font-weight: 700;
+  font-size: 32px;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  padding-bottom: 0.08em;
+  color: var(--display-ink);
+}
+.settings-sidebar h1.linking-display {
+  font-size: 26px;
+}
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .linking-display {
+    background: linear-gradient(90deg, var(--display-ink), var(--display-ink-deep));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+@media (max-width: 640px) {
+  .linking-serif {
+    font-size: 19px;
+  }
+  .linking-display {
+    font-size: 26px;
+  }
+  .settings-sidebar h1.linking-display {
+    font-size: 22px;
+  }
+}

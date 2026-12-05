@@ -309,7 +309,7 @@ export function AccountSettings({
           <>
             <aside className="settings-sidebar">
               <header>
-                <h1 id={`${id}-heading`} ref={title} tabIndex={-1}>
+                <h1 id={`${id}-heading`} className="linking-display" ref={title} tabIndex={-1}>
                   Settings
                 </h1>
                 {onReplayOnboarding && (

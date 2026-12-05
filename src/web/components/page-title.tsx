@@ -1,10 +1,30 @@
 import { sidebarItems } from '../lib/navigation';
 
+/* Linkoo: short serif taglines per page (decorative; the h1 name stays the label). */
+const taglines: Partial<Record<string, string>> = {
+  '/apps': 'Your tools',
+  '/channels': 'Where we talk',
+  '/tasks': 'On autopilot',
+  '/usage': 'What it costs',
+  '/vault': 'Kept private',
+};
+
 export function PageTitle({ path }: { path: (typeof sidebarItems)[number]['path'] }) {
   const item = sidebarItems.find((entry) => entry.path === path)!;
+  const tagline = taglines[path];
   return (
     <div className="page-title-row">
-      <h1 className="page-title">{item.label}</h1>
+      <div>
+        <p className="linking-eyebrow" aria-hidden="true">
+          <span>┤</span> {item.label} <span>├</span>
+        </p>
+        {tagline && (
+          <span className="linking-serif" aria-hidden="true">
+            {tagline}
+          </span>
+        )}
+        <h1 className="page-title linking-display">{item.label}</h1>
+      </div>
     </div>
   );
 }
