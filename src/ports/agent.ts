@@ -134,7 +134,7 @@ export interface RuntimeContext {
   mcpServers?: ConnectedMcpServer[];
   currentMessageId?: string;
   automatic?: boolean;
-  speech?: { mode: SpeechReplyMode; available: boolean; voiceCall?: boolean };
+  speech?: { mode: SpeechReplyMode; available: boolean; voiceCall?: string };
   firstConversationTurn?: boolean;
   replyTo?: {
     id: string;

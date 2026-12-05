@@ -2908,7 +2908,12 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     const speech = {
       mode: (await dependencies.audioReplies?.()) ?? defaultPreferences.speechReply,
       available: Boolean(dependencies.speech.configured),
-      ...(voiceCall ? { voiceCall: true } : {}),
+      ...(voiceCall
+        ? {
+            voiceCall:
+              "Live voice call: your reply is read aloud. Use under 60 plain spoken words in the owner's language, no lists, tables, links or code; longer detail goes in the chat.",
+          }
+        : {}),
     };
     let scheduleCache: RuntimeContext['scheduleCache'];
     if (turn.source === 'schedule')
