@@ -24,6 +24,7 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 
 ## Módulos
 - [[Marca e interfaz]]
+- [[PWA y teclado móvil]]: teclado nativo en la PWA de iPhone (liberado).
 - [[Privacidad, telemetría y soporte]]
 - [[Avatar y header del chat]]
 - [[Documentación del agente]]

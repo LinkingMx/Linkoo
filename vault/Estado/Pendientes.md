@@ -12,6 +12,8 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 
 ## Siguiente
 - [ ] **Firmar el riesgo de términos de OpenAI** para la voz en vivo (depende de endpoints experimentales de Codex realtime, no documentados) antes de activar `NOD_VOICE_LIVE=1` en clientes. Ver [[Voz en vivo]].
+- [ ] Voz en vivo, por comprobar (aún NO confirmado): que decir "sí" por voz no aprueba una acción (solo el botón en pantalla). Ver [[Voz en vivo]].
+- [ ] Voz en vivo, por comprobar (aún NO confirmado): que la burbuja del chat muestre las palabras literales del dueño. Ver [[Voz en vivo]].
 - [ ] Voz en vivo: `appendSpeech` puede interrumpir audio que aún suena (no hay señal de "terminó de hablar"). Ver [[Voz en vivo]].
 - [ ] Voz en vivo: tareas fallidas o canceladas no se anuncian por voz, y una tarea que hace una pregunta tampoco se habla.
 - [ ] Voz en vivo: verificar la forma de onda del audio remoto en Safari iOS.
@@ -43,4 +45,4 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 Por decisión del dueño (2026-12-05) lo móvil queda en pausa: se considera suficiente por ahora y el foco está en lo demás. No se borra; se retoma solo si el dueño lo pide. Ver [[Decisiones]].
 - [ ] Header móvil (liberado y verificado a ~556 px): falta revisar 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
 - [ ] **¿Ícono de app (PWA) en variante oscura?** Los PNG de pantalla de inicio no pueden seguir el tema; hoy son la variante clara (cumple el brand book). Se puede hacer una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca) si el dueño la quiere. Ver [[Marca e interfaz]].
-- [ ] App móvil propia por cliente.
+- [ ] App móvil propia por cliente. Con un envoltorio nativo se ganarían lo que la PWA no puede: hápticos, cerrar el teclado arrastrando de forma interactiva y sincronía exacta con la animación del teclado. Ver [[PWA y teclado móvil]].

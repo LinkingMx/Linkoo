@@ -44,3 +44,7 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-05 | Sin panel de llamada: el compositor se vuelve barra de llamada (silenciar, cronómetro, forma de onda, colgar); Detener del agente oculto en llamada | Al dueño no le gustó el panel; evita cancelar tareas al colgar |
 | 2026-12-05 | Resultados tardíos de tareas lanzadas en llamada se hablan al terminar; cola de voz única; respuestas >600 bytes se acortan a ~60 palabras + "El detalle completo está en el chat."; colgar nunca cancela trabajo | Patrón de OpenBot (solo patrón, sin copiar código: PolyForm Noncommercial) |
 | 2026-12-05 | Voz en vivo queda detrás de `NOD_VOICE_LIVE=1`; no activarla en clientes hasta que el dueño firme el riesgo de términos de OpenAI | Dependencia experimental de endpoints no documentados |
+| 2026-12-05 | En iPhone, Return envía y no hay salto de línea desde el teclado en pantalla (Shift+Return con teclado externo); la tecla muestra "Enviar" | Se siente como app nativa; el dueño lo aceptó; ver [[PWA y teclado móvil]] |
+| 2026-12-05 | Evitar el zoom al enfocar con inputs de 16 px solo en táctil, sin `maximum-scale` | No se bloquea el zoom de accesibilidad |
+| 2026-12-05 | El teclado se cierra solo con arrastre >10 px o toque en espacio vacío, nunca al hacer scroll ni en `touchstart` | Evita cerrarlo sin querer; ver [[PWA y teclado móvil]] |
+| 2026-12-05 | Hápticos, cierre interactivo del teclado y sincronía exacta quedan para la app nativa, no para la PWA | Límites de la web app; nota en el pendiente "App móvil propia por cliente" |

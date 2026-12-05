@@ -33,6 +33,8 @@ Fuente de marca: `/Users/armingkings/ClaudeCodeDirectories/Websites/Linking Mobb
 - Mascota del chat: ver [[Avatar y header del chat]].
 - Ícono del robot pixel en modo oscuro (`f2cfd737`): debe respetar el brand book (contorno blanco, pantalla oscura, ojos y rayos rosas). `RobotPixels` (`src/web/components/brand.tsx`) rellena la cara con `var(--brand-screen, currentColor)`; `src/web/theme.css` define `--brand-screen` (`var(--ink)` en claro, `var(--black)` #14141c en oscuro). Mismo criterio en `public/favicon.svg` (pantalla oscura bajo `prefers-color-scheme: dark`), `public/connection-loading.html` y `public/connected.html` (`.bot-screen`); `NodGlyph` lo hereda. Los íconos raster se revisaron el 2026-12-05: ver "Íconos de app".
 
+> Teclado y layout móvil de la PWA: ver [[PWA y teclado móvil]].
+
 ## Íconos de app
 Revisados el 2026-12-05 contra el brand book (tinta `#31263b` en marco y visor, Rose `#f5c0c0` en ojos, Ray `#e89c9e` en rayos, fondo papel, robot pixel 16x16). Todos cumplen con la variante **clara**; no hubo cambios. Colores muestreados, idénticos a los tokens:
 - `public/icon-192.png`, `icon-512.png` y `apple-touch-icon.png`: papel `#faf3f3` + tinta + `#f5c0c0` + `#e89c9e`.

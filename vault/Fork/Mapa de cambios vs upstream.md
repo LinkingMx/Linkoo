@@ -23,6 +23,7 @@ tags: [linkoo, fork]
 | Escritorio | ~28 en `desktop/` | medio-alto |
 | Deployment / raíz | `.env.example`, `NOTICE`, `index.html` | bajo |
 | Voz en vivo | ~30 (servidor, `src/providers/codex/`, web, `Dockerfile`, docs, tests) | medio |
+| PWA y teclado móvil | ~6 (`hooks/use-keyboard-viewport.ts`, `lib/keyboard-behavior.ts`, `linking.css`, `index.html`, `pages/chat.tsx`, `composer.tsx`) | medio |
 | Bóveda | `vault/` (notas Obsidian; `vault/` raíz es enlace simbólico a `nod/vault/`), solo Linkoo | ninguno |
 
 ## Detalle
@@ -77,6 +78,10 @@ tags: [linkoo, fork]
 ### Escritorio (en pausa, ver [[Escritorio (en pausa)]])
 - `desktop/package.json` (productName Linkoo, bundle `mx.linking.linkoo`; 6 commits upstream), `desktop/main/*.mjs` (15; `main.mjs` +88/-88), `updates.mjs` (solo `LinkingMx/Linkoo`), `desktop/runtime/*` (5), `desktop/scripts/*` (2), `desktop/ui/*` (3), `desktop/test/*` (3).
 - Riesgo: **medio-alto**; `main.mjs` es un renombre masivo; pausado, se puede diferir.
+
+### PWA y teclado móvil (ver [[PWA y teclado móvil]])
+- Nuevos: `src/web/hooks/use-keyboard-viewport.ts`, `src/web/lib/keyboard-behavior.ts`. Modificados: `src/web/linking.css` (capa nuestra), `index.html` (viewport-fit, interactive-widget, meta de app web), `src/web/pages/chat.tsx` (`jumpToLatest`, archivo caliente) y `src/web/components/composer.tsx` (Enviar/Return, archivo caliente).
+- Riesgo: **medio**; lo nuevo y el CSS no chocan; los puntos de contacto son `chat.tsx` y `composer.tsx`.
 
 ### Deployment y raíz
 - `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.
