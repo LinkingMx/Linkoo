@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { VoiceLiveEvent, VoiceLiveStartResult } from '../../shared/voice-live';
 import { errorMessage, post } from '../lib/api';
 import {
@@ -17,7 +17,15 @@ const gatherTimeoutMs = 2500;
 const disconnectGraceMs = 4000;
 const constraints = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 
+export interface CallMedia {
+  context?: AudioContext;
+  mic?: MediaStream;
+  remote?: MediaStream;
+  startedAt?: number;
+}
+
 interface Live {
+  context?: AudioContext;
   pc?: RTCPeerConnection;
   stream?: MediaStream;
   audio?: HTMLAudioElement;
@@ -64,6 +72,7 @@ async function microphone() {
 export function useLiveCall() {
   const [state, dispatch] = useReducer(liveCallReducer, initialLiveCall);
   const live = useRef<Live>({ sessionId: '', pending: [] });
+  const [media, setMedia] = useState<CallMedia>({});
   const attempt = useRef(0);
   const phase = useRef(state.phase);
   phase.current = state.phase;
@@ -83,7 +92,9 @@ export function useLiveCall() {
       current.audio.remove();
     }
     void current.wake?.release().catch(() => {});
+    void current.context?.close().catch(() => {});
     live.current = { sessionId: '', pending: [] };
+    setMedia({});
   }, []);
 
   const stopSession = useCallback((sessionId: string) => {
@@ -115,8 +126,19 @@ export function useLiveCall() {
     audio.src = silentWav;
     document.body.append(audio);
     void audio.play().catch(() => {});
-    const current: Live = { audio, sessionId: '', pending: [] };
+    const AudioContextClass =
+      window.AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    let context: AudioContext | undefined;
+    try {
+      context = AudioContextClass ? new AudioContextClass() : undefined;
+      void context?.resume().catch(() => {});
+    } catch {
+      context = undefined;
+    }
+    const current: Live = { audio, context, sessionId: '', pending: [] };
     live.current = current;
+    setMedia({ context });
     const id = ++attempt.current;
     const stale = () => id !== attempt.current;
     dispatch({ type: 'start' });
@@ -125,18 +147,23 @@ export function useLiveCall() {
         const stream = await microphone();
         current.stream = stream;
         if (stale()) return;
+        setMedia((previous) => ({ ...previous, mic: stream }));
         const pc = new RTCPeerConnection();
         current.pc = pc;
         pc.ontrack = (event) => {
-          audio.srcObject = event.streams[0] ?? new MediaStream([event.track]);
+          const remote = event.streams[0] ?? new MediaStream([event.track]);
+          audio.srcObject = remote;
+          setMedia((previous) => ({ ...previous, remote }));
           void audio.play().catch(() => {});
         };
         for (const track of stream.getTracks()) pc.addTrack(track, stream);
         pc.createDataChannel('oai-events');
         pc.onconnectionstatechange = () => {
           window.clearTimeout(current.graceTimer);
-          if (pc.connectionState === 'connected') dispatch({ type: 'connected' });
-          else if (pc.connectionState === 'failed') fail(lostConnectionMessage);
+          if (pc.connectionState === 'connected') {
+            setMedia((previous) => ({ ...previous, startedAt: previous.startedAt ?? Date.now() }));
+            dispatch({ type: 'connected' });
+          } else if (pc.connectionState === 'failed') fail(lostConnectionMessage);
           else if (pc.connectionState === 'disconnected')
             current.graceTimer = window.setTimeout(() => {
               if (!stale() && pc.connectionState === 'disconnected') fail(lostConnectionMessage);
@@ -158,7 +185,10 @@ export function useLiveCall() {
           if (event.sessionId === result.sessionId) dispatch({ type: 'event', event });
         await pc.setRemoteDescription({ type: 'answer', sdp: result.sdp });
         if (stale()) return;
-        if (pc.connectionState === 'connected') dispatch({ type: 'connected' });
+        if (pc.connectionState === 'connected') {
+          setMedia((previous) => ({ ...previous, startedAt: previous.startedAt ?? Date.now() }));
+          dispatch({ type: 'connected' });
+        }
         try {
           current.wake = await navigator.wakeLock?.request('screen');
         } catch {
@@ -224,7 +254,7 @@ export function useLiveCall() {
     [release, stopSession],
   );
 
-  return { state, start, hangUp, dismiss, setMuted };
+  return { state, media, start, hangUp, dismiss, setMuted };
 }
 
 export type LiveCall = ReturnType<typeof useLiveCall>;

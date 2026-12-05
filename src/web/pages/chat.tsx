@@ -39,7 +39,8 @@ import { reconnectable } from '../../shared/onboarding';
 import { SignInActions, signInIssue } from '../components/connect-row';
 import { useAppSignIn } from '../hooks/use-app-sign-in';
 import { useLiveCall } from '../hooks/use-live-call';
-import { LiveCallPanel } from '../components/live-call';
+import { LiveCallBar } from '../components/live-call';
+import { callActive, callBarVisible } from '../lib/live-call';
 import { navigate } from '../lib/navigation';
 import { presentationChoices, presentationText } from '../../shared/presentation';
 import { classifyVerificationReply, securityCodeIn } from '../../shared/verification-code';
@@ -525,6 +526,7 @@ export function Chat({
   const [stopping, setStopping] = useState(false);
   const composer = useRef<ComposerHandle>(null);
   const liveCall = useLiveCall();
+  const callOn = callBarVisible(liveCall.state.phase);
   const sendQueue = useRef(Promise.resolve(true));
   const sendCount = useRef(0);
   const pendingSends = useRef(0);
@@ -3051,15 +3053,16 @@ export function Chat({
               remove it in <a href="/usage">Usage</a>, or ask Linkoo here.
             </Notice>
           )}
-          <LiveCallPanel call={liveCall} />
+          {callOn && <LiveCallBar call={liveCall} />}
           <div
+            hidden={callOn}
             onInputCapture={() => {
               unreadPositioned.current = currentUnreadVisit.current;
             }}
           >
             <ChatComposer
               key={`${ownerId}.${threadId}`}
-              active={visible}
+              active={visible && !callOn}
               ref={composer}
               draftKey={`nod.chat-draft.${ownerId}.${threadId}`}
               privateReply={Boolean(state.verificationRequests?.length)}
@@ -3087,16 +3090,17 @@ export function Chat({
                 send(value, attachments, replyTo, undefined, recording, undefined, displayText)
               }
               onStop={
-                working ||
-                state.tasks?.some((task) =>
-                  ['queued', 'working', 'needs_you'].includes(task.status),
-                )
+                !callOn &&
+                (working ||
+                  state.tasks?.some((task) =>
+                    ['queued', 'working', 'needs_you'].includes(task.status),
+                  ))
                   ? () => void stop()
                   : undefined
               }
               stopping={stopping}
               onCall={state.configuration.voiceLive ? liveCall.start : undefined}
-              callActive={liveCall.state.phase !== 'idle'}
+              callActive={callActive(liveCall.state.phase)}
             />
           </div>
           {!state.configuration.llmReady &&

@@ -1,17 +1,10 @@
 import type { VoiceLiveCallState, VoiceLiveEvent } from '../../shared/voice-live';
-import type { AvatarState } from './avatar-state';
 
 export type LiveCallPhase = VoiceLiveCallState | 'idle' | 'error';
-export interface TranscriptLine {
-  id: number;
-  role: 'user' | 'assistant';
-  text: string;
-}
 export interface LiveCallState {
   phase: LiveCallPhase;
   sessionId: string;
   error: string;
-  transcript: readonly TranscriptLine[];
   muted: boolean;
 }
 export type LiveCallAction =
@@ -24,7 +17,9 @@ export type LiveCallAction =
   | { type: 'dismiss' }
   | { type: 'mute'; muted: boolean };
 
-export const TRANSCRIPT_LINES = 6;
+export const CALL_BARS = 32;
+const dotLevel = 0.06;
+const levelGain = 3;
 export const lostConnectionMessage = 'Se perdió la conexión. Toca para reconectar.';
 export const insecureContextMessage = 'La voz en vivo necesita HTTPS.';
 export const voiceLiveEventName = 'nod:voice-live';
@@ -32,11 +27,8 @@ export const initialLiveCall: LiveCallState = {
   phase: 'idle',
   sessionId: '',
   error: '',
-  transcript: [],
   muted: false,
 };
-
-let nextLine = 0;
 
 export function callActive(phase: LiveCallPhase) {
   return phase !== 'idle' && phase !== 'closed' && phase !== 'error';
@@ -66,30 +58,8 @@ export function liveCallReducer(state: LiveCallState, action: LiveCallAction): L
       if (event.kind === 'closed') return { ...state, phase: 'closed', muted: false };
       if (event.kind === 'error')
         return { ...state, phase: 'error', error: event.message, muted: false };
-      const text = event.text.trim();
-      if (!text) return state;
-      const line = { id: nextLine++, role: event.role, text };
-      return { ...state, transcript: [...state.transcript, line].slice(-TRANSCRIPT_LINES) };
+      return state;
     }
-  }
-}
-
-export function callAvatar(state: Pick<LiveCallState, 'phase'>): AvatarState {
-  switch (state.phase) {
-    case 'connecting':
-      return { mood: 'thinking', status: 'Conectando' };
-    case 'working':
-      return { mood: 'working', status: 'Pensando' };
-    case 'speaking':
-      return { mood: 'typing' };
-    case 'waiting_approval':
-      return { mood: 'waiting', status: 'Necesita tu OK' };
-    case 'error':
-      return { mood: 'error' };
-    case 'closed':
-      return { mood: 'offline' };
-    default:
-      return { mood: 'idle' };
   }
 }
 
@@ -112,6 +82,45 @@ export function callStatusText(state: Pick<LiveCallState, 'phase' | 'error' | 'm
     default:
       return '';
   }
+}
+
+export type CallBarMode = 'connecting' | 'working' | 'live' | 'muted' | 'approval' | 'error';
+
+export function callBarVisible(phase: LiveCallPhase) {
+  return callActive(phase) || phase === 'error';
+}
+
+export function callBarMode(state: Pick<LiveCallState, 'phase' | 'muted'>): CallBarMode {
+  if (state.phase === 'error') return 'error';
+  if (state.phase === 'connecting') return 'connecting';
+  if (state.phase === 'waiting_approval') return 'approval';
+  if (state.muted) return 'muted';
+  return state.phase === 'working' ? 'working' : 'live';
+}
+
+export function formatCallTimer(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export function audioLevel(samples: ArrayLike<number>) {
+  if (!samples.length) return 0;
+  let sum = 0;
+  for (const sample of Array.from(samples)) {
+    const value = (sample - 128) / 128;
+    sum += value * value;
+  }
+  return Math.min(1, Math.sqrt(sum / samples.length) * levelGain);
+}
+
+export function pushLevel(levels: readonly number[], level: number, count = CALL_BARS) {
+  return [...levels, Math.min(1, Math.max(0, level))].slice(-count);
+}
+
+export function barHeights(levels: readonly number[], count = CALL_BARS) {
+  const recent = levels.slice(-count);
+  const padded = [...Array<number>(count - recent.length).fill(0), ...recent];
+  return padded.map((level) => (level < dotLevel ? 0 : level));
 }
 
 const callStates: readonly string[] = [

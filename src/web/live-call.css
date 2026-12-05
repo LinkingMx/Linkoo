@@ -1,52 +1,133 @@
-.live-call {
+.live-call-bar {
+  position: relative;
+  z-index: 3;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: min(100%, 720px);
-  margin: 0 auto 8px;
-  padding: 12px 14px;
+  align-items: center;
+  gap: 8px;
+  min-height: 68px;
+  padding: 12px;
   border: 1px solid var(--border);
   border-radius: 0;
-  background: var(--surface-subtle);
+  background: var(--surface);
+  box-shadow: var(--shadow-composer);
   color: var(--foreground);
 }
-.live-call-status {
-  margin: 0;
-  font-weight: 600;
-}
-.live-call-hint {
-  margin: 0;
-  font-size: 13px;
-  color: var(--muted-foreground);
-}
-.live-call-transcript {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-height: 140px;
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  font-size: 13px;
-}
-.live-call-transcript li > span {
-  font-size: 11px;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.live-call-transcript li[data-role='user'] {
-  color: var(--muted-foreground);
-}
-.live-call-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.live-call-actions .button {
-  flex: 1 1 120px;
+.live-call-bar .button {
+  flex: none;
+  min-width: 44px;
   min-height: 44px;
   border-radius: 0;
+  color: var(--muted-foreground);
+}
+.live-call-bar .live-call-end {
+  background: var(--destructive);
+  color: var(--on-solid);
+}
+.live-call-bar .live-call-end:hover:not(:disabled) {
+  background: var(--destructive-hover);
+}
+.live-call-timer {
+  flex: none;
+  min-width: 3ch;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+.live-call-message {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted-foreground);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.live-call-bar[data-mode='error'] .live-call-message {
+  color: var(--error);
+}
+.live-call-bar .live-call-retry {
+  color: var(--foreground);
+}
+.live-call-wave {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+  color: var(--foreground);
+}
+.live-call-wave i {
+  display: block;
+  flex: none;
+  width: 3px;
+  height: var(--h, 4px);
+  background: currentColor;
+  transition: height 60ms linear;
+}
+.live-call-wave[data-mode='connecting'] i {
+  animation: live-call-pulse 1.2s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 30ms);
+}
+.live-call-wave[data-mode='working'] i {
+  animation: live-call-shimmer 1.8s linear infinite;
+  animation-delay: calc(var(--i) * 55ms);
+}
+.live-call-wave[data-mode='muted'] i {
+  opacity: 0.25;
+}
+@keyframes live-call-pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+@keyframes live-call-shimmer {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-call-wave i {
+    transition: none;
+    height: calc(4px + (var(--i) % 5) * 5px);
+  }
+  .live-call-wave[data-mode='muted'] i {
+    height: 4px;
+  }
+  .live-call-wave[data-mode='connecting'] i,
+  .live-call-wave[data-mode='working'] i {
+    height: 4px;
+    animation: live-call-fade 2.4s ease-in-out infinite;
+    animation-delay: 0s;
+  }
+  .live-call-wave[data-mode='live'] i {
+    animation: live-call-fade 2.4s ease-in-out infinite;
+    animation-delay: 0s;
+  }
+}
+@keyframes live-call-fade {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 .live-call-section {
   display: flex;
