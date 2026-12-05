@@ -107,3 +107,52 @@ body {
     animation: linkoo-pixel-in 0.3s var(--ease-pixel) backwards;
   }
 }
+
+/* Touch keyboard (installed PWA): size the shell to the visual viewport so the composer stays above the keyboard and the document never scrolls. */
+:root[data-keyboard='open'],
+:root[data-keyboard='open'] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+:root[data-keyboard='open'] .app-shell {
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  height: var(--app-height);
+}
+
+/* viewport-fit=cover: keep content out of the notch and home indicator. */
+.chat-bottom {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+.credential-page,
+.server-access-page {
+  padding-bottom: max(24px, env(safe-area-inset-bottom));
+}
+.conversation-scroll {
+  scroll-padding-bottom: 24px;
+}
+@media (max-width: 640px) {
+  .chat-bottom {
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .live-call-bar {
+    padding-left: max(12px, env(safe-area-inset-left));
+    padding-right: max(12px, env(safe-area-inset-right));
+  }
+}
+:root[data-keyboard='open'] .chat-bottom {
+  padding-bottom: 16px;
+}
+
+/* iOS zooms into inputs under 16px; keep them at 16px on touch only. */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  [contenteditable]:not([contenteditable='false']),
+  .composer .composer-editor,
+  .composer-editor {
+    font-size: 16px;
+  }
+}

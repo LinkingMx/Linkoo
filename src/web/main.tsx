@@ -4,6 +4,7 @@ import { App } from './app';
 import { AppRoot } from './components/app-boundary';
 import { initializeTheme } from './lib/theme';
 import { initializeFocusVisibility } from './lib/focus';
+import { installKeyboardViewport } from './hooks/use-keyboard-viewport';
 import { configureAnalytics } from './lib/analytics';
 import { claimAccess, sessionStore } from './lib/session';
 import { recordFeedbackError } from './lib/feedback-errors';
@@ -77,6 +78,7 @@ import './linking.css';
 
 initializeTheme();
 initializeFocusVisibility();
+installKeyboardViewport();
 window.addEventListener('error', (event) =>
   recordFeedbackError('error', event.error ?? event.message),
 );
