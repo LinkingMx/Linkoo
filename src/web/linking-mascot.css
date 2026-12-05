@@ -1,4 +1,11 @@
 /* Linkoo: mascot header (avatar, name, status pill) */
+:root {
+  /* mascot WebPs are transparent; the frame paints the backdrop per theme */
+  --mascot-bg: #d4cbcd;
+}
+:root[data-theme='dark'] {
+  --mascot-bg: var(--surface);
+}
 .mascot-header {
   --mascot-size: 96px;
   pointer-events: none;
@@ -34,7 +41,7 @@
   height: var(--mascot-size);
   border: 2px solid var(--foreground);
   border-radius: 0;
-  background: var(--card);
+  background: var(--mascot-bg);
   box-shadow: 4px 4px 0 0 var(--pixel-drop);
 }
 .mascot-frame::before,

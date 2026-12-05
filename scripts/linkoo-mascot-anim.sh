@@ -6,6 +6,7 @@
 #          pad 60px with #E4DCDC, crop a side x side box at (x,y) in unpadded coords, scale to 512.
 #        linkoo-mascot-anim.sh video <clip.mp4> <mood> [--crop WxH+X+Y] [--start S] [--dur D] [--pingpong]
 #          Turns a generated clip into a loop (crop -> square scale -> 256/128px).
+# After generating, make the background transparent: uv run -q --with pillow --with numpy --with scipy python scripts/linkoo-mascot-key.py public/mascot/anim/*.webp
 # Env: ANIM_Q (lossy quality, default 70); ANIM_KEEP=<dir> keeps the source PNG frames for inspection. Targets: <=150 KB @2x, <=60 KB @1x; if over, one retry
 #      with lower quality and 8 fps.
 # Crop conventions match linkoo-mascot.sh (cell 843x848: side 720, left 60, top 50, per-frame offsets).

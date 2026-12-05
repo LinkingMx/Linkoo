@@ -2,6 +2,7 @@
 # Regenerate Linkoo mascot avatar frames (public/mascot/<name>@1x|@2x.webp).
 # Usage: linkoo-mascot.sh [sheet.png]            3x2 grid sheet (default source below)
 #        linkoo-mascot.sh --single <png> <name>  standalone portrait, same crop
+# After generating, make the background transparent: uv run -q --with pillow --with numpy --with scipy python scripts/linkoo-mascot-key.py public/mascot/*.webp
 # Grid order: neutral happy thinking / surprised sleepy love.
 # Crop box (relative to a cell of W x H = sheet/3 x sheet/2, 843x848 reference):
 #   square side 720*H/848, left 60*W/843, top 50*H/848.
