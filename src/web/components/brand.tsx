@@ -1,5 +1,5 @@
 import { useEffect, useRef, type RefObject } from 'react';
-// Linkoo: Linking's 16x16 pixel robot replaces Nod's mark. Frame follows currentColor; rays and eyes use the rose tokens.
+// Linkoo: Linking's 16x16 pixel robot replaces Nod's mark. Frame follows currentColor; screen uses --brand-screen (dark in both themes); rays and eyes use the rose tokens.
 // Place inside any SVG with a transform.
 export function RobotPixels() {
   return (
@@ -19,8 +19,8 @@ export function RobotPixels() {
         <rect x="13" y="5" width="1" height="8" />
         <rect x="1" y="7" width="1" height="4" />
         <rect x="14" y="7" width="1" height="4" />
-        <rect x="4" y="6" width="8" height="6" />
       </g>
+      <rect x="4" y="6" width="8" height="6" fill="var(--brand-screen, currentColor)" />
       <g className="bot-eyes">
         <rect className="bot-eye" x="5" y="8" width="2" height="2" fill="var(--brand-eye)" />
         <rect className="bot-eye" x="9" y="8" width="2" height="2" fill="var(--brand-eye)" />

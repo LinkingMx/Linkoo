@@ -25,6 +25,7 @@
   --pink-80: #6e2a36;
   --brand-ray: #e89c9e;
   --brand-eye: #f5c0c0;
+  --brand-screen: var(--ink);
   --pixel-drop: #e89c9e;
   --background: var(--white);
   --canvas: var(--background);
@@ -133,6 +134,7 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --pixel-drop: #473982;
+  --brand-screen: var(--black);
   --sidebar: #181820;
   --link-hover: var(--pink-20);
   --background: var(--black);

@@ -63,6 +63,9 @@
           transform: rotate(360deg);
         }
       }
+      .bot-screen {
+        fill: #31263b;
+      }
       @media (prefers-reduced-motion: reduce) {
         .progress {
           animation: none;
@@ -70,6 +73,9 @@
         }
       }
       @media (prefers-color-scheme: dark) {
+        .bot-screen {
+          fill: #14141c;
+        }
         :root {
           background: #14141c;
           color: #faf3f3;
@@ -85,7 +91,8 @@
     <main aria-labelledby="title">
       <svg viewBox="0 0 16 16" width="48" height="48" shape-rendering="crispEdges" aria-hidden="true">
         <g fill="#e89c9e"><rect x="7" y="0" width="2" height="1" /><rect x="3" y="0" width="1" height="1" /><rect x="4" y="1" width="1" height="1" /><rect x="12" y="0" width="1" height="1" /><rect x="11" y="1" width="1" height="1" /></g>
-        <g fill="currentColor"><rect x="7" y="2" width="2" height="2" /><rect x="3" y="4" width="10" height="1" /><rect x="3" y="13" width="10" height="1" /><rect x="2" y="5" width="1" height="8" /><rect x="13" y="5" width="1" height="8" /><rect x="1" y="7" width="1" height="4" /><rect x="14" y="7" width="1" height="4" /><rect x="4" y="6" width="8" height="6" /></g>
+        <g fill="currentColor"><rect x="7" y="2" width="2" height="2" /><rect x="3" y="4" width="10" height="1" /><rect x="3" y="13" width="10" height="1" /><rect x="2" y="5" width="1" height="8" /><rect x="13" y="5" width="1" height="8" /><rect x="1" y="7" width="1" height="4" /><rect x="14" y="7" width="1" height="4" /></g>
+        <rect class="bot-screen" x="4" y="6" width="8" height="6" />
         <rect x="5" y="8" width="2" height="2" fill="#f5c0c0" /><rect x="9" y="8" width="2" height="2" fill="#f5c0c0" />
       </svg>
       <h1 id="title" role="status">Opening Google…</h1>
