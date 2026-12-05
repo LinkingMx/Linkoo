@@ -6,6 +6,11 @@ export interface TurnSnapshot {
   waitingReason: string | null;
   error: string | null;
   approval?: { title: string | null };
+  source?: string;
+  channel?: string;
+  proactive?: boolean;
+  parentTurnId?: string | null;
+  tasks?: Array<{ id: string; status: string }>;
   messages: Array<{ id: string; text: string; choices: string[] }>;
 }
 
@@ -33,8 +38,16 @@ export type ReadTurn = (turnId: string) => Promise<TurnSnapshot | undefined>;
 export function readTurnFromDatabase(pool: Pool, ownerId: string): ReadTurn {
   return async (turnId) => {
     const turn = (
-      await pool.query<{ status: string; waiting_reason: string | null; error: string | null }>(
-        'SELECT status,waiting_reason,error FROM turns WHERE id=$1 AND owner_id=$2',
+      await pool.query<{
+        status: string;
+        waiting_reason: string | null;
+        error: string | null;
+        source: string;
+        channel: string;
+        proactive: boolean;
+        parent_turn_id: string | null;
+      }>(
+        'SELECT status,waiting_reason,error,source,channel,proactive,parent_turn_id FROM turns WHERE id=$1 AND owner_id=$2',
         [turnId, ownerId],
       )
     ).rows[0];
@@ -51,8 +64,19 @@ export function readTurnFromDatabase(pool: Pool, ownerId: string): ReadTurn {
         [ownerId, turnId],
       )
     ).rows;
+    const tasks = (
+      await pool.query<{ id: string; status: string }>(
+        "SELECT id,status FROM turns WHERE owner_id=$1 AND parent_turn_id=$2 AND source='task' ORDER BY created_at",
+        [ownerId, turnId],
+      )
+    ).rows;
     return {
       status: turn.status,
+      source: turn.source,
+      channel: turn.channel,
+      proactive: turn.proactive,
+      parentTurnId: turn.parent_turn_id,
+      tasks,
       waitingReason: turn.waiting_reason,
       error: turn.error,
       ...(approval ? { approval: { title: approval.title } } : {}),
