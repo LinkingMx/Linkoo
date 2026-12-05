@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test, { describe } from 'node:test';
 import type { Activity, Task, Turn } from '../src/shared/contracts.ts';
-import { deriveAvatarState, type AvatarInput } from '../src/web/lib/avatar-state.ts';
+import {
+  PILL_MAX_CHARS,
+  clampPillLabel,
+  deriveAvatarState,
+  type AvatarInput,
+} from '../src/web/lib/avatar-state.ts';
 
 const turn = (status: Turn['status']): Turn => ({
   id: status,
@@ -143,5 +148,28 @@ describe('deriveAvatarState', () => {
       }),
     );
     assert.equal(state.mood, 'idle');
+  });
+});
+
+describe('clampPillLabel', () => {
+  test('leaves short text unchanged', () => {
+    assert.equal(clampPillLabel('Ready when you are'), 'Ready when you are');
+    assert.equal(clampPillLabel('x'.repeat(22)), 'x'.repeat(22));
+  });
+
+  test('clamps long text to max with ellipsis', () => {
+    const out = clampPillLabel('a'.repeat(60));
+    assert.equal(out.length, PILL_MAX_CHARS);
+    assert.ok(out.endsWith('…'));
+  });
+
+  test('trims on a word boundary when possible', () => {
+    assert.equal(clampPillLabel('Using the calendar website now'), 'Using the calendar…');
+    assert.equal(clampPillLabel('Searching flights today', 12), 'Searching…');
+  });
+
+  test('collapses whitespace and honors custom max', () => {
+    assert.equal(clampPillLabel('  a   b  '), 'a b');
+    assert.ok(clampPillLabel('one two three four five', 10).length <= 10);
   });
 });

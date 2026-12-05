@@ -18,6 +18,18 @@ const DONE_MS = 1600;
 const ERROR_MS = 6000;
 const ERROR_FRESH_MS = 60_000;
 export const ERROR_TEXT = 'Something went wrong';
+// 22 chars + 2-char mood prefix at 11px mono (+0.08em tracking) fits the 210px id column.
+export const PILL_MAX_CHARS = 22;
+
+/** Clamp a status label to `max` chars (ellipsis included), preferring a word boundary. */
+export function clampPillLabel(text: string, max = PILL_MAX_CHARS): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const head = clean.slice(0, max - 1);
+  const cut = clean[max - 1] === ' ' ? max - 1 : head.lastIndexOf(' ');
+  const base = (cut >= Math.floor(max / 2) ? head.slice(0, cut) : head).trimEnd();
+  return `${base}…`;
+}
 
 const rank: Record<AvatarMood, number> = {
   idle: 0,

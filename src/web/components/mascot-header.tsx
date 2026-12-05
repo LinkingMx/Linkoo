@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { ERROR_TEXT, useAvatarState, type AvatarInput, type AvatarMood } from '../lib/avatar-state';
+import {
+  ERROR_TEXT,
+  clampPillLabel,
+  useAvatarState,
+  type AvatarInput,
+  type AvatarMood,
+} from '../lib/avatar-state';
 import { useActivityLog } from '../lib/activity-log';
 
 const FRAME_NAMES = [
@@ -259,8 +265,10 @@ export function MascotHeader({
     <div className="mascot-status" aria-hidden="true">
       {pill ? (
         <span className="mascot-pill" key={pill}>
-          {MOOD_PREFIX[mood]}
-          {pill}
+          <span className="mascot-pill-text">
+            {MOOD_PREFIX[mood]}
+            {clampPillLabel(pill)}
+          </span>
         </span>
       ) : null}
     </div>

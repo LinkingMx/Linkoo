@@ -166,11 +166,14 @@
   justify-content: center;
   min-height: 22px;
   margin-top: 6px;
+  min-width: 0;
   max-width: 100%;
 }
 .mascot-pill {
   position: relative;
   display: inline-block;
+  box-sizing: border-box;
+  min-width: 0;
   max-width: 100%;
   padding: 3px 8px;
   overflow: visible;
@@ -184,6 +187,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   box-shadow: 2px 2px 0 0 var(--pixel-drop);
+}
+.mascot-pill-text {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .mascot-pill::before,
 .mascot-pill::after {
