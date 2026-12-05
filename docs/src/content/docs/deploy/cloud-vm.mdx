@@ -1,18 +1,18 @@
 ---
-title: Run Nod on a cloud VM
-description: Put your own Nod server on any Linux VM with Docker, keep it private, and connect your devices to it.
+title: Run Linkoo on a cloud VM
+description: Put your own Linkoo server on any Linux VM with Docker, keep it private, and connect your devices to it.
 sidebar:
   order: 2
 ---
 
 import { Aside, Steps } from '@astrojs/starlight/components';
 
-Run Nod on a Linux virtual machine (VM) so your assistant keeps working when your own computer is off. Every device you connect shares the same assistant.
+Run Linkoo on a Linux virtual machine (VM) so your assistant keeps working when your own computer is off. Every device you connect shares the same assistant.
 
 This page puts the steps in order and links to the full instructions for each one. It works with any provider that gives you a Linux VM with Docker.
 
 <Aside type="caution" title="Cloud metadata">
-  Cloud VM metadata services can give cloud credentials to workspace commands. Keep Nod's workspace
+  Cloud VM metadata services can give cloud credentials to workspace commands. Keep Linkoo's workspace
   firewall enabled and turn on your provider's metadata access controls.
 </Aside>
 
@@ -24,7 +24,7 @@ This page puts the steps in order and links to the full instructions for each on
 
 2. Connect through SSH and [install Docker Engine](https://docs.docker.com/engine/install/) 25 or newer with Compose v2. The full list of tools is in [What you need](/deploy/self-host/#what-you-need).
 
-3. Install Nod with a [prebuilt bundle](/deploy/self-host/#install-a-prebuilt-bundle) or [from source](/deploy/self-host/#build-from-source). Both create a private `.env` file with your access token, a Vault key, and a database password.
+3. Install Linkoo with a [prebuilt bundle](/deploy/self-host/#install-a-prebuilt-bundle) or [from source](/deploy/self-host/#build-from-source). Both create a private `.env` file with your access token, a Vault key, and a database password.
 
 4. Choose how you reach the server:
    - **Private:** [open an SSH tunnel](/deploy/self-host/#open-a-remote-server-without-a-domain) from your computer and use `http://localhost:4310`. You don't open any port other than SSH.
@@ -50,7 +50,7 @@ Connecting the desktop app doesn't move its local assistant or its data to the s
 
 ## Keep it private
 
-- Don't expose Nod over plain HTTP on a public address. Use the SSH tunnel or HTTPS.
+- Don't expose Linkoo over plain HTTP on a public address. Use the SSH tunnel or HTTPS.
 - Keep the access token private. It gives full access to your assistant and connected accounts. If it leaks, [rotate it](/deploy/server-operations/#rotate-access).
 - Use your provider's firewall too. Don't publish PostgreSQL, the browser, the workspace, or the Docker API. See [Finish the network setup](/deploy/providers/#finish-the-network-setup).
 - [Back up](/deploy/server-operations/#back-up) the server and keep a copy outside the VM. The backup needs the Vault key to restore saved credentials.
