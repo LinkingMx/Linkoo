@@ -152,6 +152,18 @@ Keep the backend port private. Never expose PostgreSQL, the browser, the workspa
 
 Linkoo allows five minutes to receive a request body. This does not limit the duration of assistant responses or event streams. Configure your proxy's request limits to suit your connection and expected uploads.
 
+### Keep it private with Tailscale
+
+To reach Linkoo only from devices on your tailnet, with no public ports, add the Tailscale sidecar. It joins your tailnet as its own machine and serves HTTPS with a Tailscale certificate. Enable MagicDNS and HTTPS certificates in the Tailscale admin console first, and keep `PORT` at `4310`.
+
+In `.env`, set `NOD_PUBLIC_URL=https://linkoo.<your-tailnet>.ts.net`. To use another machine name, also set `NOD_TAILSCALE_HOSTNAME` and use that name in the URL. Then start the stack with both files:
+
+```sh
+docker compose --file compose.yaml --file compose.tailscale.yaml --env-file .env up -d --build --wait
+```
+
+On first start, open the login link from `docker compose --file compose.yaml --file compose.tailscale.yaml --env-file .env logs tailscale` and approve the machine in your Tailscale account. Don't use `--profile https` with this setup. Links Linkoo sends through Telegram or WhatsApp open only on devices connected to your tailnet. Use Telegram polling and linked WhatsApp, because webhooks can't reach a private server.
+
 ## Connect the desktop app
 
 On first launch, the setup screen is already open. If you've already set up Linkoo, reopen it from your desktop app's menu.

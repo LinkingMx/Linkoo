@@ -1,0 +1,28 @@
+services:
+  tailscale:
+    image: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+    restart: unless-stopped
+    hostname: ${NOD_TAILSCALE_HOSTNAME:-linkoo}
+    environment:
+      TS_HOSTNAME: ${NOD_TAILSCALE_HOSTNAME:-linkoo}
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: 'true'
+      TS_SERVE_CONFIG: /config/serve.json
+      TS_AUTH_ONCE: 'true'
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    networks:
+      - outbound
+    depends_on:
+      server:
+        condition: service_healthy
+    mem_limit: 128m
+    pids_limit: 128
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  tailscale-state:
