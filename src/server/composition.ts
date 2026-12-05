@@ -2786,6 +2786,7 @@ async function initializeApplication(
     },
     stopSignal,
     awaitTurn: createTurnAwaiter(readTurnFromDatabase(pool, ownerId)),
+    readTurn: readTurnFromDatabase(pool, ownerId),
     log: (event, detail) => app.log.info({ event, ...detail }),
   });
   voiceLiveReady = liveVoice.ready;

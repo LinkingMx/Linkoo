@@ -16,15 +16,20 @@ import {
   type VoiceLiveStatus,
   type VoiceLiveVoice,
 } from '../shared/voice-live.ts';
-import { voiceLive } from './events.ts';
+import { events, voiceLive, type ServerEvent } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
-import type { AwaitTurn, TurnOutcome } from './turn-wait.ts';
+import type { AwaitTurn, ReadTurn, TurnOutcome, TurnSnapshot } from './turn-wait.ts';
 import { voiceLiveInstructions } from './voice-live-prompt.ts';
 
 const routeOptions = { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } };
 const longReplyBytes = 600;
 const progressGapMs = 8000;
 const progressWords = 25;
+const answerWords = 60;
+const chatDetail = 'El detalle completo está en el chat.';
+const approvalLine = 'Necesito que apruebes en el chat.';
+const openTaskStatuses = ['queued', 'running'];
+const settledStatuses = ['succeeded', 'failed', 'cancelled'];
 
 const acknowledgements = [
   'Va, déjame ver.',
@@ -101,9 +106,9 @@ export function spokenResult(outcome: TurnOutcome) {
   if (outcome.kind === 'final') {
     if (outcome.spoken)
       return 'El usuario ya escuchó esa respuesta. Cierra con una frase muy corta.';
-    const text = plainSpeechText(outcome.text).replace(/\s+/g, ' ').slice(0, 4000);
+    const text = plainSpeechText(outcome.text).replace(/\s+/g, ' ');
     if (!text) return 'Listo. Los detalles quedaron en el chat.';
-    return Buffer.byteLength(text) > longReplyBytes ? `[respuesta larga] ${text}` : text;
+    return spokenAnswer(text);
   }
   if (outcome.kind === 'approval') {
     const title = plainSpeechText(outcome.title).replace(/\s+/g, ' ').slice(0, 200);
@@ -119,6 +124,29 @@ export function spokenResult(outcome: TurnOutcome) {
   if (outcome.kind === 'failed')
     return 'No se pudo completar eso. Dile al usuario con una frase corta que revise el chat.';
   return 'La llamada se detuvo antes de terminar. La petición sigue en el chat.';
+}
+
+function spokenAnswer(text: string) {
+  if (Buffer.byteLength(text) <= longReplyBytes) return text;
+  const picked: string[] = [];
+  let count = 0;
+  for (const sentence of text.split(/(?<=[.!?…])\s+/)) {
+    const length = sentence.split(' ').length;
+    if (count + length > answerWords) {
+      if (!picked.length)
+        picked.push(
+          `${sentence
+            .split(' ')
+            .slice(0, answerWords)
+            .join(' ')
+            .replace(/[.,;:]+$/, '')}.`,
+        );
+      break;
+    }
+    picked.push(sentence);
+    count += length;
+  }
+  return `${picked.join(' ')} ${chatDetail}`;
 }
 
 function shorten(text: string) {
@@ -152,10 +180,12 @@ export interface VoiceLiveDependencies {
   submit(text: string, submission: VoiceLiveSubmission): Promise<{ turnId: string }>;
   stopSignal(): AbortSignal;
   awaitTurn: AwaitTurn;
+  readTurn?: ReadTurn;
   log?(event: string, detail?: Record<string, unknown>): void;
   maxCallMs?: number;
   idleMs?: number;
   progressGapMs?: number;
+  taskWaitMs?: number;
 }
 
 interface ActiveCall {
@@ -167,6 +197,15 @@ interface ActiveCall {
   closed: boolean;
   lastSpoken: number;
   spokenLines: Set<string>;
+  speech: Array<{ text: string; final: boolean }>;
+  pumping: boolean;
+  owned: Set<string>;
+  related: Set<string>;
+  handled: Set<string>;
+  pendingTasks: Set<string>;
+  lates: Promise<unknown>;
+  unsubscribe?: () => void;
+  taskTimer?: ReturnType<typeof setTimeout>;
   maxTimer?: ReturnType<typeof setTimeout>;
   idleTimer?: ReturnType<typeof setTimeout>;
 }
@@ -177,6 +216,7 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
   const maxCallMs = deps.maxCallMs ?? 30 * 60_000;
   const idleMs = deps.idleMs ?? 5 * 60_000;
   const gapMs = deps.progressGapMs ?? progressGapMs;
+  const taskWaitMs = deps.taskWaitMs ?? 3 * 60_000;
   let accountState: VoiceLiveAccount['state'] = 'signed_out';
   let active: ActiveCall | undefined;
   let starting: Promise<unknown> = Promise.resolve();
@@ -218,7 +258,7 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
 
   function armIdle(call: ActiveCall) {
     clearTimeout(call.idleTimer);
-    if (call.closed || call.delegating) return;
+    if (call.closed || call.delegating || call.pendingTasks.size) return;
     call.idleTimer = setTimeout(() => void stopCall(call, 'idle'), idleMs);
     call.idleTimer.unref();
   }
@@ -232,6 +272,10 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
     call.closed = true;
     clearTimeout(call.maxTimer);
     clearTimeout(call.idleTimer);
+    clearTimeout(call.taskTimer);
+    call.unsubscribe?.();
+    call.speech = [];
+    call.pendingTasks.clear();
     call.controller.abort();
     if (active === call) active = undefined;
     deps.log?.('voice_live_stopped', { reason, durationMs: Date.now() - call.startedAt });
@@ -254,11 +298,92 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
     );
   }
 
+  async function pump(call: ActiveCall) {
+    if (call.pumping) return;
+    call.pumping = true;
+    try {
+      for (let item = call.speech.shift(); item; item = call.speech.shift()) {
+        if (call.closed) break;
+        await say(call, item.text);
+      }
+    } finally {
+      call.pumping = false;
+    }
+  }
+
+  function enqueue(call: ActiveCall, text: string, final: boolean) {
+    if (call.closed) return;
+    call.speech.push({ text, final });
+    void pump(call);
+  }
+
+  function dropProgress(call: ActiveCall) {
+    call.speech = call.speech.filter((item) => item.final);
+  }
+
   function progress(call: ActiveCall, text: string) {
     const line = shorten(text);
     if (!line || call.spokenLines.has(line) || Date.now() - call.lastSpoken < gapMs) return;
     call.spokenLines.add(line);
-    void say(call, line);
+    enqueue(call, line, false);
+  }
+
+  function working(call: ActiveCall) {
+    return call.delegating || call.pendingTasks.size > 0;
+  }
+
+  function release(call: ActiveCall, turnId: string) {
+    if (!call.pendingTasks.delete(turnId) || call.pendingTasks.size) return;
+    clearTimeout(call.taskTimer);
+  }
+
+  function adopt(call: ActiveCall, turn: TurnSnapshot) {
+    for (const task of turn.tasks ?? []) {
+      if (call.handled.has(task.id)) continue;
+      call.related.add(task.id);
+      if (openTaskStatuses.includes(task.status)) call.pendingTasks.add(task.id);
+      else void late(call, task.id);
+    }
+    if (!call.pendingTasks.size) return;
+    clearTimeout(call.taskTimer);
+    call.taskTimer = setTimeout(() => {
+      call.pendingTasks.clear();
+      if (!call.delegating) state(call, 'listening');
+      armIdle(call);
+    }, taskWaitMs);
+    call.taskTimer.unref();
+  }
+
+  async function late(call: ActiveCall, turnId: string) {
+    if (call.closed || !deps.readTurn || call.owned.has(turnId) || call.handled.has(turnId)) return;
+    const turn = await deps.readTurn(turnId);
+    if (!turn || call.closed || call.owned.has(turnId) || call.handled.has(turnId)) return;
+    if (!call.related.has(turnId) && !call.related.has(turn.parentTurnId ?? '')) return;
+    call.related.add(turnId);
+    const waitingApproval =
+      Boolean(turn.approval) || (turn.status === 'waiting' && turn.waitingReason === 'approval');
+    let line: string | undefined;
+    if (waitingApproval) {
+      if (call.handled.has(`approval:${turnId}`)) return;
+      call.handled.add(`approval:${turnId}`);
+      line = approvalLine;
+    } else if (settledStatuses.includes(turn.status)) {
+      call.handled.add(turnId);
+      const web = (turn.channel ?? 'web') === 'web' && !turn.proactive;
+      const last = turn.messages.at(-1);
+      if (turn.status === 'succeeded' && web && last) {
+        const text = plainSpeechText(last.text).replace(/\s+/g, ' ');
+        if (text) line = spokenAnswer(text);
+      }
+    } else if (turn.status !== 'waiting') return;
+    release(call, turnId);
+    adopt(call, turn);
+    if (line) {
+      dropProgress(call);
+      if (!working(call)) state(call, 'speaking');
+      enqueue(call, line, true);
+    } else if (!working(call)) state(call, 'listening');
+    armIdle(call);
   }
 
   async function delegate(call: ActiveCall, delegation: RealtimeDelegation) {
@@ -273,9 +398,10 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
     state(call, 'working');
     const stopSignal = deps.stopSignal();
     let outcome: TurnOutcome | undefined;
+    let turnId: string | undefined;
     try {
       acknowledgementIndex = (acknowledgementIndex + 1) % acknowledgements.length;
-      void say(call, acknowledgements[acknowledgementIndex]!);
+      enqueue(call, acknowledgements[acknowledgementIndex]!, false);
       const submitted = await deps.submit(request, {
         channel: 'web',
         displayText: request,
@@ -283,7 +409,10 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
         clientMessageId: messageId(call.id, delegation.callId),
         stopSignal,
       });
-      outcome = await deps.awaitTurn(ownerId, submitted.turnId, {
+      turnId = submitted.turnId;
+      call.owned.add(turnId);
+      call.related.add(turnId);
+      outcome = await deps.awaitTurn(ownerId, turnId, {
         signal: AbortSignal.any([delegation.signal, call.controller.signal]),
         onProgress: (text) => progress(call, text),
       });
@@ -294,9 +423,17 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
       outcome = { kind: 'failed', reason: 'The request could not be sent.' };
     } finally {
       call.delegating = false;
-      armIdle(call);
+      dropProgress(call);
     }
-    state(call, outcome.kind === 'approval' ? 'waiting_approval' : 'listening');
+    if (turnId && outcome.kind === 'final' && deps.readTurn) {
+      const turn = await deps.readTurn(turnId).catch(() => undefined);
+      if (turn && !call.closed) adopt(call, turn);
+    }
+    armIdle(call);
+    state(
+      call,
+      outcome.kind === 'approval' ? 'waiting_approval' : working(call) ? 'working' : 'listening',
+    );
     return spokenResult(outcome);
   }
 
@@ -309,7 +446,7 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
     if (event.type === 'speech_started') return state(call, 'listening');
     if (event.final && event.text.trim()) {
       emit({ sessionId: call.id, kind: 'transcript', role: event.role, text: event.text });
-      if (event.role === 'assistant' && !call.delegating) state(call, 'speaking');
+      if (event.role === 'assistant' && !working(call)) state(call, 'speaking');
     }
   }
 
@@ -325,6 +462,13 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
       closed: false,
       lastSpoken: 0,
       spokenLines: new Set(),
+      speech: [],
+      pumping: false,
+      owned: new Set(),
+      related: new Set(),
+      handled: new Set(),
+      pendingTasks: new Set(),
+      lates: Promise.resolve(),
     };
     const early: RealtimeVoiceEvent[] = [];
     active = call;
@@ -347,6 +491,18 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
       await call.session.stop().catch(() => {});
       throw Object.assign(new Error('The call ended before it started.'), { statusCode: 409 });
     }
+    const listener = (event: ServerEvent) => {
+      if (event.type !== 'turnSettled' || event.ownerId !== ownerId) return;
+      call.lates = call.lates
+        .then(() => late(call, event.turnId))
+        .catch((error: unknown) =>
+          deps.log?.('voice_live_late_failed', {
+            message: error instanceof Error ? error.message : String(error),
+          }),
+        );
+    };
+    events.on('event', listener);
+    call.unsubscribe = () => events.off('event', listener);
     call.maxTimer = setTimeout(() => void stopCall(call, 'max_duration'), maxCallMs);
     call.maxTimer.unref();
     armIdle(call);

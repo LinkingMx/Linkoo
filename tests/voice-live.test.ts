@@ -262,6 +262,7 @@ test('call limits end idle calls and progress lines are deduplicated and shorten
       onProgress?.(long);
       onProgress?.(long);
       onProgress?.('**Casi** listo');
+      await new Promise((resolve) => setTimeout(resolve, 20));
       return { kind: 'final', text: 'Fin.', spoken: false };
     },
   });
@@ -293,9 +294,23 @@ test('spoken results strip markdown and flag long replies without approving anyt
     }),
     'Título uno mira dos',
   );
-  const long = spokenResult({ kind: 'final', text: 'a'.repeat(601), spoken: false });
-  assert.ok(long.startsWith('[respuesta larga] '));
-  assert.ok(!spokenResult({ kind: 'final', text: 'a'.repeat(600), spoken: false }).startsWith('['));
+  const sentences = Array.from(
+    { length: 12 },
+    (_, index) => `Noticia número ${index} sobre inteligencia artificial hoy.`,
+  );
+  const long = spokenResult({ kind: 'final', text: sentences.join(' '), spoken: false });
+  assert.ok(long.endsWith(' El detalle completo está en el chat.'));
+  assert.ok(
+    long.startsWith('Noticia número 0 sobre inteligencia artificial hoy. Noticia número 1'),
+  );
+  assert.ok(long.split(' ').length <= 70);
+  assert.ok(!long.includes('Noticia número 11'));
+  const one = spokenResult({ kind: 'final', text: 'a '.repeat(400), spoken: false });
+  assert.ok(one.split(' ').length <= 70 && one.endsWith('en el chat.'));
+  assert.equal(
+    spokenResult({ kind: 'final', text: 'a'.repeat(600), spoken: false }),
+    'a'.repeat(600),
+  );
   assert.equal(plainSpeechText('```js\nx\n```ok'), 'ok');
   assert.match(
     spokenResult({ kind: 'question', text: '¿Cuál?', choices: ['Uno', 'Dos'] }),
@@ -388,4 +403,174 @@ test('awaiting a turn reports interim messages once and does not repeat them in 
   });
   assert.deepEqual(spokenFinal, ['Ya quedó']);
   assert.deepEqual(repeated, { kind: 'final', text: 'Ya quedó', spoken: true });
+});
+
+function lateHarness(overrides: Partial<VoiceLiveDependencies> = {}) {
+  const turns = new Map<string, TurnSnapshot>();
+  return {
+    turns,
+    ready: harness({
+      awaitTurn: async () => ({ kind: 'final', text: 'Voy a buscar.', spoken: false }),
+      readTurn: async (id) => turns.get(id),
+      ...overrides,
+    }),
+  };
+}
+
+const settle = (turnId: string, status = 'succeeded') =>
+  events.emit('event', { type: 'turnSettled', ownerId: 'owner-a', turnId, status });
+const tick = (ms = 20) => new Promise((resolve) => setTimeout(resolve, ms));
+const taskResult = (overrides: Partial<TurnSnapshot> = {}): TurnSnapshot =>
+  snapshot({
+    status: 'succeeded',
+    source: 'task',
+    channel: 'web',
+    parentTurnId: 'turn-1',
+    messages: [{ id: 'r', text: 'Las noticias de hoy son estas.', choices: [] }],
+    ...overrides,
+  });
+
+test('a task result that settles after the ack is spoken once and keeps the call working', async () => {
+  const { turns, ready } = lateHarness();
+  const h = await ready;
+  await h.begin();
+  turns.set(
+    'turn-1',
+    snapshot({ status: 'succeeded', tasks: [{ id: 'task-1', status: 'running' }] }),
+  );
+  const text = await h.fake.started[0]!.delegate({
+    callId: 'n',
+    request: 'Noticias de IA de hoy',
+    signal: new AbortController().signal,
+  });
+  assert.equal(text, 'Voy a buscar.');
+  const states = () =>
+    h.collected.flatMap((item) => (item.event.kind === 'state' ? [item.event.state] : []));
+  assert.equal(states().at(-1), 'working');
+  const before = h.fake.spoken.length;
+  turns.set('task-1', taskResult());
+  settle('task-1');
+  settle('task-1');
+  await tick();
+  assert.deepEqual(h.fake.spoken.slice(before), ['Las noticias de hoy son estas.']);
+  assert.equal(states().at(-1), 'speaking');
+  await h.close();
+});
+
+test('quiet, proactive, unrelated and approval-only late turns follow the quiet rules', async () => {
+  const { turns, ready } = lateHarness();
+  const h = await ready;
+  await h.begin();
+  turns.set(
+    'turn-1',
+    snapshot({
+      status: 'succeeded',
+      tasks: [
+        { id: 'quiet', status: 'running' },
+        { id: 'proactive', status: 'running' },
+        { id: 'ask', status: 'running' },
+      ],
+    }),
+  );
+  await h.fake.started[0]!.delegate({
+    callId: 'q',
+    request: 'Haz varias cosas',
+    signal: new AbortController().signal,
+  });
+  const before = h.fake.spoken.length;
+  turns.set('quiet', taskResult({ messages: [] }));
+  turns.set('proactive', taskResult({ proactive: true }));
+  turns.set('stranger', taskResult({ parentTurnId: 'elsewhere' }));
+  turns.set(
+    'ask',
+    taskResult({ status: 'waiting', waitingReason: 'approval', approval: { title: 'X' } }),
+  );
+  for (const id of ['quiet', 'proactive', 'stranger', 'ask']) settle(id, 'x');
+  await tick();
+  assert.deepEqual(h.fake.spoken.slice(before), ['Necesito que apruebes en el chat.']);
+  await h.close();
+});
+
+test('nothing is spoken after hang-up and the turn is not cancelled', async () => {
+  let stopRequested = false;
+  const { turns, ready } = lateHarness({
+    stopSignal: () => {
+      const controller = new AbortController();
+      controller.signal.addEventListener('abort', () => (stopRequested = true));
+      return controller.signal;
+    },
+  });
+  const h = await ready;
+  const { sessionId } = await h.begin();
+  turns.set(
+    'turn-1',
+    snapshot({ status: 'succeeded', tasks: [{ id: 'task-1', status: 'running' }] }),
+  );
+  await h.fake.started[0]!.delegate({
+    callId: 'z',
+    request: 'Busca algo',
+    signal: new AbortController().signal,
+  });
+  await h.app.inject({ method: 'POST', url: '/api/voice/live/stop', payload: { sessionId } });
+  const before = h.fake.spoken.length;
+  turns.set('task-1', taskResult());
+  settle('task-1');
+  await tick();
+  assert.equal(h.fake.spoken.length, before);
+  assert.equal(stopRequested, false);
+  await h.close();
+});
+
+test('speech is serialized and pending progress is dropped when the result is ready', async () => {
+  let active = 0;
+  let overlap = false;
+  const order: string[] = [];
+  const h = await harness({
+    awaitTurn: async (_owner, _turn, { onProgress }) => {
+      onProgress?.('Primer avance');
+      onProgress?.('Segundo avance');
+      return { kind: 'final', text: 'Listo.', spoken: false };
+    },
+  });
+  const start = h.fake.provider.start;
+  h.fake.provider.start = async (options) => {
+    const session = await start(options);
+    const speak = session.speak;
+    session.speak = async (text) => {
+      active += 1;
+      overlap ||= active > 1;
+      order.push(text);
+      await tick(15);
+      await speak(text);
+      active -= 1;
+    };
+    return session;
+  };
+  await h.begin();
+  await h.fake.started[0]!.delegate({
+    callId: 's',
+    request: 'Busca algo',
+    signal: new AbortController().signal,
+  });
+  await tick(60);
+  assert.equal(overlap, false);
+  assert.equal(order.length, 1);
+  await h.close();
+});
+
+test('a new request is accepted while only a background task is running', async () => {
+  const { turns, ready } = lateHarness();
+  const h = await ready;
+  await h.begin();
+  turns.set(
+    'turn-1',
+    snapshot({ status: 'succeeded', tasks: [{ id: 'task-1', status: 'running' }] }),
+  );
+  const delegate = h.fake.started[0]!.delegate;
+  const signal = new AbortController().signal;
+  await delegate({ callId: 'a', request: 'Busca noticias', signal });
+  const second = await delegate({ callId: 'b', request: 'Qué hora es', signal });
+  assert.equal(second, 'Voy a buscar.');
+  assert.equal(h.submitted.length, 2);
+  await h.close();
 });
