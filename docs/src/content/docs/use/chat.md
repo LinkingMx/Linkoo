@@ -74,7 +74,7 @@ Under **Free voices**, select **Download** for a one-time download of about 180 
 
 With live voice enabled, start a call from the chat to talk with Linkoo naturally, without recording and sending messages. Allow microphone access when your browser asks. Browsers only offer the microphone on HTTPS or `localhost`.
 
-Linkoo acknowledges your request, works on it, and answers in short spoken sentences. The full detail stays in the chat. If an action needs approval, tap the approval button as usual; the voice never approves for you. Mute the microphone or hang up at any time. A call lasts up to 30 minutes, and Linkoo hangs up after 5 minutes without activity.
+Linkoo acknowledges your request, works on it, and answers in short spoken sentences. The full detail stays in the chat. When a request needs a longer task, Linkoo tells you it is on it, keeps working while you talk about something else, and speaks the result when the task finishes. During a call the message box turns into the call bar, with mute, the call time, a waveform of who is speaking, and hang up. Hanging up ends only the call: running work continues and its result appears in the chat. If an action needs approval, tap the approval button as usual; the voice never approves for you. Mute the microphone or hang up at any time. A call lasts up to 30 minutes, and Linkoo hangs up after 5 minutes without activity.
 
 Audio goes directly between your browser and OpenAI. Your server only sets up the call and passes your requests to Linkoo. Live voice needs a separate ChatGPT sign-in, described in [Connect models](/connect/models/). The server owner turns it on with `NOD_VOICE_LIVE`; see [Live voice](/deploy/configuration/#live-voice).
 
