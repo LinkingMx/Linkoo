@@ -32,5 +32,8 @@ El contenedor espera solo ~60 s a que alguien apruebe el login interactivo; desp
 - No llegan webhooks: webhook de Telegram, WhatsApp Cloud API, triggers de Composio/apps.
 - Los enlaces que Linkoo manda por Telegram/WhatsApp solo abren en dispositivos con Tailscale encendido.
 
+## Voz en vivo en el VPS
+Desplegada el 2026-12-05 en el VPS del cliente (solo tailnet), con checkout en `main`; antes de cada despliegue se hizo `backup.sh`. Requiere `NOD_VOICE_LIVE=1`. El login de ChatGPT de voz vive en el volumen de datos bajo `codex/`: es una credencial y viaja en los respaldos, así que cuidarlos. La voz usa WebRTC directo del navegador a OpenAI (el navegador necesita salida a internet; el acceso a la app sigue siendo solo por Tailscale). Ver [[Voz en vivo]].
+
 ## Riesgos abiertos
 Ver [[Pendientes]]: endurecer el VPS (SSH, firewall, `DOCKER-USER`), separar Linkoo de otro agente que tiene acceso root al VPS, y probar el reinicio. Para estas pruebas internas es aceptable; **no** para datos de clientes.

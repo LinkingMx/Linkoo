@@ -5,7 +5,7 @@ tags: [linkoo, fork]
 ---
 # Mapa de cambios vs upstream
 
-`git diff --stat nod-v0.10.8 main`: **359 archivos**, +6109 / -3174, 19 commits Linkoo. Cómo actualizar: [[Estrategia de fork y actualizaciones]]. Marca: [[Marca e interfaz]].
+`git diff --stat nod-v0.10.8 main`: **413 archivos**, +11344 / -3499, 56 commits (2026-12-05, tras voz en vivo). Cómo actualizar: [[Estrategia de fork y actualizaciones]]. Marca: [[Marca e interfaz]].
 
 ## Resumen por grupo
 
@@ -22,6 +22,7 @@ tags: [linkoo, fork]
 | Tests | 20 | medio |
 | Escritorio | ~28 en `desktop/` | medio-alto |
 | Deployment / raíz | `.env.example`, `NOTICE`, `index.html` | bajo |
+| Voz en vivo | ~30 (servidor, `src/providers/codex/`, web, `Dockerfile`, docs, tests) | medio |
 | Bóveda | `vault/` (notas Obsidian; `vault/` raíz es enlace simbólico a `nod/vault/`), solo Linkoo | ninguno |
 
 ## Detalle
@@ -67,6 +68,11 @@ tags: [linkoo, fork]
 ### Tests (20 archivos)
 - `tests/{vault,vault-chat-code,url-guards,trust-jev,thread,schedules,sandbox,pi,memory-application,integrations,channels,channel-delivery,channel-application,browser,approvals,analytics,agent-guard}.test.ts`, `e2e-harness.ts`, `approvals-application-cases.ts`; nuevos `avatar-state.test.ts`, `activity-log.test.ts`.
 - Qué: expectativas con el nombre nuevo y lógica de avatar/log. Riesgo: **medio**; upstream cambia aserciones a menudo.
+
+### Voz en vivo (ver [[Voz en vivo]])
+- Nuevos: `src/providers/codex/{app-server,realtime}.ts`, `src/server/{voice-live,voice-live-prompt,turn-wait,speech-text}.ts`, `src/web/{components/live-call.tsx,components/voice-live-settings.tsx,hooks/use-live-call.ts,lib/live-call.ts,live-call.css}`, `tests/{voice-live,live-call,codex-realtime}.test.ts`.
+- Modificados: `deployment/self-host/Dockerfile` (Codex fijado con SHA-256), `.env.example` (`NOD_VOICE_LIVE`, `NOD_CODEX_COMMAND`), `NOTICE`, `src/ports/agent.ts`, `src/runtime/prompt.ts`, `src/server/{app,composition,db,events,preferences,thread}.ts`, `src/web/components/{composer,icons,mascot-header,voice-settings}.tsx`, `src/web/hooks/{use-app-state,use-voice-recorder}.ts`, `src/web/{main.tsx,pages/chat.tsx}`, docs (`use/chat.md`, `connect/models.mdx`, `deploy/configuration.md`).
+- Riesgo: **medio**; mayormente archivos nuevos; los puntos de contacto con upstream son `composition.ts`, `thread.ts`, `app.ts`, `composer.tsx` y `chat.tsx` (archivos calientes).
 
 ### Escritorio (en pausa, ver [[Escritorio (en pausa)]])
 - `desktop/package.json` (productName Linkoo, bundle `mx.linking.linkoo`; 6 commits upstream), `desktop/main/*.mjs` (15; `main.mjs` +88/-88), `updates.mjs` (solo `LinkingMx/Linkoo`), `desktop/runtime/*` (5), `desktop/scripts/*` (2), `desktop/ui/*` (3), `desktop/test/*` (3).
