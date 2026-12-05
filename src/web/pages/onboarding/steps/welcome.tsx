@@ -96,7 +96,7 @@ export function WelcomeNote() {
   // Linkoo: credit Nod; show legal links only once Linking publishes its own.
   return (
     <p className="ob-welcome-note">
-      Linkoo {brandCredit}, the open-source agent from n8n.
+      Linkoo {brandCredit}.
       {legalLinks && (
         <>
           <br />
