@@ -70,6 +70,14 @@ ElevenLabs and OpenAI voices are multilingual: they speak the language of the re
 
 Under **Free voices**, select **Download** for a one-time download of about 180 MB, with no account needed. The chooser shows download progress, then preparation. Voices become selectable only when preparation completes. You can cancel your download or retry a failed attempt; your current voice stays selected. Local replies offer English, Spanish, French, Hindi, Italian and Brazilian Portuguese voices. Downloads need an internet connection; downloaded voices run on the computer hosting nod. Choose a local assistant voice to keep both transcription and replies local, including when you have an API connection. Local speech can take longer on slower computers. A ChatGPT or Claude subscription alone does not include those providers' speech APIs.
 
+## Talk in a live voice call
+
+With live voice enabled, start a call from the chat to talk with Linkoo naturally, without recording and sending messages. Allow microphone access when your browser asks. Browsers only offer the microphone on HTTPS or `localhost`.
+
+Linkoo acknowledges your request, works on it, and answers in short spoken sentences. The full detail stays in the chat. If an action needs approval, tap the approval button as usual; the voice never approves for you. Mute the microphone or hang up at any time. A call lasts up to 30 minutes, and Linkoo hangs up after 5 minutes without activity.
+
+Audio goes directly between your browser and OpenAI. Your server only sets up the call and passes your requests to Linkoo. Live voice needs a separate ChatGPT sign-in, described in [Connect models](/connect/models/). The server owner turns it on with `NOD_VOICE_LIVE`; see [Live voice](/deploy/configuration/#live-voice).
+
 ## See visual answers
 
 When a visual makes an answer easier to understand, nod can include lists, schedules, labelled details, side-by-side comparisons, message drafts, images, seat plans or diagrams. Flight, location, venue and chart cards in earlier messages still show as they were; new answers use the card types above instead.

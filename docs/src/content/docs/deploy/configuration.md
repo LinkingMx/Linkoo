@@ -246,6 +246,19 @@ The default voice uses OpenRouter, then OpenAI, then ElevenLabs, then local spee
 
 Local audio has a five-minute limit. A short passage can also exceed a local voice's pronunciation limit, especially with numbers or an unsupported language. Linkoo reports that limit separately. Try shorter text or choose a voice service that supports the language, such as Russian, that you need.
 
+## Live voice
+
+Live voice runs real-time voice calls through the OpenAI Codex CLI, which the server starts as a child process. It is off by default.
+
+| Variable             | What it does                                                                                       | Default |
+| -------------------- | -------------------------------------------------------------------------------------------------- | ------- |
+| `NOD_VOICE_LIVE`     | Set to `1` to enable live voice. Then [apply the configuration change](#apply-configuration-changes). | Off     |
+| `NOD_CODEX_COMMAND`  | The Codex CLI executable to run.                                                                   | `codex` |
+
+The Docker image includes Codex CLI 0.171.0, so Docker installs only need `NOD_VOICE_LIVE=1`. Source installs need Codex installed and available as `codex`, or set `NOD_CODEX_COMMAND` to its path. The owner signs in to ChatGPT in **Settings → Voice & audio → Voice → Live voice**. Codex keeps that login in `codex` under `NOD_DATA_ROOT`, which is `/var/lib/nod/codex` in the Docker stack, on the data volume. Treat that folder like a credential. To sign out, use the sign-out action in the same settings, or delete the folder and restart the server.
+
+Live voice uses the ChatGPT plan (Plus or Pro), not an API key. It relies on Codex's realtime support, which is experimental and can change. Browsers need HTTPS, or `localhost`, to allow the microphone.
+
 ## Docker stack settings
 
 These values belong in `deployment/self-host/.env` and control Compose. They are separate from the application settings above.
