@@ -71,6 +71,7 @@ import './linking-motion.css';
 import './linking-shell.css';
 import './linking-onboarding.css';
 import './linking-mascot.css';
+import './linking-artifact.css';
 import './linking.css';
 
 initializeTheme();

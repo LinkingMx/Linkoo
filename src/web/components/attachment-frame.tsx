@@ -78,27 +78,59 @@ export async function documentHtml(buffer: ArrayBuffer) {
   };
 }
 
-export function documentFrame(body: string, stage: string) {
+const brandFonts = [
+  ['Syne', '700', 'syne-latin.woff2'],
+  ['Hanken Grotesk', '100 900', 'hanken-grotesk-latin-wght-normal.woff2'],
+  ['IBM Plex Mono', '400', 'ibm-plex-mono-latin-400-normal.woff2'],
+] as const;
+
+let fontCss: Promise<string> | undefined;
+
+/** The frame's CSP only allows data: fonts, so the brand fonts are inlined from the app's /fonts. Falls back to '' (system fonts). */
+export function brandFontCss() {
+  fontCss ??= Promise.all(
+    brandFonts.map(async ([family, weight, file]) => {
+      const response = await fetch(`/fonts/${file}`);
+      if (!response.ok) throw new Error(file);
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      let binary = '';
+      for (let index = 0; index < bytes.length; index += 0x8000)
+        binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+      return `@font-face { font-family: '${family}'; font-weight: ${weight}; font-display: swap; src: url(data:font/woff2;base64,${btoa(binary)}) format('woff2'); }`;
+    }),
+  )
+    .then((faces) => faces.join('\n'))
+    .catch(() => {
+      fontCss = undefined;
+      return '';
+    });
+  return fontCss;
+}
+
+export function documentFrame(body: string, stage: string, fonts = '') {
   return sandboxedDocument(
     `<main>${body}</main>`,
     `<style>
+      ${fonts}
       :root { color-scheme: light; }
       html { background: ${stage}; }
-      body { margin: 0; padding: 32px 24px 56px; color: #191919; font: 15px/1.65 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-      main { box-sizing: border-box; max-width: 816px; min-height: calc(100vh - 88px); margin: 0 auto; padding: 72px 80px; background: #fff; border-radius: 4px; box-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 12px 32px rgb(0 0 0 / 8%); overflow-wrap: anywhere; }
+      body { margin: 0; padding: 32px 24px 56px; color: #31263b; font: 15px/1.65 "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+      main { box-sizing: border-box; max-width: 816px; min-height: calc(100vh - 88px); margin: 0 auto; padding: 72px 80px; background: #fbf6f6; border: 1px solid #dbd7da; border-radius: 0; box-shadow: 3px 3px 0 0 #e89c9e; overflow-wrap: anywhere; }
       main > :first-child { margin-top: 0; }
-      h1, h2, h3, h4, h5, h6 { font-weight: 600; line-height: 1.3; margin: 1.6em 0 0.5em; text-wrap: balance; }
-      h1 { font-size: 28px; } h1.title { font-size: 34px; letter-spacing: -0.01em; margin-bottom: 8px; } .subtitle { color: #676767; font-size: 17px; } h2 { font-size: 22px; } h3 { font-size: 18px; } h4, h5, h6 { font-size: 15px; }
+      h1, h2, h3, h4, h5, h6 { font-family: "Syne", "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; line-height: 1.15; margin: 1.6em 0 0.5em; text-wrap: balance; }
+      h1 { font-size: 30px; letter-spacing: -0.04em; } h1.title { font-size: 36px; letter-spacing: -0.045em; margin-bottom: 8px; } .subtitle { color: #6b5f69; font-size: 17px; } h2 { font-size: 24px; letter-spacing: -0.03em; } h3 { font-size: 19px; letter-spacing: -0.02em; } h4, h5, h6 { font-size: 15px; }
       p { margin: 0 0 12px; text-wrap: pretty; }
       ul, ol { margin: 0 0 12px; padding-left: 24px; }
       li { margin: 4px 0; }
-      a { color: #87003c; text-underline-offset: 3px; }
+      li::marker { color: #9e4a55; }
+      a { color: #9e4a55; text-underline-offset: 3px; }
+      code, pre { font-family: "IBM Plex Mono", ui-monospace, Consolas, monospace; font-size: 0.9em; }
       img { max-width: 100%; height: auto; }
       table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 14px; }
-      th, td { padding: 6px 10px; border: 1px solid #d6d6d6; text-align: left; vertical-align: top; }
-      th { background: #f5f5f5; font-weight: 600; }
+      th, td { padding: 6px 10px; border: 1px solid #dbd7da; text-align: left; vertical-align: top; }
+      th { background: #f4eded; font-family: "Syne", "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; }
       td p, th p { margin: 0; }
-      blockquote { margin: 16px 0; padding-left: 16px; border-left: 3px solid #e0e0e0; color: #464646; }
+      blockquote { margin: 16px 0; padding: 4px 0 4px 16px; border-left: 3px solid #9e4a55; color: #43394c; }
       @media (max-width: 640px) { body { padding: 16px 12px 32px; } main { padding: 32px 24px; } }
     </style>`,
   );

@@ -22,6 +22,7 @@ import type { ImagePreview } from './attachment-images';
 import { FileGlyph } from './attachment-glyph';
 import { CodeView, codeLanguage, formatJson } from './attachment-code';
 import {
+  brandFontCss,
   documentFrame,
   documentHtml,
   escapeForwarder,
@@ -464,7 +465,20 @@ function DocumentView({
       active = false;
     };
   }, [buffer, onDetail, onError]);
-  const page = useMemo(() => (html === null ? null : documentFrame(html, stage)), [html, stage]);
+  const [fonts, setFonts] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    void brandFontCss().then((css) => {
+      if (active) setFonts(css);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  const page = useMemo(
+    () => (html === null || fonts === null ? null : documentFrame(html, stage, fonts)),
+    [html, fonts, stage],
+  );
   return page === null ? (
     <PreviewLoading />
   ) : (

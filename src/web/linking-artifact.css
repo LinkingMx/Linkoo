@@ -1,0 +1,81 @@
+/* Linkoo: branded Markdown preview in the artifact drawer (.artifact-prose). Tokens only, so light and dark both work.
+   Agent HTML pages and converted documents render in sandboxed iframes and are not styled from here. */
+.artifact-prose {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+.artifact-prose :is(h1, h2, h3, h4, h5, h6) {
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--display-ink, var(--foreground));
+}
+.artifact-prose h1 {
+  font-size: 32px;
+  letter-spacing: -0.045em;
+}
+.artifact-prose h2 {
+  font-size: 24px;
+  letter-spacing: -0.03em;
+}
+.artifact-prose h3 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.artifact-prose :is(h4, h5, h6) {
+  font-size: var(--text-body);
+  letter-spacing: -0.01em;
+}
+.artifact-prose :is(p, li, td, th) {
+  color: var(--foreground);
+}
+.artifact-prose a {
+  color: var(--link);
+  text-decoration-thickness: 1px;
+}
+.artifact-prose a:hover {
+  color: var(--link-hover);
+}
+.artifact-prose blockquote {
+  border-left: 3px solid var(--accent);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--accent-soft) 45%, transparent);
+  padding: 8px 16px;
+  color: var(--text-secondary);
+}
+.artifact-prose :not(pre) > code,
+.artifact-prose .artifact-code,
+.artifact-prose .artifact-code code {
+  font-family: var(--font-mono);
+}
+.artifact-prose :not(pre) > code {
+  border: 1px solid var(--border);
+  border-radius: 0;
+  background: var(--surface-subtle);
+  color: var(--accent);
+}
+.artifact-prose .artifact-code,
+.artifact-prose-table {
+  border-radius: 0;
+  border-color: var(--border);
+}
+.artifact-prose hr {
+  border-top: 1px solid var(--accent-border);
+}
+.artifact-prose th {
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  color: var(--display-ink, var(--foreground));
+  background: var(--surface-subtle);
+}
+.artifact-prose :is(th, td) {
+  border-bottom-color: var(--border);
+}
+.artifact-prose li::marker {
+  color: var(--accent);
+}

@@ -6,6 +6,12 @@ Text in other scripts or with emoji needs a font that has its glyphs: register a
 
 When saving an existing document, preserve its source bytes unless the user requested changes. Use the selected destination: the connected app that holds that kind of item, otherwise the workspace. Saving a file does not require a memory entry.
 
+Linkoo house style: for new HTML pages, documents, PDFs, slides and charts, use this look unless the owner asks for another style or you are editing an existing file.
+
+- Palette: ink #31263b text, paper #faf3f3 page (#fbf6f6 cards), accent #9e4a55 for links and rules, soft rose #f5c0c0 and #e89c9e for highlights, border #dbd7da, muted text #6b5f69. For a dark page: background #14141c, text #faf3f3, accent #f5c0c0.
+- Fonts: headings Syne 700 with tight letter-spacing (-0.03em), body Hanken Grotesk, code and labels IBM Plex Mono. The file viewer sandboxes HTML and blocks external fonts, so list fallbacks (`'Syne', 'Hanken Grotesk', system-ui, sans-serif`) and expect them to show; never rely on a CDN. For PDF and Office files use the closest installed font and keep the palette.
+- Shape: square corners (border-radius 0), 1px borders, hard offset shadows like `3px 3px 0 #e89c9e` instead of soft blurs, generous spacing, one accent color.
+
 Check before sharing:
 
 - PDF: run pdfinfo and pdftotext. For layout, render relevant pages with `pdftoppm -f PAGE -l PAGE -singlefile -scale-to 1600 -png FILE .nod/preview`, inspect .nod/preview.png with read, then remove it.
