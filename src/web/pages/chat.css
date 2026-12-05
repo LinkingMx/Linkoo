@@ -582,12 +582,6 @@ button.message-work:is(:hover, :focus-visible) {
   min-height: 60px;
   padding: 12px 32px;
 }
-.chat-report-button {
-  min-height: var(--chat-action-size);
-  padding-inline: 8px;
-  color: var(--muted-foreground);
-  font-weight: 400;
-}
 .chat-page .conversation-scroll > .conversation-column,
 .chat-page > .chat-bottom.conversation-column {
   max-width: var(--chat-width);

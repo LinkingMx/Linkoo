@@ -4,7 +4,6 @@ type UiPreference =
   | 'nod.artifact-width'
   | 'nod.trace-open'
   | 'nod.trace-width'
-  | `nod.feedback.discovery.${string}`
   | `nod.feedback.report.${string}`;
 
 export function readUiPreference(key: UiPreference) {

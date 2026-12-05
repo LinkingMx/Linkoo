@@ -116,8 +116,6 @@ function Workspace({
   path,
   session,
   account,
-  onFeedback,
-  onDismissFeedbackDiscovery,
   initialFocusMessageId,
   onFocusMessageHandled,
   settings,
@@ -126,8 +124,6 @@ function Workspace({
   path: string;
   session: SessionResponse;
   account: AccountControls;
-  onFeedback(): void;
-  onDismissFeedbackDiscovery?(): void;
   initialFocusMessageId?: string;
   onFocusMessageHandled(): void;
   settings: ReactNode;
@@ -287,8 +283,6 @@ function Workspace({
                   readCursor={unread.cursor}
                   readUnavailable={unread.unavailable}
                   onReadLatest={unread.markRead}
-                  onFeedback={onFeedback}
-                  onDismissFeedbackDiscovery={onDismissFeedbackDiscovery}
                   requestedMessage={chatRequests[0]}
                   onRequestHandled={(id) =>
                     setChatRequests((current) => current.filter((request) => request.id !== id))
@@ -386,14 +380,6 @@ function AuthenticatedApp({
   feedbackRequest: number;
   onFeedbackHandled(): void;
 }) {
-  const feedbackDiscoveryKey = `nod.feedback.discovery.${session.user!.id}` as const;
-  const [feedbackDiscovery, setFeedbackDiscovery] = useState(
-    () => readUiPreference(feedbackDiscoveryKey) === 'pending',
-  );
-  const dismissFeedbackDiscovery = () => {
-    writeUiPreference(feedbackDiscoveryKey, 'dismissed');
-    setFeedbackDiscovery(false);
-  };
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMounted, setFeedbackMounted] = useState(false);
   useEffect(() => {
@@ -405,7 +391,6 @@ function AuthenticatedApp({
   const feedbackTrigger = useRef<HTMLElement | null>(null);
   const openFeedback = async () => {
     if (feedbackOpen || feedbackCapture.current) return;
-    dismissFeedbackDiscovery();
     feedbackTrigger.current =
       document.activeElement !== document.body ? (document.activeElement as HTMLElement) : null;
     const capture = draftCapture.capture();
@@ -699,12 +684,6 @@ function AuthenticatedApp({
                   }
                 />
               )
-            }
-            onFeedback={openFeedback}
-            onDismissFeedbackDiscovery={
-              feedbackDiscovery && !feedbackOpen && !settingsOpen
-                ? dismissFeedbackDiscovery
-                : undefined
             }
           />
         </>

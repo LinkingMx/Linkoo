@@ -51,7 +51,6 @@ import { PrivateEntryWorkspace } from '../components/private-entry';
 import { PhoneOfferCard } from '../components/phone-offer';
 import { BrandMark } from '../components/brand';
 import { MascotHeader } from '../components/mascot-header';
-import { FeedbackLauncher } from '../components/feedback-discovery';
 import { Button, Notice } from '../components/ui';
 import type { ModelSelection } from '../../shared/models';
 import { desktopSettingsAvailable } from '../lib/desktop';
@@ -437,8 +436,6 @@ export function Chat({
   onReadLatest,
   requestedMessage,
   onRequestHandled,
-  onFeedback,
-  onDismissFeedbackDiscovery,
   onReturnToMemory,
   turnTraces = false,
   onReset,
@@ -458,8 +455,6 @@ export function Chat({
   onReadLatest?(threadId: string): void;
   requestedMessage?: { id: string; text: string };
   onRequestHandled?(id: string): void;
-  onFeedback?(): void;
-  onDismissFeedbackDiscovery?(): void;
   onReturnToMemory?(): void;
 }) {
   const dateFormat = useDateFormat();
@@ -2662,12 +2657,6 @@ export function Chat({
         </Tooltip>
       )}
       {onReset && <ResetChat onReset={() => onReset(threadId)} />}
-      {onFeedback && (
-        <FeedbackLauncher
-          onFeedback={onFeedback}
-          onDismissDiscovery={visible ? onDismissFeedbackDiscovery : undefined}
-        />
-      )}
     </>
   );
   const mascot = (
