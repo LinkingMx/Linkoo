@@ -1,0 +1,99 @@
+---
+tipo: referencia
+actualizado: 2026-12-05
+tags: [linkoo, fork]
+---
+# Mapa de cambios vs upstream
+
+`git diff --stat nod-v0.10.8 main`: **359 archivos**, +6109 / -3174, 19 commits Linkoo. Cómo actualizar: [[Estrategia de fork y actualizaciones]]. Marca: [[Marca e interfaz]].
+
+## Resumen por grupo
+
+| Grupo | Archivos | Riesgo de conflicto |
+|---|---|---|
+| Marca/CSS | 8 (`theme.css`, `styles.css`, `controls.css`, 6 `linking*.css`) | bajo-medio |
+| Componentes y páginas web | ~75 en `src/web` | alto |
+| `src/shared` | 10 | medio |
+| Server | 42 en `src/server` + `src/ports`, `src/apps` | medio-alto |
+| Runtime / prompt | 12 en `src/runtime` + 15 en `src/providers` | alto |
+| `docs/` | 77 | medio |
+| Public assets | 32 mascota + 13 fuentes + ~12 sueltos | bajo |
+| Scripts | 3 | bajo |
+| Tests | 20 | medio |
+| Escritorio | ~28 en `desktop/` | medio-alto |
+| Deployment / raíz | `.env.example`, `NOTICE`, `index.html` | bajo |
+
+## Detalle
+
+### Marca y CSS
+- Archivos: `src/web/theme.css` (+45/-33), `src/web/styles.css` (+50/-14), `src/web/components/controls.css` (+20), nuevos `src/web/linking.css` (109), `linking-type.css` (80), `linking-shell.css` (74), `linking-onboarding.css` (75), `linking-mascot.css` (510), `linking-motion.css` (1); importados al final de `src/web/main.tsx`.
+- Qué y por qué: paleta/radios Linking en tokens, fuentes, sin esquinas redondeadas, papel, mascota, motion. Capas nuevas = cero líneas borradas.
+- Riesgo: **bajo** en capas nuevas; **medio** en `theme.css`/`styles.css` (upstream retoca tokens; solo 1 y 3 commits en 0.10.2 a 0.10.8).
+
+### Componentes y páginas web (~75 archivos en `src/web`)
+- Nuevos: `components/mascot-header.tsx`, `components/pixel-icon.tsx`, `lib/avatar-state.ts`, `lib/activity-log.ts`, `lib/document-title.ts` (ver [[Avatar y header del chat]]).
+- Modificados: `app.tsx`, `main.tsx`, `components/brand.tsx` (`RobotPixels`), `motion.tsx` (`NodGlyph`), `sidebar.tsx`, `message.tsx`, `composer.tsx`, `startup.tsx`, `feedback*.tsx`, `bug-report-card.tsx`, `telegram-setup.tsx`, `whatsapp-setup.tsx`, `pages/chat.tsx`, `pages/onboarding/**` (frame, motion, 7 steps), `pages/{apps,channels,memory,payment,privacy,schedule,tasks,usage,vault}.tsx`, `lib/{analytics,desktop,navigation,browser-notifications,composer-editor}.ts`.
+- Qué: renombre a Linkoo, wordmark, íconos pixel, títulos por página, onboarding Linking, header de chat.
+- Riesgo: **alto**; ediciones de 1 a 25 líneas en componentes que upstream cambia a menudo (`pages/chat.tsx`: 21 commits upstream en 0.10.2 a 0.10.8).
+
+### `src/shared`
+- `brand.ts` (nuevo), `app-links.ts` (+8/-1, origen propio vía `setAppOrigin`), `analytics.ts`, `posthog-host.json`, `presentation.ts`, `sign-in-page.ts`, `onboarding.ts`, `conversation-style.ts`, `memory-export.ts`, `browser-errors.ts`.
+- Qué: contrato de marca y links; corta datos hacia n8n.
+- Riesgo: **bajo** `brand.ts` (nuestro); **medio** el resto (textos compartidos con tests).
+
+### Server (telemetría, feedback, links) — 42 archivos
+- Núcleo: `analytics.ts` (apagada por defecto: `NOD_ANALYTICS_ENABLED=true` + destino), `feedback-delivery.ts`, `config.ts` (+2), `composition.ts` (+6/-6, 11 commits upstream), `app.ts` (+2/-2, 7 commits), `documentation.ts`, `integrations.ts`, `vault.ts`, `memory.ts`, `thread.ts`, `onboarding-*.ts`, `approvals*.ts`, `activity*.ts`, `usage-report.ts`, otros ~25 con renombre; `src/ports/integrations.ts`, `src/apps/**`, `src/providers/posthog/analytics.ts`.
+- Qué: bug reports a WhatsApp de Linking, enlaces en origen propio, telemetría y feedback fuera de n8n ([[Privacidad, telemetría y soporte]]).
+- Riesgo: **medio-alto**; cambios chicos pero en archivos centrales y a menudo tocados.
+- **Atención**: `src/server/turn-manage.ts.bak` está commiteado (archivo residual). Candidato a borrar en una rama `fix/`.
+
+### Runtime / prompt / providers
+- `src/runtime/prompt.ts` (identidad Linkoo; **17 commits upstream** en 0.10.2 a 0.10.8), `index.ts` (11), `tools.ts` (12, +12/-11), 9 `skills/*/SKILL.md` (incl. `skills/nod/SKILL.md`); `src/providers/{pi,chat-sdk,composio,docker,container-browser,discovered,trash}/**` (15 archivos, renombre).
+- Qué: el agente se presenta como Linkoo; textos de guías.
+- Riesgo: **alto**; prompt y skills cambian en casi cada release. Reponer la línea de identidad a mano.
+
+### `docs/` (77 archivos en `docs/src/content/docs/**`, +1850/-1841)
+- Qué: "Nod" a "Linkoo" en docs empaquetadas ([[Documentación del agente]]).
+- Riesgo: **medio**; reemplazo mecánico, pero cada release añade o edita páginas.
+
+### Public assets
+- 32 archivos `public/mascot/**` (nuevos), 13 `public/fonts/**` (Syne, Hanken Grotesk, IBM Plex Mono, OFL), íconos nuevos (`icon-192/512`, `icon-maskable-512`, `site.webmanifest`), `favicon.svg/.ico`, `apple-touch-icon.png`, `nod-logo.png`, `theme-init.js`, `connected.html`, `connection-loading.{html,js}`.
+- Riesgo: **bajo**; binarios y archivos nuevos; solo las páginas HTML y `theme-init.js` pueden chocar.
+
+### Scripts
+- `scripts/linkoo-mascot.sh`, `scripts/linkoo-mascot-anim.sh` (nuevos), `scripts/analytics-fixture.ts`. Riesgo: **bajo**.
+
+### Tests (20 archivos)
+- `tests/{vault,vault-chat-code,url-guards,trust-jev,thread,schedules,sandbox,pi,memory-application,integrations,channels,channel-delivery,channel-application,browser,approvals,analytics,agent-guard}.test.ts`, `e2e-harness.ts`, `approvals-application-cases.ts`; nuevos `avatar-state.test.ts`, `activity-log.test.ts`.
+- Qué: expectativas con el nombre nuevo y lógica de avatar/log. Riesgo: **medio**; upstream cambia aserciones a menudo.
+
+### Escritorio (en pausa, ver [[Escritorio (en pausa)]])
+- `desktop/package.json` (productName Linkoo, bundle `mx.linking.linkoo`; 6 commits upstream), `desktop/main/*.mjs` (15; `main.mjs` +88/-88), `updates.mjs` (solo `LinkingMx/Linkoo`), `desktop/runtime/*` (5), `desktop/scripts/*` (2), `desktop/ui/*` (3), `desktop/test/*` (3).
+- Riesgo: **medio-alto**; `main.mjs` es un renombre masivo; pausado, se puede diferir.
+
+### Deployment y raíz
+- `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.
+
+## Archivos calientes
+
+Conteo real: `git log --oneline nod-v0.10.2..nod-v0.10.8 -- <archivo>` (único rango disponible, 6 tags; 108 commits upstream totales).
+
+| Archivo | Commits upstream | Cambio nuestro |
+|---|---|---|
+| `src/runtime/prompt.ts` | 17 | identidad Linkoo |
+| `src/web/pages/chat.tsx` | 21 | header/mascota (+24/-6) |
+| `src/runtime/tools.ts` | 12 | renombre (+12/-11) |
+| `src/server/composition.ts` | 11 | renombre (+6/-6) |
+| `src/runtime/index.ts` | 11 | renombre |
+| `src/web/components/message.tsx` | 10 | renombre |
+| `src/server/app.ts` | 7 | enlaces/marca |
+| `src/web/app.tsx` | 6 | wordmark/títulos (+15/-5) |
+| `desktop/package.json` | 6 | productName, updates |
+| `src/server/integrations.ts` | 4 | renombre |
+| `desktop/main/main.mjs` | 4 | renombre (+88/-88) |
+| `src/web/styles.css` | 3 | fuentes/tokens |
+| `src/server/analytics.ts` | 3 | apagado por defecto |
+| `src/web/components/sidebar.tsx` | 3 | íconos/wordmark |
+
+> [!question] Inferencia
+> Con solo 6 tags no se puede medir frecuencia por release a largo plazo; el orden de riesgo asume que las tendencias de 0.10.2 a 0.10.8 se mantienen. Los grupos "medio/bajo" de docs y tests son estimaciones por tipo de cambio, no mediciones.

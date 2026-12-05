@@ -1,0 +1,36 @@
+---
+tipo: indice
+actualizado: 2026-12-05
+tags: [linkoo]
+---
+# Inicio
+
+Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El código vive en `nod/` (repo `LinkingMx/Linkoo`); esta bóveda explica el porqué y el estado.
+
+## Estado
+- [[Pendientes]]: lo que falta, en curso e ideas. Lo liberado se borra de aquí.
+- [[Decisiones]]: decisiones tomadas y su razón (no se borran).
+
+## Proyecto
+- [[Linkoo]]: qué es, modelo de despliegue, marca.
+- [[Stack y tecnología]]
+- [[Entorno local y Docker]]
+- [[Pruebas y checks]]
+
+## Fork
+- [[Estrategia de fork y actualizaciones]]: cómo traer releases de n8n sin romper lo nuestro.
+- [[Mapa de cambios vs upstream]]: qué tocamos y su riesgo de conflicto.
+
+## Módulos
+- [[Marca e interfaz]]
+- [[Privacidad, telemetría y soporte]]
+- [[Avatar y header del chat]]
+- [[Documentación del agente]]
+- [[Escritorio (en pausa)]]
+
+## Protocolo (agentes y humanos)
+1. Al empezar una sesión: leer [[Pendientes]] y [[Decisiones]].
+2. Al liberar algo (en `main` de `origin`): **borrarlo de [[Pendientes]]** y actualizar la nota del módulo y su `actualizado:`.
+3. Decisión nueva y no obvia: una línea fechada en [[Decisiones]].
+4. Sin notas sueltas: solo las de este índice. Si hace falta una nota nueva, se enlaza aquí en la misma edición.
+5. Español, wikilinks, rutas en `código`. Inferencias como `> [!question] Inferencia`. Nunca secretos ni valores de `.env`.

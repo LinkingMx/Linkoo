@@ -1,0 +1,51 @@
+---
+tipo: modulo
+estado: liberado
+actualizado: 2026-12-05
+tags: [linkoo, privacidad, telemetria, soporte]
+---
+
+# Privacidad, telemetría y soporte
+
+Decisión del dueño: Linkoo no envía datos ni telemetría a n8n; los reportes de bug van al WhatsApp de soporte de Linking; los enlaces a comunidad, docs y legales se ocultan. Ver [[Decisiones]] y [[Mapa de cambios vs upstream]].
+
+Commits: `d12eaf9`, `90d32e8`, `9a885ab`.
+
+## Contrato de marca y soporte (`src/shared/brand.ts`)
+- `brandName`, `brandCredit` ("by Nod"), `supportEmail`, `supportWhatsappUrl`, `supportWhatsappLink(text)`.
+- `bugReportWhatsappLink(summary)`: antepone "Linkoo bug report:" y trunca a 1400 caracteres (`…`).
+- `communityLinks`, `docsUrl`, `legalLinks` = `null` (ocultos hasta que Linking publique páginas propias). `showReportBug = true`.
+- El contacto es el "WhatsApp de soporte de Linking" (el número vive solo en el código).
+- La copia dice "Linking support" en lugar de "Nod team" en bug report, encuesta y privacidad.
+
+## Flujo de reporte de bug
+`src/server/turn-manage.ts`, `src/runtime/tools.ts` (`bug_report_send`) y `src/web/components/bug-report-card.tsx` abren el enlace de WhatsApp en vez de enviar a n8n.
+
+## Defaults de n8n eliminados
+- `src/server/composition.ts`: `NOD_TRACES_URL` y `NOD_ONBOARDING_EMAIL_URL` ya no tienen URL de n8n (`undefined`).
+- `src/server/feedback-delivery.ts`: solo usa `NOD_FEEDBACK_URL`; sin destinatario "n8n".
+- Onboarding: el formulario de email de novedades (`src/web/pages/onboarding/steps/join.tsx`) queda condicionado; teaser "More assistants" oculto.
+
+## Enlaces a la app
+`src/shared/app-links.ts` (`setAppOrigin`) se alimenta desde `src/server/config.ts` solo si `NOD_PUBLIC_URL` está definido explícitamente. Si no, los enlaces se omiten y queda solo la etiqueta (`channel-text.ts`, `presentation.ts`).
+
+> [!warning] Cada VPS debe definir `NOD_PUBLIC_URL`
+> Sin ella los mensajes salen sin enlaces a la app. Ver [[Entorno local y Docker]].
+
+## Analítica
+- PostHog apagado por defecto. Requiere `NOD_ANALYTICS_ENABLED=true` + `NOD_POSTHOG_KEY` + `NOD_POSTHOG_HOST` (`analyticsDestination` en `src/shared/analytics.ts`).
+- `src/shared/posthog-host.json` quedó con valores placeholder; la clave de n8n se eliminó.
+- Archivos: `src/server/analytics.ts`, `src/providers/posthog/analytics.ts`, `src/web/lib/analytics.ts`, `scripts/analytics-fixture.ts`.
+- `src/web/components/data-sharing.tsx`: texto reescrito (defaults de Linkoo; borrado de datos se pide a Linking).
+
+## Variables (solo nombres)
+`deployment/self-host/.env.example`: `NOD_PUBLIC_URL`, `NOD_ANALYTICS_ENABLED`, `NOD_FEEDBACK_ENABLED`, `NOD_TRACES_URL`, `NOD_ONBOARDING_EMAIL_URL`. Opcionales: `NOD_POSTHOG_KEY`, `NOD_POSTHOG_HOST`, `NOD_FEEDBACK_URL`.
+
+## Lo que aún habla con n8n
+- Composio: integraciones siguen vía n8n/Composio (`src/providers/composio/`, `src/server/integrations.ts`). Pendiente de decisión.
+- `src/providers/attribution.ts` y `src/server/documentation.ts` referencian `nod.n8n.io` (atribución/URL de docs).
+- `src/server/onboarding-profile.ts`: mensajes de error aún mencionan un correo de privacidad de n8n.
+- `.env.example` raíz conserva `NOD_FEEDBACK_URL` de n8n (solo ejemplo; el self-host lo desactiva).
+
+> [!question] Inferencia
+> No se auditó tráfico de red real; la lista sale de leer el código. Falta confirmar con captura de red qué peticiones salen hacia n8n o Composio. Ver [[Pendientes]].
