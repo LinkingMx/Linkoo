@@ -260,7 +260,7 @@ export function MascotHeader({
     mood === 'working' || mood === 'waiting' ? (status ?? MOOD_LABELS[mood]) : MOOD_LABELS[mood];
   const spoken = useAnnouncement(mood, pill);
   const plate = variant === 'plate';
-  const size = plate ? 96 : 40;
+  const size = plate ? 96 : 72;
   const pillNode = (
     <div className="mascot-status" aria-hidden="true">
       {pill ? (
@@ -289,13 +289,21 @@ export function MascotHeader({
             {animated && animName ? (
               <source
                 media="(prefers-reduced-motion: no-preference)"
-                srcSet={`${animSrc(animName, 1)} 1x, ${animSrc(animName, 2)} 2x`}
+                srcSet={
+                  plate
+                    ? `${animSrc(animName, 1)} 1x, ${animSrc(animName, 2)} 2x`
+                    : `${animSrc(animName, 2)} 2x`
+                }
               />
             ) : null}
             <img
               className="mascot-img"
-              src={frameSrc(frame, 1)}
-              srcSet={`${frameSrc(frame, 1)} 1x, ${frameSrc(frame, 2)} 2x`}
+              src={frameSrc(frame, plate ? 1 : 2)}
+              srcSet={
+                plate
+                  ? `${frameSrc(frame, 1)} 1x, ${frameSrc(frame, 2)} 2x`
+                  : `${frameSrc(frame, 2)} 2x`
+              }
               alt=""
               width={size}
               height={size}
@@ -316,7 +324,10 @@ export function MascotHeader({
           <MascotTerminal input={input} mood={mood} status={status} />
         </>
       ) : (
-        pillNode
+        <div className="mascot-mobile-label">
+          <p className="mascot-name">Linkoo</p>
+          {pillNode}
+        </div>
       )}
       <p className="sr-only" role="status" aria-atomic="true">
         {spoken}

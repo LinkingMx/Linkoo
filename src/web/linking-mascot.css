@@ -262,22 +262,21 @@
   }
 }
 
-.mobile-top-bar {
-  position: relative;
-}
 .mascot-mobile {
-  --mascot-size: 40px;
-  position: absolute;
-  inset: 0;
+  --mascot-size: 72px;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 0;
+  width: var(--mascot-size);
+}
+.mascot-mobile .mascot-avatar {
+  position: relative;
+  z-index: 1;
 }
 .mascot-mobile .mascot-frame {
   border-width: 2px;
-  box-shadow: 2px 2px 0 0 var(--pixel-drop);
+  box-shadow: 3px 3px 0 0 var(--pixel-drop);
 }
 .mascot-mobile .mascot-frame::before,
 .mascot-mobile .mascot-frame::after {
@@ -289,36 +288,119 @@
   left: 50%;
   gap: 2px;
   height: 3px;
-  margin: 0 0 0 -20px;
+  margin: 0 0 0 calc(var(--mascot-size) / -2 + 2px);
 }
 .mascot-mobile .mascot-signal i {
-  width: 12px;
+  width: 21px;
   height: 3px;
 }
-.mascot-mobile .mascot-status {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  display: none;
-  min-height: 0;
-  margin: 4px 0 0;
-  max-width: 60vw;
-  transform: translateX(-50%);
-}
-.mascot-mobile:is([data-mood='working'], [data-mood='waiting'], [data-mood='error'])
-  .mascot-status {
+.mascot-mobile-label {
+  box-sizing: border-box;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  flex: 0 0 auto;
+  width: max-content;
+  min-width: 0;
+  max-width: min(220px, calc(100vw - 128px));
+  margin-top: -8px;
+  padding: 10px 8px 3px;
+  border: 2px solid var(--foreground);
+  background: var(--background);
+  box-shadow: 2px 2px 0 0 var(--pixel-drop);
+}
+.mascot-mobile .mascot-name {
+  font-size: 15px;
+  line-height: 16px;
+}
+.mascot-mobile .mascot-status {
+  display: flex;
+  min-height: 0;
+  margin: 0;
 }
 .mascot-mobile .mascot-pill {
   overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: color-mix(in srgb, var(--foreground) 75%, var(--background));
+  font-size: 10px;
+  line-height: 14px;
 }
 .mascot-mobile .mascot-pill::before,
 .mascot-mobile .mascot-pill::after {
   display: none;
 }
+.mascot-mobile[data-mood='waiting'] .mascot-mobile-label {
+  background: var(--brand-pink);
+}
+.mascot-mobile[data-mood='waiting'] .mascot-pill {
+  color: var(--black);
+}
+.mascot-mobile[data-mood='error'] .mascot-mobile-label {
+  border-style: dashed;
+}
+.mascot-mobile[data-mood='error'] .mascot-pill {
+  color: var(--foreground);
+}
+.mascot-mobile[data-mood='offline'] .mascot-mobile-label {
+  border-color: var(--border);
+  box-shadow: none;
+}
 @media (max-width: 359px) {
   .mascot-mobile {
-    --mascot-size: 36px;
+    --mascot-size: 60px;
+  }
+  .mascot-mobile .mascot-signal i {
+    width: 17px;
+  }
+}
+@media (max-width: 640px) {
+  /* Muse-style header on chat: centered mascot over a name card, square floating buttons */
+  .mobile-top-bar:has(.mascot-mobile) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: 0 8px;
+  }
+  .mobile-top-bar:has(.mascot-mobile) > .mobile-chat-link {
+    display: none;
+  }
+  .mobile-top-bar:has(.mascot-mobile) > .mascot-mobile {
+    grid-column: 2;
+    grid-row: 1;
+    padding-bottom: 6px;
+  }
+  .mobile-top-bar:has(.mascot-mobile) > .mobile-menu-trigger {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+  .mobile-top-bar:has(.mascot-mobile) > .mobile-toolbar-actions {
+    grid-column: 3;
+    grid-row: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    justify-self: end;
+    gap: 6px;
+    margin: 0;
+  }
+  .mobile-top-bar:has(.mascot-mobile) > .mobile-menu-trigger,
+  .mobile-top-bar:has(.mascot-mobile) > .mobile-toolbar-actions button {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--foreground);
+    border-radius: 0;
+    background: var(--background);
+    box-shadow: 2px 2px 0 0 var(--pixel-drop);
+  }
+  .mobile-top-bar:has(.mascot-mobile)
+    > :is(.mobile-menu-trigger, .mobile-toolbar-actions button):active {
+    box-shadow: none;
+    transform: translate(2px, 2px);
   }
 }
 @media (min-width: 641px) {
