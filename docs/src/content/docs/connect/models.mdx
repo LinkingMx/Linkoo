@@ -393,6 +393,10 @@ If an email check fails, Linkoo keeps its subject and content private. The reaso
 Open **Settings → Voice & audio**. Open **Voice** to compare samples, or choose **Automatic** to match voices to the conversation language. Provider connections and free voice downloads are in the same chooser. Use [free local voices, OpenRouter sign-in, or an ElevenLabs or OpenAI API key](/use/chat/#send-an-audio-message) without changing your connected chat model. OpenAI speech requires API access, separate from a ChatGPT plan.
 :::
 
+:::note[Live voice]
+Live voice calls use a separate ChatGPT sign-in through the Codex CLI. In **Settings → Voice & audio → Voice → Live voice**, select the sign-in and enter the device code on the page that opens. It needs a ChatGPT Plus or Pro plan, not an API key, and it does not change your chat model. It is experimental because it depends on Codex's realtime support, which can change. See [Talk in a live voice call](/use/chat/#talk-in-a-live-voice-call).
+:::
+
 ## Set connections in server settings
 
 In a source install or self-hosted server, you can add connections in `.env`. They show **Server settings** in **Models**. Update their values in `.env`, then [apply the configuration change](/deploy/configuration/#how-settings-work).

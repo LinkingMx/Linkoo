@@ -13,6 +13,10 @@ Agent Plugins 1.0.0 JSON Schemas
 Source: https://github.com/agentplugins/agent-plugins-spec
 Schemas in src/server/agent-plugins/ are distributed under Apache-2.0.
 
+Codex CLI 0.171.0
+Source: https://github.com/openai/codex
+The Docker image for live voice includes the unmodified Codex CLI binary from OpenAI, distributed under Apache-2.0.
+
 Linkoo
 Copyright 2026 Linking (linking.com.mx)
 
