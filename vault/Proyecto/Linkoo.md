@@ -16,6 +16,7 @@ Agente personal de **Linking**, fork de Nod (agente open source de n8n, Apache-2
 
 ## Modelo de despliegue
 - Un VPS por cliente: Nod es de un solo dueño por servidor, así que cada cliente es una pila aislada. No se vuelve multi-usuario.
+- Primer VPS ya desplegado, solo por Tailscale: ver [[Despliegue en VPS]].
 - App móvil propia (futura) que habla con el `/api/*` interno de cada servidor: app y fork van fijados a la misma versión.
 
 ## Marca

@@ -15,6 +15,7 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 - [[Linkoo]]: qué es, modelo de despliegue, marca.
 - [[Stack y tecnología]]
 - [[Entorno local y Docker]]
+- [[Despliegue en VPS]]: primer VPS, solo por Tailscale.
 - [[Pruebas y checks]]
 
 ## Fork

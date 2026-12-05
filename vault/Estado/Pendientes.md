@@ -15,7 +15,10 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] Opcional: decidir si quitar los Report bug restantes (onboarding, pantalla de error, menú de escritorio). Ver [[Privacidad, telemetría y soporte]].
 - [ ] Los clips del avatar ya están aprobados por el dueño (2026-12-05, tras verlos en vivo, sin ver todos los estados). Falta comprobar los estados difíciles de provocar (esperando aprobación, error, sin conexión). Ver [[Avatar y header del chat]].
 - [ ] Llevar el script de renombre de docs (`Nod` → `Linkoo`) a `scripts/` para repetirlo en cada merge de upstream.
-- [ ] Cada VPS debe definir `NOD_PUBLIC_URL` para que haya links a la app en Telegram/WhatsApp. Ver [[Privacidad, telemetría y soporte]].
+- [ ] Cada VPS nuevo debe definir `NOD_PUBLIC_URL` para que haya links a la app en Telegram/WhatsApp (ya hecho en el primer VPS). Ver [[Privacidad, telemetría y soporte]] y [[Despliegue en VPS]].
+- [ ] Endurecer el VPS (SSH solo con llave, UFW/`DOCKER-USER`) antes de datos de clientes. Ver [[Despliegue en VPS]].
+- [ ] Separar Linkoo de otro agente que tiene root en el VPS antes de datos de clientes.
+- [ ] Probar reinicio del VPS: que vuelvan la app y el sidecar de Tailscale (requiere autorización del dueño).
 
 - [ ] Borrar `src/server/turn-manage.ts.bak`, commiteado por error en `9a885ab`.
 - [ ] Restos de n8n: `NOD_FEEDBACK_URL` de n8n en el `.env.example` de la raíz; correo de privacidad de n8n en mensajes de `src/server/onboarding-profile.ts`; links `nod.n8n.io` en `src/providers/attribution.ts`; Composio sigue vía n8n. Ver [[Privacidad, telemetría y soporte]].
