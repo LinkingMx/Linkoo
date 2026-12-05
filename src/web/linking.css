@@ -1,0 +1,8 @@
+/* LinkingNod brand layer. Loaded last so upstream CSS stays untouched and merges stay small.
+   Linking is square and pixel-based: no rounded corners anywhere. */
+*,
+*::before,
+*::after {
+  border-radius: 0 !important;
+}
+

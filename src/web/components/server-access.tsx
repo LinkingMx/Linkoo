@@ -45,7 +45,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
       >
         <header className="server-access-header">
           <NodGlyph size={72} mode="still" />
-          <h1 id="server-access-title">Connect to Nod</h1>
+          <h1 id="server-access-title">Connect to LinkingNod</h1>
           <p>
             This server runs your assistant. Every browser and app you connect to it shares the same
             chats, files and connected apps.

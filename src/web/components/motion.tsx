@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes } from 'react';
 import { cn } from '../lib/utils';
+import { RobotPixels } from './brand';
 
 export function prefersReducedMotion() {
   return (
@@ -86,9 +87,13 @@ export function NodGlyph({
           )}
         </>
       )}
-      <circle cx="16" cy="16" r="10" stroke="currentColor" strokeWidth="4" />
+      {/* LinkingNod: Linking pixel robot replaces Nod's ring; the dot only appears while working. */}
+      <g transform="translate(6 6) scale(1.25)" shapeRendering="crispEdges">
+        <RobotPixels />
+      </g>
       <g
         className="ob-glyph-orbit"
+        visibility={orbiting || thinking || phase !== 'rest' || reaction ? undefined : 'hidden'}
         data-phase={phase}
         style={orbiting ? { transform: `rotate(${progress * 360}deg)` } : undefined}
         onAnimationIteration={(event) => {

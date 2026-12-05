@@ -82,7 +82,7 @@ export function ChatSkeleton({
           )}
         </p>
         <div className="composer ghost-composer" aria-hidden="true">
-          <p>Message Nod…</p>
+          <p>Message LinkingNod…</p>
           <div className="composer-tools">
             <div className="composer-left" />
             <div className="composer-right">

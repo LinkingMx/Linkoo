@@ -11,7 +11,7 @@ export function Privacy() {
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = 'Privacy · Nod';
+    document.title = 'Privacy · LinkingNod';
     return () => {
       document.title = previousTitle;
     };

@@ -37,6 +37,26 @@
 .button-primary:active:not(:disabled) {
   background: var(--primary-pressed);
 }
+/* LinkingNod: Linking "loud button" — ink outline, hard pixel drop, presses down in whole-pixel steps. */
+.button-primary:not(:disabled) {
+  box-shadow:
+    inset 0 0 0 2px var(--foreground),
+    3px 3px 0 0 var(--pixel-drop);
+  transition:
+    transform 120ms steps(2),
+    box-shadow 120ms steps(2),
+    background 120ms steps(2);
+}
+.button-primary:hover:not(:disabled) {
+  transform: translate(1px, 1px);
+  box-shadow:
+    inset 0 0 0 2px var(--foreground),
+    2px 2px 0 0 var(--pixel-drop);
+}
+.button-primary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: inset 0 0 0 2px var(--foreground);
+}
 .button-secondary {
   background: var(--accent-soft);
   color: var(--accent);
