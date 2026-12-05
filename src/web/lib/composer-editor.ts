@@ -141,14 +141,7 @@ export function createComposerExtensions(callbacks: {
                   event.keyCode === 229
                 )
                   return false;
-                if (
-                  event.shiftKey ||
-                  event.altKey ||
-                  (callbacks.mode !== 'feedback' &&
-                    touchKeyboard() &&
-                    !event.metaKey &&
-                    !event.ctrlKey)
-                ) {
+                if (event.shiftKey || event.altKey) {
                   if (event.metaKey || event.ctrlKey) return false;
                   const { $from, empty } = view.state.selection;
                   const item = $from.depth > 0 ? $from.node(-1).type.name : undefined;
