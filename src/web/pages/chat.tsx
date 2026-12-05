@@ -38,6 +38,7 @@ import { moreIdeasLead, senderApps, senderOfferClose } from '../../shared/sender
 import { reconnectable } from '../../shared/onboarding';
 import { SignInActions, signInIssue } from '../components/connect-row';
 import { useAppSignIn } from '../hooks/use-app-sign-in';
+import { useKeyboardOpen } from '../hooks/use-keyboard-viewport';
 import { useLiveCall } from '../hooks/use-live-call';
 import { LiveCallBar } from '../components/live-call';
 import { callActive, callBarVisible } from '../lib/live-call';
@@ -72,6 +73,8 @@ import { LiveLine } from '../components/live-line';
 import { TaskChip, TaskLine, TaskStackCard } from '../components/task-stack';
 import { recordingSource } from '../lib/recording';
 import { money } from '../lib/money';
+import { touchKeyboard } from '../lib/composer-editor';
+import { composerFocused, dismissesKeyboard, movedBeyond } from '../lib/keyboard-behavior';
 import type { ImagePreview } from '../components/attachment-images';
 import { reuseFile } from '../components/file-actions';
 import { ownedArtifactUrl } from '../lib/attachment-url';
@@ -2322,6 +2325,62 @@ export function Chat({
     hasEarlier,
     unreadPending,
   ]);
+  function jumpToLatest() {
+    unreadPositioned.current = currentUnreadVisit.current;
+    stickToBottom.current = true;
+    returning.current = true;
+    setAway(null);
+    bottom.current?.scrollIntoView({ block: 'end', behavior: scrollBehavior() });
+  }
+  const jumpToLatestRef = useRef(jumpToLatest);
+  jumpToLatestRef.current = jumpToLatest;
+  const keyboardOpen = useKeyboardOpen();
+  useEffect(() => {
+    if (!keyboardOpen || !visible || !touchKeyboard()) return;
+    if (!composerFocused(document.activeElement)) return;
+    const timer = setTimeout(() => jumpToLatestRef.current(), 100);
+    return () => clearTimeout(timer);
+  }, [keyboardOpen, visible]);
+  useEffect(() => {
+    const element = scroll.current;
+    if (!element || !touchKeyboard()) return;
+    let start: { x: number; y: number } | null = null;
+    let dismissed = false;
+    function dismiss() {
+      dismissed = true;
+      if (composerFocused(document.activeElement)) (document.activeElement as HTMLElement).blur();
+    }
+    function touchStart(event: TouchEvent) {
+      const touch = event.touches[0];
+      start = event.touches.length === 1 && touch ? { x: touch.clientX, y: touch.clientY } : null;
+      dismissed = false;
+    }
+    function touchMove(event: TouchEvent) {
+      const touch = event.touches[0];
+      if (
+        start &&
+        !dismissed &&
+        touch &&
+        movedBeyond(start, { x: touch.clientX, y: touch.clientY })
+      )
+        dismiss();
+    }
+    function pointerUp(event: PointerEvent) {
+      const origin = start;
+      start = null;
+      if (event.pointerType === 'mouse' || dismissed || !origin) return;
+      if (dismissesKeyboard(origin, { x: event.clientX, y: event.clientY }, event.target))
+        dismiss();
+    }
+    element.addEventListener('touchstart', touchStart, { passive: true });
+    element.addEventListener('touchmove', touchMove, { passive: true });
+    element.addEventListener('pointerup', pointerUp, { passive: true });
+    return () => {
+      element.removeEventListener('touchstart', touchStart);
+      element.removeEventListener('touchmove', touchMove);
+      element.removeEventListener('pointerup', pointerUp);
+    };
+  }, []);
   const updateAwayRef = useRef(updateAway);
   updateAwayRef.current = updateAway;
   useEffect(() => {
@@ -2928,13 +2987,7 @@ export function Chat({
                       ? `Back to latest, ${unseen} new ${unseen === 1 ? 'reply' : 'replies'}`
                       : 'Back to latest'
                   }
-                  onClick={() => {
-                    unreadPositioned.current = currentUnreadVisit.current;
-                    stickToBottom.current = true;
-                    returning.current = true;
-                    setAway(null);
-                    bottom.current?.scrollIntoView({ block: 'end', behavior: scrollBehavior() });
-                  }}
+                  onClick={jumpToLatest}
                 >
                   <ArrowDown size={16} />
                   {unseen

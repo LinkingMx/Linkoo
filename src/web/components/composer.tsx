@@ -225,6 +225,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         'aria-label': 'Message Linkoo',
         'aria-multiline': 'true',
         'aria-describedby': 'composer-keyboard-hint',
+        enterkeyhint: 'send',
+        autocapitalize: 'sentences',
         class: 'composer-editor message-text',
       },
     },
@@ -708,7 +710,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (draftKey) writeChatDraft(draftKey, null);
     editor.commands.clearContent();
     updateAttachments([]);
-    focus();
+    if (!touchKeyboard()) focus();
     let result: ComposerSendResult = { sent: false, restoreText: true };
     try {
       let sentRecording: File | undefined;
@@ -746,7 +748,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         unsent.current.push({ sequence, content: sentContent, attachments: sentAttachments });
         setTimeout(restoreUnsent);
       }
-      if (mounted.current && !editor.isDestroyed) restoreFocus();
+      if (mounted.current && !editor.isDestroyed) {
+        if (result.sent && touchKeyboard()) editor.commands.blur();
+        else restoreFocus();
+      }
     }
   }
   actions.current = {
@@ -1137,7 +1142,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         <EditorFormatting editor={editor} underlineShortcut={false} />
         <span className="sr-only" id="composer-keyboard-hint">
           {touch
-            ? `Return for a new line or list item. Use the send button${mac ? ', or Command plus Return,' : ''} to send.`
+            ? 'Return to send. Shift plus Return for a new line or list item.'
             : 'Enter to send. Shift or Alt plus Enter for a new line or list item.'}
         </span>
         <div className="composer-tools">
