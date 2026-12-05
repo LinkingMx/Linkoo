@@ -232,6 +232,14 @@ function Workspace({
           collapsed={collapsed}
           unreadCount={unread.count}
           unreadPending={unread.pending}
+          avatar={{
+            connected,
+            activity: state?.activity ?? [],
+            turns: state?.turns ?? [],
+            tasks: state?.tasks ?? [],
+            streaming: Object.values(streams).some(Boolean),
+            pendingApproval: Boolean(state?.messages.some((m) => m.approval?.state === 'pending')),
+          }}
           presence={
             !connected
               ? undefined

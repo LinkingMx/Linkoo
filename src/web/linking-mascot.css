@@ -1,0 +1,206 @@
+/* Linkoo: mascot header (avatar, name, status pill) */
+.mascot-header {
+  --mascot-size: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.mascot-frame {
+  width: var(--mascot-size);
+  height: var(--mascot-size);
+  overflow: hidden;
+  border: 2px solid var(--foreground);
+  border-radius: 0;
+  background: var(--background);
+  box-shadow: 3px 3px 0 0 var(--pixel-drop);
+}
+.mascot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: auto;
+}
+.mascot-name {
+  margin: 0;
+  font: 400 11px/1 var(--font-mono);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.mascot-status {
+  display: flex;
+  justify-content: center;
+  min-height: 22px;
+  max-width: min(260px, 70vw);
+}
+.mascot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  overflow: hidden;
+  border: 2px solid var(--foreground);
+  border-radius: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 400 11px/14px var(--font-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 2px 2px 0 0 var(--pixel-drop);
+}
+.mascot-header[data-mood='waiting'] .mascot-pill {
+  background: var(--brand-pink);
+  color: var(--foreground);
+}
+.mascot-header[data-mood='error'] .mascot-img {
+  filter: grayscale(0.6);
+}
+.mascot-dots {
+  display: inline-flex;
+  gap: 2px;
+}
+.mascot-dots i {
+  width: 3px;
+  height: 3px;
+  background: currentColor;
+}
+
+.mascot-dock {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: flex;
+  justify-content: center;
+  padding-top: 8px;
+  pointer-events: none;
+}
+.mascot-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--mascot-dock-height) + 24px);
+  background: linear-gradient(to bottom, var(--background) 70%, transparent);
+  pointer-events: none;
+}
+.mascot-dock .mascot-header {
+  position: relative;
+}
+:root[data-desktop='true'] .mascot-dock {
+  padding-top: calc(var(--desktop-titlebar-height) + 8px);
+}
+.chat-page {
+  --mascot-dock-height: 104px;
+}
+.chat-page .conversation-scroll {
+  padding-top: calc(var(--mascot-dock-height) + 8px);
+}
+:root[data-desktop='true'] .chat-page .conversation-scroll {
+  padding-top: calc(var(--desktop-titlebar-height) + var(--mascot-dock-height) + 8px);
+}
+
+.mobile-top-bar {
+  position: relative;
+}
+.mobile-top-bar .mascot-mobile {
+  --mascot-size: 44px;
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+  justify-content: center;
+}
+.mobile-top-bar .mascot-mobile .mascot-name,
+.mobile-top-bar .mascot-mobile .mascot-status {
+  display: none;
+}
+@media (max-width: 640px) {
+  .mascot-dock {
+    display: none;
+  }
+  .chat-page .conversation-scroll {
+    padding-top: 16px;
+  }
+}
+@media (min-width: 641px) {
+  .mobile-top-bar .mascot-mobile {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mascot-header[data-mood='thinking'] .mascot-frame {
+    animation: mascot-bob-slow 2s steps(2, jump-none) infinite;
+  }
+  .mascot-header[data-mood='working'] .mascot-frame {
+    animation: mascot-bob 0.8s steps(2, jump-none) infinite;
+  }
+  .mascot-header[data-mood='typing'] .mascot-frame {
+    animation: mascot-bob-small 0.6s steps(2, jump-none) infinite;
+  }
+  .mascot-header[data-mood='waiting'] .mascot-frame,
+  .mascot-header[data-mood='done'] .mascot-frame {
+    animation: mascot-hop 0.5s steps(4, end) 1;
+  }
+  .mascot-header[data-mood='error'] .mascot-frame {
+    animation: mascot-shake 0.3s steps(2, jump-none) 1;
+  }
+  .mascot-dots i {
+    animation: mascot-dot 1.2s steps(1, end) infinite;
+  }
+  .mascot-dots i:nth-child(2) {
+    animation-delay: 0.4s;
+  }
+  .mascot-dots i:nth-child(3) {
+    animation-delay: 0.8s;
+  }
+}
+@keyframes mascot-bob-slow {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes mascot-bob {
+  50% {
+    transform: translateY(-4px);
+  }
+}
+@keyframes mascot-bob-small {
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes mascot-hop {
+  50% {
+    transform: translateY(-8px);
+  }
+}
+@keyframes mascot-shake {
+  0% {
+    transform: translateX(-3px);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@keyframes mascot-dot {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+  33% {
+    opacity: 1;
+  }
+}

@@ -12,6 +12,8 @@ import {
   shortcutLabel,
   sidebarItems,
 } from '../lib/navigation';
+import { MascotHeader } from './mascot-header';
+import type { AvatarInput } from '../lib/avatar-state';
 
 export function Sidebar({
   path,
@@ -19,6 +21,7 @@ export function Sidebar({
   unreadCount = 0,
   unreadPending = false,
   presence,
+  avatar,
   onToggle,
   onNavigate,
   account,
@@ -29,6 +32,7 @@ export function Sidebar({
   unreadCount?: number;
   unreadPending?: boolean;
   presence?: 'working' | 'waiting';
+  avatar?: AvatarInput;
   onToggle(): void;
   onNavigate(path: string): void;
   account?: AccountControls;
@@ -310,6 +314,7 @@ export function Sidebar({
           </span>
           <BrandName />
         </a>
+        {avatar && path === '/' && <MascotHeader className="mascot-mobile" input={avatar} />}
         <div className="mobile-toolbar-actions" ref={actionsRef} />
         <button
           type="button"

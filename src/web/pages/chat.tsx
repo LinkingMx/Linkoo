@@ -50,6 +50,7 @@ import { ArtifactWorkspace } from '../components/artifact-drawer';
 import { PrivateEntryWorkspace } from '../components/private-entry';
 import { PhoneOfferCard } from '../components/phone-offer';
 import { BrandMark } from '../components/brand';
+import { MascotHeader } from '../components/mascot-header';
 import { FeedbackLauncher } from '../components/feedback-discovery';
 import { Button, Notice } from '../components/ui';
 import type { ModelSelection } from '../../shared/models';
@@ -2693,6 +2694,18 @@ export function Chat({
             {chatActions}
           </header>
         )}
+        <div className="mascot-dock">
+          <MascotHeader
+            input={{
+              connected,
+              activity: state.activity ?? [],
+              turns: state.turns,
+              tasks: state.tasks ?? [],
+              streaming: streamEntries.length > 0,
+              pendingApproval: allMessages.some((message) => message.approval?.state === 'pending'),
+            }}
+          />
+        </div>
         <div
           className="conversation-scroll"
           ref={scroll}
