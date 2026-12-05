@@ -79,7 +79,7 @@ export async function documentHtml(buffer: ArrayBuffer) {
 }
 
 const brandFonts = [
-  ['Syne', '700', 'syne-latin.woff2'],
+  ['Archivo', '100 900', 'archivo-latin-wdth-normal.woff2'],
   ['Hanken Grotesk', '100 900', 'hanken-grotesk-latin-wght-normal.woff2'],
   ['IBM Plex Mono', '400', 'ibm-plex-mono-latin-400-normal.woff2'],
 ] as const;
@@ -117,7 +117,7 @@ export function documentFrame(body: string, stage: string, fonts = '') {
       body { margin: 0; padding: 32px 24px 56px; color: #31263b; font: 15px/1.65 "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
       main { box-sizing: border-box; max-width: 816px; min-height: calc(100vh - 88px); margin: 0 auto; padding: 72px 80px; background: #fbf6f6; border: 1px solid #dbd7da; border-radius: 0; box-shadow: 3px 3px 0 0 #e89c9e; overflow-wrap: anywhere; }
       main > :first-child { margin-top: 0; }
-      h1, h2, h3, h4, h5, h6 { font-family: "Syne", "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; line-height: 1.15; margin: 1.6em 0 0.5em; text-wrap: balance; }
+      h1, h2, h3, h4, h5, h6 { font-family: "Archivo", "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; line-height: 1.15; margin: 1.6em 0 0.5em; text-wrap: balance; }
       h1 { font-size: 30px; letter-spacing: -0.04em; } h1.title { font-size: 36px; letter-spacing: -0.045em; margin-bottom: 8px; } .subtitle { color: #6b5f69; font-size: 17px; } h2 { font-size: 24px; letter-spacing: -0.03em; } h3 { font-size: 19px; letter-spacing: -0.02em; } h4, h5, h6 { font-size: 15px; }
       p { margin: 0 0 12px; text-wrap: pretty; }
       ul, ol { margin: 0 0 12px; padding-left: 24px; }
@@ -128,7 +128,7 @@ export function documentFrame(body: string, stage: string, fonts = '') {
       img { max-width: 100%; height: auto; }
       table { width: 100%; margin: 16px 0; border-collapse: collapse; font-size: 14px; }
       th, td { padding: 6px 10px; border: 1px solid #dbd7da; text-align: left; vertical-align: top; }
-      th { background: #f4eded; font-family: "Syne", "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; }
+      th { background: #f4eded; font-family: "Archivo", "Hanken Grotesk", system-ui, sans-serif; font-weight: 700; }
       td p, th p { margin: 0; }
       blockquote { margin: 16px 0; padding: 4px 0 4px 16px; border-left: 3px solid #9e4a55; color: #43394c; }
       @media (max-width: 640px) { body { padding: 16px 12px 32px; } main { padding: 32px 24px; } }
