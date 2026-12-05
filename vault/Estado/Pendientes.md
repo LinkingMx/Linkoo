@@ -9,6 +9,7 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 
 ## Bloqueado / espera al dueño
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
+- [ ] **¿Ícono de app (PWA) en variante oscura?** Los PNG de pantalla de inicio no pueden seguir el tema; hoy son la variante clara (cumple el brand book). Se puede hacer una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca) si el dueño la quiere. Ver [[Marca e interfaz]].
 
 ## Siguiente
 - [ ] Header móvil (liberado y verificado a ~556 px): falta revisar 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
@@ -25,5 +26,4 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] Integración privada con el MCP del ERP.
 - [ ] Avatar: lip-sync con voz, outfits diarios, tocar el avatar para abrir un menú.
 - [ ] App móvil propia por cliente.
-- [ ] Revisar los íconos raster de PWA/favicon (`icon-192/512`, maskable, `apple-touch-icon.png`, `favicon.ico`) contra el brand book: son estáticos y no siguen el tema. Ver [[Marca e interfaz]].
 - [ ] Escritorio: ver pendientes en [[Escritorio (en pausa)]].

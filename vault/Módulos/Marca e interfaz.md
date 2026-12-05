@@ -31,7 +31,15 @@ Fuente de marca: `/Users/armingkings/ClaudeCodeDirectories/Websites/Linking Mobb
 - Wordmark en barra móvil, bienvenida "Ask. Link. Done." (`src/web/pages/chat.tsx`, `src/web/components/startup.tsx`): `5596c73`.
 - Login, onboarding, arranque y páginas de conexión: `82108ca`; correcciones de revisión: `90d32e8`.
 - Mascota del chat: ver [[Avatar y header del chat]].
-- Ícono del robot pixel en modo oscuro (`f2cfd737`): debe respetar el brand book (contorno blanco, pantalla oscura, ojos y rayos rosas). `RobotPixels` (`src/web/components/brand.tsx`) rellena la cara con `var(--brand-screen, currentColor)`; `src/web/theme.css` define `--brand-screen` (`var(--ink)` en claro, `var(--black)` #14141c en oscuro). Mismo criterio en `public/favicon.svg` (pantalla oscura bajo `prefers-color-scheme: dark`), `public/connection-loading.html` y `public/connected.html` (`.bot-screen`); `NodGlyph` lo hereda. Sin revisar: los íconos raster (`icon-192/512`, maskable, `apple-touch-icon`, `favicon.ico`) son estáticos; ver [[Pendientes]].
+- Ícono del robot pixel en modo oscuro (`f2cfd737`): debe respetar el brand book (contorno blanco, pantalla oscura, ojos y rayos rosas). `RobotPixels` (`src/web/components/brand.tsx`) rellena la cara con `var(--brand-screen, currentColor)`; `src/web/theme.css` define `--brand-screen` (`var(--ink)` en claro, `var(--black)` #14141c en oscuro). Mismo criterio en `public/favicon.svg` (pantalla oscura bajo `prefers-color-scheme: dark`), `public/connection-loading.html` y `public/connected.html` (`.bot-screen`); `NodGlyph` lo hereda. Los íconos raster se revisaron el 2026-12-05: ver "Íconos de app".
+
+## Íconos de app
+Revisados el 2026-12-05 contra el brand book (tinta `#31263b` en marco y visor, Rose `#f5c0c0` en ojos, Ray `#e89c9e` en rayos, fondo papel, robot pixel 16x16). Todos cumplen con la variante **clara**; no hubo cambios. Colores muestreados, idénticos a los tokens:
+- `public/icon-192.png`, `icon-512.png` y `apple-touch-icon.png`: papel `#faf3f3` + tinta + `#f5c0c0` + `#e89c9e`.
+- `public/icon-maskable-512.png`: mismos colores con el robot más pequeño (zona segura para máscaras).
+- `public/favicon.ico`: fondo transparente y robot en tinta; solo respaldo, porque `index.html` enlaza primero `favicon.svg`, que cambia a la variante oscura con `prefers-color-scheme: dark`.
+- `public/site.webmanifest`: `background_color` y `theme_color` `#faf3f3`.
+- Abierto (decisión del dueño): los PNG de pantalla de inicio no siguen el tema; se podría crear una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca). Ver [[Pendientes]].
 
 ## Visor de archivos con marca (`425c8098`, `326b892d`)
 - Capa nueva `src/web/linking-artifact.css` (importada en `main.tsx` antes de `linking.css`) que viste la vista previa Markdown `.artifact-prose`: títulos en Archivo (`--font-display`, como los títulos de página), cuerpo Hanken Grotesk, código IBM Plex Mono, fondo de papel cuadriculado, viñetas, links y citas en rosa, tablas cuadradas. Basada en tokens; modo oscuro verificado en vivo el 2026-12-05 (Docker, `data-theme="dark"`, ~556 px): buen contraste, títulos Archivo, tablas con borde legibles, código oscuro con Plex Mono y resaltado, reglas `hr` rosas. Sin revisar: `documentFrame` de docx (por diseño queda como hoja clara).
