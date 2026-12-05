@@ -14,9 +14,10 @@ export type AvatarInput = {
 };
 
 const HOLD_MS = 1200;
-const DONE_MS = 2500;
+const DONE_MS = 1600;
 const ERROR_MS = 6000;
 const ERROR_FRESH_MS = 60_000;
+export const ERROR_TEXT = 'Something went wrong';
 
 const rank: Record<AvatarMood, number> = {
   idle: 0,
@@ -41,7 +42,7 @@ export function deriveAvatarState(input: AvatarInput, now = Date.now()): AvatarS
   const newest = input.turns[0];
   const failedAt = Date.parse(newest?.finishedAt ?? newest?.createdAt ?? '');
   if (newest?.status === 'failed' && !(now - failedAt > ERROR_FRESH_MS))
-    return { mood: 'error', status: 'Something went wrong' };
+    return { mood: 'error', status: ERROR_TEXT };
   if (
     newest?.status === 'waiting' ||
     input.pendingApproval ||
@@ -86,7 +87,10 @@ export function useAvatarState(input: AvatarInput): AvatarState {
     };
     const current = shownRef.current;
     const mood = latest.current.mood;
-    if (mood === current) return;
+    if (mood === current) {
+      if (mood === 'error') timer.current = setTimeout(() => commit('idle'), ERROR_MS);
+      return;
+    }
     if (mood === 'idle' && current === 'done') {
       timer.current = setTimeout(() => commit('idle'), DONE_MS);
       return;

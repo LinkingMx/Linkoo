@@ -5,7 +5,7 @@ import { Check, ChevronDown } from './icons';
 
 const quietMinutes = (since: string) => Math.floor((Date.now() - Date.parse(since)) / 60_000);
 
-const idleWords = [
+export const idleWords = [
   'Nodding along…',
   'Nodding thoughtfully…',
   'Connecting the nodes…',

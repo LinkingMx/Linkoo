@@ -1,27 +1,65 @@
-import { useEffect, useState } from 'react';
-import { useAvatarState, type AvatarInput, type AvatarMood } from '../lib/avatar-state';
+import { useEffect, useRef, useState } from 'react';
+import { ERROR_TEXT, useAvatarState, type AvatarInput, type AvatarMood } from '../lib/avatar-state';
+import { useActivityLog } from '../lib/activity-log';
 
-const FRAME_NAMES = ['neutral', 'happy', 'thinking', 'surprised', 'sleepy', 'love'] as const;
+const FRAME_NAMES = [
+  'neutral',
+  'happy',
+  'thinking',
+  'surprised',
+  'sleepy',
+  'love',
+  'error',
+  'working',
+  'listening',
+] as const;
 type Frame = (typeof FRAME_NAMES)[number];
 
 const MOOD_FRAMES: Record<AvatarMood, Frame> = {
   idle: 'neutral',
   thinking: 'thinking',
-  working: 'surprised',
+  working: 'working',
   typing: 'neutral',
-  waiting: 'surprised',
+  waiting: 'listening',
   done: 'happy',
-  error: 'neutral',
+  error: 'error',
   offline: 'sleepy',
 };
 
 const MOOD_LABELS: Partial<Record<AvatarMood, string>> = {
+  idle: 'Ready when you are',
+  done: 'Done',
   thinking: 'Thinking',
+  working: 'Working',
   typing: 'Typing',
   waiting: 'Waiting for you',
-  error: 'Something failed',
+  error: ERROR_TEXT,
   offline: 'Offline',
 };
+
+const MOOD_ANIM: Record<AvatarMood, string | null> = {
+  idle: 'idle',
+  thinking: 'thinking',
+  working: 'working',
+  typing: 'working',
+  waiting: 'waiting',
+  done: 'done',
+  error: 'error',
+  offline: 'offline',
+};
+
+// Animations likely to be needed right after the current mood
+const NEXT_MOODS: Partial<Record<AvatarMood, AvatarMood[]>> = {
+  idle: ['thinking'],
+  thinking: ['working', 'typing'],
+  working: ['done'],
+};
+
+const MOOD_PREFIX: Partial<Record<AvatarMood, string>> = { waiting: '▸ ', error: '! ' };
+const ANNOUNCE_MOODS: readonly AvatarMood[] = ['waiting', 'error', 'offline', 'working'];
+const CHANGE_BLINK_MS = 80;
+const IDLE_BLINK_MS = 120;
+const ANNOUNCE_GAP_MS = 3000;
 
 const frameSrc = (frame: Frame, scale: 1 | 2) => `/mascot/${frame}@${scale}x.webp`;
 
@@ -34,11 +72,52 @@ function preloadFrames() {
   }
 }
 
+const animSrc = (name: string, scale: 1 | 2) => `/mascot/anim/${name}@${scale}x.webp`;
+
+const animLoads = new Map<string, Promise<boolean>>();
+const animLoaded = new Set<string>();
+function loadAnim(name: string): Promise<boolean> {
+  let load = animLoads.get(name);
+  if (!load) {
+    load = new Promise<boolean>((resolve) => {
+      if (typeof Image === 'undefined') return resolve(false);
+      const img = new Image();
+      img.onload = () => {
+        animLoaded.add(name);
+        resolve(true);
+      };
+      img.onerror = () => resolve(false);
+      img.src = animSrc(name, 2);
+    });
+    animLoads.set(name, load);
+  }
+  return load;
+}
+
+function useAnimReady(name: string | null) {
+  const [ready, setReady] = useState(() => (name ? animLoaded.has(name) : false));
+  useEffect(() => {
+    if (!name) {
+      setReady(false);
+      return;
+    }
+    let live = true;
+    setReady(animLoaded.has(name));
+    void loadAnim(name).then((ok) => {
+      if (live) setReady(ok);
+    });
+    return () => {
+      live = false;
+    };
+  }, [name]);
+  return ready;
+}
+
 function motionAllowed() {
   return window.matchMedia?.('(prefers-reduced-motion: no-preference)').matches ?? false;
 }
 
-function useBlink(active: boolean) {
+function useIdleBlink(active: boolean) {
   const [blinking, setBlinking] = useState(false);
   useEffect(() => {
     if (!active) return;
@@ -46,13 +125,20 @@ function useBlink(active: boolean) {
     const schedule = () => {
       timer = setTimeout(
         () => {
-          if (document.visibilityState === 'visible' && motionAllowed()) {
-            setBlinking(true);
+          if (document.visibilityState !== 'visible' || !motionAllowed()) return schedule();
+          const double = Math.random() < 0.2;
+          setBlinking(true);
+          timer = setTimeout(() => {
+            setBlinking(false);
+            if (!double) return schedule();
             timer = setTimeout(() => {
-              setBlinking(false);
-              schedule();
-            }, 120);
-          } else schedule();
+              setBlinking(true);
+              timer = setTimeout(() => {
+                setBlinking(false);
+                schedule();
+              }, IDLE_BLINK_MS);
+            }, IDLE_BLINK_MS);
+          }, IDLE_BLINK_MS);
         },
         4000 + Math.random() * 2000,
       );
@@ -66,47 +152,162 @@ function useBlink(active: boolean) {
   return blinking;
 }
 
-export function MascotHeader({ input, className }: { input: AvatarInput; className?: string }) {
-  const { mood, status } = useAvatarState(input);
-  const blinking = useBlink(mood === 'idle');
-  useEffect(preloadFrames, []);
-  const frame: Frame = mood === 'idle' && blinking ? 'sleepy' : MOOD_FRAMES[mood];
-  const pill =
-    mood === 'working'
-      ? status
-      : mood === 'waiting'
-        ? (status ?? MOOD_LABELS.waiting)
-        : MOOD_LABELS[mood];
+function useBlinkedFrame(target: Frame, skipBlink: boolean) {
+  const [shown, setShown] = useState<Frame>(target);
+  const current = useRef<Frame>(target);
+  useEffect(() => {
+    if (current.current === target) return;
+    const settle = () => {
+      current.current = target;
+      setShown(target);
+    };
+    if (target === 'sleepy' || current.current === 'sleepy' || skipBlink || !motionAllowed()) {
+      settle();
+      return;
+    }
+    current.current = target;
+    setShown('sleepy');
+    const timer = setTimeout(() => setShown(target), CHANGE_BLINK_MS);
+    return () => clearTimeout(timer);
+  }, [target, skipBlink]);
+  return shown;
+}
+
+function useAnnouncement(mood: AvatarMood, text: string | undefined) {
+  const [spoken, setSpoken] = useState('');
+  const last = useRef(0);
+  const latest = useRef(text);
+  latest.current = text;
+  useEffect(() => {
+    if (!ANNOUNCE_MOODS.includes(mood)) {
+      setSpoken('');
+      return;
+    }
+    const wait = Math.max(0, ANNOUNCE_GAP_MS - (Date.now() - last.current));
+    const timer = setTimeout(() => {
+      last.current = Date.now();
+      setSpoken(latest.current ?? '');
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [mood]);
+  return spoken;
+}
+
+function MascotTerminal({
+  input,
+  mood,
+  status,
+}: {
+  input: AvatarInput;
+  mood: AvatarMood;
+  status?: string;
+}) {
+  const { lines, clock } = useActivityLog(input, { mood, status });
   return (
-    <div className={`mascot-header${className ? ` ${className}` : ''}`} data-mood={mood}>
-      <div className="mascot-frame">
-        <img
-          className="mascot-img"
-          src={frameSrc(frame, 1)}
-          srcSet={`${frameSrc(frame, 1)} 1x, ${frameSrc(frame, 2)} 2x`}
-          alt=""
-          width={56}
-          height={56}
-          draggable={false}
-        />
+    <div className="mascot-terminal" aria-hidden="true">
+      <div className="mascot-terminal-head">
+        <span>┤ linkoo.log ├</span>
+        <span>{clock}</span>
       </div>
-      <p className="mascot-name">
-        <span aria-hidden="true">┤ </span>Linkoo<span aria-hidden="true"> ├</span>
+      <div className="mascot-terminal-body">
+        {lines.map((line) => (
+          <div className="mascot-log-line" key={`${line.at}-${line.tag}-${line.text}`}>
+            <span className="mascot-log-tag">{line.tag}</span> {line.text}
+          </div>
+        ))}
+        <div className="mascot-log-line">
+          <span className="mascot-log-tag">›</span> <span className="mascot-log-cursor" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function MascotHeader({
+  input,
+  className,
+  variant = 'plate',
+}: {
+  input: AvatarInput;
+  className?: string;
+  variant?: 'plate' | 'bar';
+}) {
+  const { mood, status } = useAvatarState(input);
+  const animName = MOOD_ANIM[mood];
+  const animated = useAnimReady(animName);
+  const blinking = useIdleBlink(mood === 'idle' && !animated);
+  const target = useBlinkedFrame(MOOD_FRAMES[mood], animated);
+  useEffect(preloadFrames, []);
+  useEffect(() => {
+    for (const next of NEXT_MOODS[mood] ?? []) {
+      const name = MOOD_ANIM[next];
+      if (name) void loadAnim(name);
+    }
+  }, [mood]);
+  const frame: Frame = blinking ? 'sleepy' : target;
+  const pill =
+    mood === 'working' || mood === 'waiting' ? (status ?? MOOD_LABELS[mood]) : MOOD_LABELS[mood];
+  const spoken = useAnnouncement(mood, pill);
+  const plate = variant === 'plate';
+  const size = plate ? 96 : 40;
+  const pillNode = (
+    <div className="mascot-status" aria-hidden="true">
+      {pill ? (
+        <span className="mascot-pill" key={pill}>
+          {MOOD_PREFIX[mood]}
+          {pill}
+        </span>
+      ) : null}
+    </div>
+  );
+  return (
+    <div
+      className={`mascot-header ${plate ? 'mascot-plate' : 'mascot-mobile'}${className ? ` ${className}` : ''}`}
+      data-mood={mood}
+    >
+      <div className="mascot-avatar">
+        <div className="mascot-signal" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+        <div className="mascot-frame">
+          <picture>
+            {animated && animName ? (
+              <source
+                media="(prefers-reduced-motion: no-preference)"
+                srcSet={`${animSrc(animName, 1)} 1x, ${animSrc(animName, 2)} 2x`}
+              />
+            ) : null}
+            <img
+              className="mascot-img"
+              src={frameSrc(frame, 1)}
+              srcSet={`${frameSrc(frame, 1)} 1x, ${frameSrc(frame, 2)} 2x`}
+              alt=""
+              width={size}
+              height={size}
+              draggable={false}
+            />
+          </picture>
+        </div>
+      </div>
+      {plate ? (
+        <>
+          <div className="mascot-id">
+            <div className="mascot-title">
+              <p className="mascot-name">Linkoo</p>
+              <p className="mascot-credit">by Nod</p>
+            </div>
+            {pillNode}
+          </div>
+          <MascotTerminal input={input} mood={mood} status={status} />
+        </>
+      ) : (
+        pillNode
+      )}
+      <p className="sr-only" role="status" aria-atomic="true">
+        {spoken}
       </p>
-      <div className="mascot-status" aria-live="polite" data-empty={pill ? undefined : ''}>
-        {pill ? (
-          <span className="mascot-pill">
-            {pill}
-            {mood === 'typing' && (
-              <span className="mascot-dots" aria-hidden="true">
-                <i />
-                <i />
-                <i />
-              </span>
-            )}
-          </span>
-        ) : null}
-      </div>
     </div>
   );
 }

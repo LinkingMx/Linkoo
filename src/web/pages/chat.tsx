@@ -2670,6 +2670,18 @@ export function Chat({
       )}
     </>
   );
+  const mascot = (
+    <MascotHeader
+      input={{
+        connected,
+        activity: state.activity ?? [],
+        turns: state.turns,
+        tasks: state.tasks ?? [],
+        streaming: streamEntries.length > 0,
+        pendingApproval: allMessages.some((message) => message.approval?.state === 'pending'),
+      }}
+    />
+  );
   return (
     <PrivateEntryWorkspace key={`${ownerId}.${threadId}`} active={visible}>
       <ArtifactWorkspace
@@ -2687,25 +2699,15 @@ export function Chat({
           <>
             <h1 className="sr-only">Chat</h1>
             {toolbarActions && createPortal(chatActions, toolbarActions)}
+            <div className="mascot-dock">{mascot}</div>
           </>
         ) : (
-          <header className="chat-report-action">
+          <header className="chat-report-action" data-mascot="">
             <h1 className="sr-only">Chat</h1>
-            {chatActions}
+            {mascot}
+            <div className="mascot-actions">{chatActions}</div>
           </header>
         )}
-        <div className="mascot-dock">
-          <MascotHeader
-            input={{
-              connected,
-              activity: state.activity ?? [],
-              turns: state.turns,
-              tasks: state.tasks ?? [],
-              streaming: streamEntries.length > 0,
-              pendingApproval: allMessages.some((message) => message.approval?.state === 'pending'),
-            }}
-          />
-        </div>
         <div
           className="conversation-scroll"
           ref={scroll}

@@ -314,7 +314,7 @@ export function Sidebar({
           </span>
           <BrandName />
         </a>
-        {avatar && path === '/' && <MascotHeader className="mascot-mobile" input={avatar} />}
+        {avatar && path === '/' && <MascotHeader variant="bar" input={avatar} />}
         <div className="mobile-toolbar-actions" ref={actionsRef} />
         <button
           type="button"
