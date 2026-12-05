@@ -156,7 +156,10 @@ function useBlinkedFrame(target: Frame, skipBlink: boolean) {
   const [shown, setShown] = useState<Frame>(target);
   const current = useRef<Frame>(target);
   useEffect(() => {
-    if (current.current === target) return;
+    if (current.current === target) {
+      setShown(target);
+      return;
+    }
     const settle = () => {
       current.current = target;
       setShown(target);
