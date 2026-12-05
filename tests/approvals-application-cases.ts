@@ -7273,7 +7273,7 @@ export const approvalCases = inParts(
                   assert.equal(readCount(), reads + (background ? 0 : 1));
                   assert.equal(writeCount(), writes + (background ? 0 : 1));
                   if (background)
-                    assert.match(JSON.stringify(saved), /Nod did not read this source/);
+                    assert.match(JSON.stringify(saved), /Linkoo did not read this source/);
                 } finally {
                   calendarReadReview = undefined;
                   connectionWait = undefined;

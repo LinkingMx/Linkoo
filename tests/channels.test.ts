@@ -1732,7 +1732,7 @@ test('WhatsApp keeps a linked device through outages and stops after repeated 40
   }
   const refused = await restarted.transport.pairing!();
   assert.equal(refused.state, 'failed');
-  assert.match(refused.error ?? '', /\(405\)\. Update Nod/);
+  assert.match(refused.error ?? '', /\(405\)\. Update Linkoo/);
   assert.match(saved.get('creds') ?? '', /12025550102/);
 });
 
@@ -5943,7 +5943,7 @@ test(
           failure === 'rejected' ? ['text', 'image', 'image', 'text'] : ['text', 'image', 'text'],
         );
         assert.deepEqual(delivered.at(-2)!.body.image, { id: `fixture-media-${uploaded.length}` });
-        assert.match(JSON.stringify(delivered.at(-1)!.body), /Continua na aplicação Nod/);
+        assert.match(JSON.stringify(delivered.at(-1)!.body), /Continua na aplicação Linkoo/);
         const acceptedIds: string[] = delivered.flatMap((_, index) =>
           failure === 'rejected' && index === 1
             ? []
@@ -6009,7 +6009,7 @@ test(
         await channels.drain();
         assert.equal(sent.length, before + 2);
         assert.equal(sent.at(-1)?.provider, provider);
-        assert.match(JSON.stringify(sent.at(-1)?.body), /Continua na aplicação Nod/);
+        assert.match(JSON.stringify(sent.at(-1)?.body), /Continua na aplicação Linkoo/);
         assert.match(
           provider === 'telegram' ? readable(sent.at(-2)!.body) : JSON.stringify(sent.at(-2)?.body),
           /The website needs sign-in/,
