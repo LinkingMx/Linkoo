@@ -246,6 +246,7 @@ export interface Configuration {
   modelAlternative?: ModelSelection & { label: string };
   integrationsReady: boolean;
   conversationResetEnabled: boolean;
+  voiceLive?: boolean;
 }
 export interface AppState {
   chatRecovery?: { turnId: string };
