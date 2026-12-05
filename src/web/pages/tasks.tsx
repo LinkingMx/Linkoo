@@ -109,7 +109,7 @@ function TaskCommands({ id }: { id: string }) {
     <section className="task-commands" aria-label="Workspace commands">
       <p className="task-commands-where">
         <LockKeyhole size={14} aria-hidden="true" />
-        Nod runs these in its isolated workspace. You can view them here.
+        Linkoo runs these in its isolated workspace. You can view them here.
       </p>
       {data.error ? (
         <Notice>{data.error}</Notice>
@@ -514,7 +514,7 @@ export function Scheduled({
               <div className="schedule-empty-text">
                 <h2 id="schedule-empty-title">Create your first schedule</h2>
                 <p>
-                  Set up a reminder, a regular summary or a check-in. Nod will help you work out
+                  Set up a reminder, a regular summary or a check-in. Linkoo will help you work out
                   what to do and when.
                 </p>
               </div>

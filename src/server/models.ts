@@ -124,7 +124,7 @@ export interface WorkOrigin {
 const workNames = {
   task: 'This task',
   schedule: 'This schedule',
-  lane: { schedule: 'Schedules', background: 'Work Nod starts on its own' },
+  lane: { schedule: 'Schedules', background: 'Work Linkoo starts on its own' },
 } as const;
 
 export function endpointAddress(address: string) {
@@ -898,7 +898,7 @@ export function createModelService(options: {
       await options.keyStore.getKey();
     } catch (cause) {
       throw new ConnectionError(
-        'Nod cannot open its credential storage. Check your server settings, then try again.',
+        'Linkoo cannot open its credential storage. Check your server settings, then try again.',
         { cause },
       );
     }
@@ -1554,7 +1554,7 @@ export function createModelService(options: {
         const definitions = await catalog(provider, 'api_key', value);
         if (!definitions.length)
           throw new ConnectionError(
-            'This server has no models Nod can use. Nod needs models with tool support.',
+            'This server has no models Linkoo can use. Linkoo needs models with tool support.',
           );
         return save(provider, 'api_key', value, definitions);
       });

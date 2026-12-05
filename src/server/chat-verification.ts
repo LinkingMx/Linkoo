@@ -237,7 +237,7 @@ export async function createChatVerification(
         if (waiting)
           throw conflict(
             waiting.channel !== channel
-              ? 'Open the secure payment link in Nod. Nod did not use this code.'
+              ? 'Open the secure payment link in Linkoo. Linkoo did not use this code.'
               : securityCodeOnly,
           );
         await input.persistOrdinary?.(client);

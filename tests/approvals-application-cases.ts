@@ -1339,7 +1339,7 @@ export const approvalCases = inParts(
           assert.equal(models.view().light?.modelId, 'gpt-6-luna');
           assert.ok(
             fallbackChecks.some((input) =>
-              JSON.stringify(input).includes('work Nod starts on its own'),
+              JSON.stringify(input).includes('work Linkoo starts on its own'),
             ),
           );
           assert.equal((await models.resolve()).definition.choice.id, 'gpt-6.1-sol');

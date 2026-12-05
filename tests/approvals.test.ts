@@ -3486,12 +3486,12 @@ test(
             [created.id],
           );
           const changed = await begin(
-            'Replace the complete instruction: read the synthetic archive every Friday and summarize it in Nod. Never send email.',
+            'Replace the complete instruction: read the synthetic archive every Friday and summarize it in Linkoo. Never send email.',
           );
           const patch = {
             id: created.id,
             prompt:
-              'Read the synthetic archive every Friday and summarize it in Nod. Never send email.',
+              'Read the synthetic archive every Friday and summarize it in Linkoo. Never send email.',
           };
           const prepared = await personal.prepareScheduleChange('schedule_update', patch);
           const before = reviews.length;

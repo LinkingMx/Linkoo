@@ -26,14 +26,14 @@ function SampleBanner() {
       <div className="ob-notify-banner" data-platform="windows" aria-hidden="true">
         <span className="ob-notify-app">
           <img src="/nod-logo.png" alt="" />
-          <span>Nod</span>
+          <span>Linkoo</span>
           <Ellipsis size={14} />
           <X size={14} />
         </span>
         <span className="ob-notify-content">
           <img src="/nod-logo.png" alt="" />
           <span className="ob-notify-text">
-            <strong>Nod</strong>
+            <strong>Linkoo</strong>
             <span>{sample}</span>
           </span>
         </span>
@@ -44,7 +44,7 @@ function SampleBanner() {
       <img src="/nod-logo.png" alt="" />
       <div className="ob-notify-text">
         <span className="ob-notify-head">
-          <strong>Nod</strong>
+          <strong>Linkoo</strong>
           <span>now</span>
         </span>
         <span>{sample}</span>

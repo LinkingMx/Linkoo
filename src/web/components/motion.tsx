@@ -87,7 +87,7 @@ export function NodGlyph({
           )}
         </>
       )}
-      {/* LinkingNod: Linking pixel robot replaces Nod's ring; the dot only appears while working. */}
+      {/* Linkoo: Linking pixel robot replaces Linkoo's ring; the dot only appears while working. */}
       <g transform="translate(6 6) scale(1.25)" shapeRendering="crispEdges">
         <RobotPixels />
       </g>

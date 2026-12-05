@@ -32,7 +32,7 @@ export function VaultSiteAccess({ origin }: { origin: string }) {
             <VaultActivityPages activity={activity} origin={origin} />
           </div>
         ) : (
-          <p className="statement-empty">Nod hasn’t used this yet.</p>
+          <p className="statement-empty">Linkoo hasn’t used this yet.</p>
         )}
       </section>
     </>

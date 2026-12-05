@@ -9,7 +9,7 @@
 @import './components/presentation-chart.css';
 @import './components/presentation-cards.css';
 
-/* LinkingNod: Linking brand fonts (all SIL OFL). Wordmark Syne, body Hanken Grotesk, labels IBM Plex Mono. */
+/* Linkoo: Linking brand fonts (all SIL OFL). Wordmark Syne, body Hanken Grotesk, labels IBM Plex Mono. */
 @font-face {
   font-family: 'Syne';
   src: url('/fonts/syne-latin.woff2') format('woff2');

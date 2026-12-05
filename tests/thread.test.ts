@@ -227,7 +227,7 @@ test(
           model: 'fixture-model',
           startedAt: '2026-11-25T10:00:00.000Z',
           endedAt: '2026-11-25T10:00:01.000Z',
-          systemPrompt: `You are Nod. Key ${secret}`,
+          systemPrompt: `You are Linkoo. Key ${secret}`,
           tools: [
             {
               name: 'read',
@@ -4715,7 +4715,7 @@ test(
           };
           let available = false;
           dependencies.writeArtifact = async () => {
-            throw new Error('Nod’s private computer is unavailable. Synthetic setup failure.');
+            throw new Error('Linkoo’s private computer is unavailable. Synthetic setup failure.');
           };
           dependencies.workspaceAvailable = () => available;
           try {
@@ -8860,7 +8860,7 @@ test(
         },
       );
 
-      await t.test('chat-app clear saves one visible acknowledgement in Nod', async () => {
+      await t.test('chat-app clear saves one visible acknowledgement in Linkoo', async () => {
         const { createChannels } = await import('../src/server/channels.ts');
         const threadId = (await thread.activeThread()).id;
         for (const provider of ['telegram', 'whatsapp']) {
@@ -10141,7 +10141,7 @@ test(
                 const until = new Date(Date.now() + 120_000);
                 sourceFailure = Object.assign(
                   new Error(
-                    `The connection service is rate limiting this install (installation_busy, HTTP 429), so Nod is not calling it until ${until.toISOString()}. Nod did not read this source. Do not retry this source now; it is checked again after that time.`,
+                    `The connection service is rate limiting this install (installation_busy, HTTP 429), so Linkoo is not calling it until ${until.toISOString()}. Linkoo did not read this source. Do not retry this source now; it is checked again after that time.`,
                   ),
                   { statusCode: 429, status: 429, notRun: true },
                 );
@@ -15801,7 +15801,7 @@ test('a web search label keeps a known secret out even when operators or quotes 
 });
 
 test(
-  'the live line uses an active tool label, drops old steps, and keeps work Nod started apart',
+  'the live line uses an active tool label, drops old steps, and keeps work Linkoo started apart',
   { skip: !process.env.TEST_DATABASE_URL, timeout: 30_000 },
   async () => {
     const schema = `test_activity_${randomUUID().replaceAll('-', '').slice(0, 16)}`;

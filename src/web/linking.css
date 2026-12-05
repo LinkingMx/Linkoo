@@ -1,4 +1,4 @@
-/* LinkingNod brand layer. Loaded last so upstream CSS stays untouched and merges stay small.
+/* Linkoo brand layer. Loaded last so upstream CSS stays untouched and merges stay small.
    Linking is square and pixel-based: no rounded corners anywhere. */
 *,
 *::before,
@@ -10,4 +10,10 @@
 /* Sent bubbles: hard pixel drop, like Linking's loud surfaces. */
 .message-user .message-body {
   box-shadow: 3px 3px 0 0 var(--pixel-drop);
+}
+
+/* Linkoo wordmark on the onboarding welcome uses the Linking logo font. */
+.ob-welcome-wordmark {
+  font-family: var(--font-wordmark);
+  letter-spacing: -0.035em;
 }

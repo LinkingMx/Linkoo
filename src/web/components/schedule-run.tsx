@@ -29,7 +29,7 @@ function skippedText(run: ScheduleRunPresentation) {
   const stopped = run.skipped.filter((skip) => skip.reason === 'stopped').length;
   const paused = run.skipped.length - stopped;
   return [
-    stopped ? `${runs(stopped)} skipped while Nod was off or this computer was asleep.` : '',
+    stopped ? `${runs(stopped)} skipped while Linkoo was off or this computer was asleep.` : '',
     paused ? `${runs(paused)} skipped while the model was paused after failed requests.` : '',
   ]
     .filter(Boolean)
@@ -122,7 +122,7 @@ export function ScheduleRunTrack({ run }: { run: ScheduleRunPresentation }) {
       : formatDateTime(value, format, { timeZone: run.timeZone, weekday: true });
   const skipped = skippedText(run);
   const settled = !failed || restarted;
-  const attempt = `Due ${time(run.dueAt)}. ${late ? `Tried at ${time(run.startedAt)}, when Nod was running again. ` : ''}`;
+  const attempt = `Due ${time(run.dueAt)}. ${late ? `Tried at ${time(run.startedAt)}, when Linkoo was running again. ` : ''}`;
   const modelFailure = failed && run.reason ? describeModelFailure(run.reason) : undefined;
   const headline = failed
     ? `${run.title} didn't run`

@@ -355,7 +355,7 @@ export async function startNod(options: { checker?: boolean; nodeEnv?: string } 
     const lines = createInterface({ input: child.stdout! });
     key = await new Promise<string>((resolve, reject) => {
       child!.once('exit', (code) =>
-        reject(new Error(`Nod exited with ${code} before it was ready:\n${output.join('')}`)),
+        reject(new Error(`Linkoo exited with ${code} before it was ready:\n${output.join('')}`)),
       );
       lines.on('line', (line) => {
         output.push(line);

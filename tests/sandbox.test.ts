@@ -677,7 +677,7 @@ test('an uncertain command is stopped once and the workspace keeps working', asy
   }
 });
 
-test('a command Nod stops at its output limit names the limit, and a Stop stays cancelled', async () => {
+test('a command Linkoo stops at its output limit names the limit, and a Stop stays cancelled', async () => {
   const docker = fakeDocker(async () => ({ code: 0 }));
   try {
     const flooding = docker.session.exec('flood');
@@ -729,7 +729,7 @@ test('the workspace stays fenced when a live process cannot be read', async () =
   });
   const first = execute(docker.session, 'first');
   const reason =
-    /did not stop safely: .*Nod could not confirm that its processes stopped: Nod could not read process 4242: \[Errno 21\] Is a directory: .*\. Restart Nod before continuing\./;
+    /did not stop safely: .*Linkoo could not confirm that its processes stopped: Linkoo could not read process 4242: \[Errno 21\] Is a directory: .*\. Restart Linkoo before continuing\./;
   try {
     docker.launches[0]!.child.emit('close', 137);
     await assert.rejects(first, reason);
@@ -2017,7 +2017,7 @@ test('local files stay in home, skip secrets and kept-out folders, and never ove
   }
 });
 
-test('computer use refuses blocked apps, keeps browsers view-only and acts only on refs Nod showed', async () => {
+test('computer use refuses blocked apps, keeps browsers view-only and acts only on refs Linkoo showed', async () => {
   for (const bundle of [
     'com.apple.Terminal',
     'com.googlecode.iterm2',

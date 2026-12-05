@@ -1272,9 +1272,9 @@ async function initializeApplication(
             ? `the task "${await tasks.modelTask(id)}"`
             : 'the task being started'
           : {
-              chat: 'when the owner talks to Nod',
+              chat: 'when the owner talks to Linkoo',
               schedules: 'schedules without their own model',
-              background: 'work Nod starts on its own',
+              background: 'work Linkoo starts on its own',
             }[scope];
     return {
       service: modelSource(connection),

@@ -139,5 +139,5 @@ if (desktopMode)
     type: 'nod-ready',
     port: listeningPort,
   });
-else if (authToken) console.log(`Nod is ready at ${publicOrigin}`);
-else console.log(`Nod is ready at ${publicOrigin}/#access=${await accessKey(dataRoot)}`);
+else if (authToken) console.log(`Linkoo is ready at ${publicOrigin}`);
+else console.log(`Linkoo is ready at ${publicOrigin}/#access=${await accessKey(dataRoot)}`);

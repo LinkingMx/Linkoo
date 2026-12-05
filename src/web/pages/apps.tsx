@@ -361,7 +361,7 @@ export function Apps({
     try {
       if (popup) {
         popup.opener = null;
-        popup.document.title = 'Connect to Nod';
+        popup.document.title = 'Connect to Linkoo';
         popup.document.body.textContent = 'Preparing secure sign-in…';
       }
     } catch {}
@@ -786,7 +786,7 @@ export function Apps({
                   {hasFilters
                     ? 'Try a different search or clear your filters.'
                     : view === 'connected'
-                      ? 'Connect your first app to use it with Nod.'
+                      ? 'Connect your first app to use it with Linkoo.'
                       : 'Reload the catalog to check for available apps.'}
                 </p>
                 <Button
@@ -825,7 +825,7 @@ export function Apps({
                 className="app-connection-help"
                 name="Connect another tool"
                 logo={<MessageCircle aria-hidden="true" />}
-                description="Tell Nod what you use and get help setting it up."
+                description="Tell Linkoo what you use and get help setting it up."
                 actions={
                   <Button
                     variant="outline"
@@ -838,7 +838,7 @@ export function Apps({
                       )
                     }
                   >
-                    Ask Nod
+                    Ask Linkoo
                   </Button>
                 }
               />
@@ -855,10 +855,10 @@ export function Apps({
             <span className="app-connect-logo" aria-hidden="true">
               <img src="/logos/whatsapp.svg" alt="" width={36} height={36} />
             </span>
-            <DialogTitle>Chat with Nod on WhatsApp?</DialogTitle>
+            <DialogTitle>Chat with Linkoo on WhatsApp?</DialogTitle>
             <DialogDescription>
-              To message Nod from your own WhatsApp, link it in Channels. Here you can instead
-              connect a WhatsApp Business account, so Nod can send messages from that business. It
+              To message Linkoo from your own WhatsApp, link it in Channels. Here you can instead
+              connect a WhatsApp Business account, so Linkoo can send messages from that business. It
               needs a Meta Business account.
             </DialogDescription>
           </div>

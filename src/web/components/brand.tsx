@@ -1,4 +1,4 @@
-// LinkingNod: Linking's 16x16 pixel robot replaces Nod's mark. Frame follows currentColor; rays and eyes use the rose tokens.
+// Linkoo: Linking's 16x16 pixel robot replaces Nod's mark. Frame follows currentColor; rays and eyes use the rose tokens.
 // Place inside any SVG with a transform.
 export function RobotPixels() {
   return (
@@ -36,11 +36,11 @@ export function BrandMark({ small = false }: { small?: boolean }) {
   );
 }
 
-// Wordmark plus credit to the Nod project by n8n that LinkingNod is built on.
+// Wordmark plus credit to the Nod project by n8n that Linkoo is built on.
 export function BrandName() {
   return (
     <span className="brand-name">
-      <span className="brand-word">LinkingNod</span>
+      <span className="brand-word">Linkoo</span>
       <span className="brand-credit">by Nod</span>
     </span>
   );

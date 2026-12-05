@@ -13,11 +13,11 @@ Agent Plugins 1.0.0 JSON Schemas
 Source: https://github.com/agentplugins/agent-plugins-spec
 Schemas in src/server/agent-plugins/ are distributed under Apache-2.0.
 
-LinkingNod
+Linkoo
 Copyright 2026 Linking (linking.com.mx)
 
-LinkingNod is a modified version of Nod by n8n GmbH (https://github.com/n8n-io/nod),
+Linkoo is a modified version of Nod by n8n GmbH (https://github.com/n8n-io/nod),
 distributed under the Apache License 2.0. Linking changed the web app's branding:
 name, logo, color palette, shapes and fonts. "Nod" and "n8n" are trademarks of
-n8n GmbH; LinkingNod is not affiliated with or endorsed by n8n GmbH.
+n8n GmbH; Linkoo is not affiliated with or endorsed by n8n GmbH.
 Added fonts: Syne, Hanken Grotesk and IBM Plex Mono, each under the SIL Open Font License 1.1.

@@ -72,10 +72,10 @@ export function SleepNotice() {
         <strong>Schedules run on this computer</strong>
         <p>
           {offer
-            ? 'Nod can’t run them while it’s asleep or off. Let Nod open at login and keep this computer awake when plugged in?'
+            ? 'Linkoo can’t run them while it’s asleep or off. Let Linkoo open at login and keep this computer awake when plugged in?'
             : settings
-              ? 'Nod keeps it awake while it’s plugged in, but can’t run them while it’s asleep or off.'
-              : 'Nod can’t run them while it’s asleep or off.'}
+              ? 'Linkoo keeps it awake while it’s plugged in, but can’t run them while it’s asleep or off.'
+              : 'Linkoo can’t run them while it’s asleep or off.'}
         </p>
         {failed && <p role="alert">{failed}</p>}
         <div className="desktop-update-toast-actions">

@@ -30,7 +30,7 @@ export function integrationNotice(brokerOrigin: string, app?: string) {
     title: name ? `Connect ${name}` : 'Connect your app',
     button: name ? `Continue to ${name}` : 'Continue to sign in',
     route: `<div class="route" aria-hidden="true"><span class="tile"><svg viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="10" stroke="currentColor" stroke-width="4"/><circle cx="29" cy="10" r="4" fill="#ff91ac"/></svg></span><span class="dots"></span><span class="lock">${lock}${service} · Composio</span><span class="dots"></span><span class="tile">${label ? escapeHtml([...label][0]!.toUpperCase()) : icon('<path d="M9 17H7A5 5 0 0 1 7 7h2"/><path d="M15 7h2a5 5 0 1 1 0 10h-2"/><line x1="8" x2="16" y1="12" y2="12"/>')}</span></div>`,
-    body: `<p class="lead">You stay in control.</p><ul><li>${icon('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}You see what Nod can access first</li><li>${icon('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>')}Nod asks before doing more than you asked</li><li>${icon('<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>')}Disconnect any time in Apps</li></ul><p class="fine">${lock}<span>What Nod reads or sends in ${name ?? 'this app'} passes through ${service} and Composio${brokerOrigin.startsWith('https:') ? ', encrypted on the way' : ''}. ${kept} <a href="https://nod.n8n.io/docs/trust/privacy/#composio-zero-data-retention" target="_blank" rel="noopener noreferrer">Details</a></span></p>`,
+    body: `<p class="lead">You stay in control.</p><ul><li>${icon('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}You see what Linkoo can access first</li><li>${icon('<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>')}Linkoo asks before doing more than you asked</li><li>${icon('<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>')}Disconnect any time in Apps</li></ul><p class="fine">${lock}<span>What Linkoo reads or sends in ${name ?? 'this app'} passes through ${service} and Composio${brokerOrigin.startsWith('https:') ? ', encrypted on the way' : ''}. ${kept} <a href="https://nod.n8n.io/docs/trust/privacy/#composio-zero-data-retention" target="_blank" rel="noopener noreferrer">Details</a></span></p>`,
   };
 }
 
@@ -54,13 +54,13 @@ function page(
     '<',
     '\\u003c',
   );
-  return String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${notice.title} · Nod</title><style nonce="${nonce}">${integrationPageStyle}</style></head><body><main>${notice.route}<h1>${notice.title}</h1>${notice.body}<button id="connect" type="button">${notice.button}</button><p id="status" role="status"></p></main><script nonce="${nonce}">
+  return String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${notice.title} · Linkoo</title><style nonce="${nonce}">${integrationPageStyle}</style></head><body><main>${notice.route}<h1>${notice.title}</h1>${notice.body}<button id="connect" type="button">${notice.button}</button><p id="status" role="status"></p></main><script nonce="${nonce}">
 const {brokerOrigin,id,expiresAt,bridgeKey}=${values};
 const button=document.getElementById('connect');
 const status=document.getElementById('status');
 let popup,key,started=false,signed=false,deadline=expiresAt;
 const valid=()=>{if(Date.now()>=deadline)throw new Error();};
-const fail=(message)=>{button.disabled=true;status.textContent=message||'Sign-in could not be completed. Return to Nod and try again.';popup?.close();};
+const fail=(message)=>{button.disabled=true;status.textContent=message||'Sign-in could not be completed. Return to Linkoo and try again.';popup?.close();};
 const encoded=(bytes)=>btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replaceAll('=','');
 window.addEventListener('message',async(event)=>{
 if(!key||signed||event.origin!==brokerOrigin||event.source!==popup)return;
@@ -69,11 +69,11 @@ if(!value||value.type!=='nod:proxy-connect:challenge'||value.id!==id||typeof val
 const parts=value.challenge.split('\n');
 if(parts.length!==5||parts[0]!=='nod-proxy-connect-v2'||parts[1]!==id||parts[2]!==location.origin||!/^[a-f0-9]{64}$/.test(parts[3])||!/^[A-Za-z0-9_-]{43}$/.test(parts[4]))return;
 signed=true;
-try{valid();const signature=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(value.challenge)));valid();if(signature.length!==64)throw new Error();key=undefined;popup.postMessage({type:'nod:proxy-connect:proof',id,signature:encoded(signature)},brokerOrigin);status.textContent='Finish signing in in the other window. You can then return to Nod.';}catch{fail();}
+try{valid();const signature=new Uint8Array(await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},key,new TextEncoder().encode(value.challenge)));valid();if(signature.length!==64)throw new Error();key=undefined;popup.postMessage({type:'nod:proxy-connect:proof',id,signature:encoded(signature)},brokerOrigin);status.textContent='Finish signing in in the other window. You can then return to Linkoo.';}catch{fail();}
 });
 button.addEventListener('click',async()=>{
 if(started)return;
-try{valid();popup=window.open('about:blank','_blank','popup,width=520,height=720');if(!popup){status.textContent='Allow popups for Nod, then try again.';return;}started=true;button.disabled=true;
+try{valid();popup=window.open('about:blank','_blank','popup,width=520,height=720');if(!popup){status.textContent='Allow popups for Linkoo, then try again.';return;}started=true;button.disabled=true;
 const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);valid();key=pair.privateKey;
 const response=await fetch(location.pathname,{method:'POST',credentials:'same-origin',headers:{'X-Nod-Bridge':bridgeKey,'Content-Type':'application/json'},body:JSON.stringify({browserKey:await crypto.subtle.exportKey('jwk',pair.publicKey)})});if(!response.ok){const reply=await response.json().catch(()=>({}));throw Object.assign(new Error(),{reply:typeof reply?.error==='string'?reply.error.slice(0,300):''});}
 const attempt=await response.json();const target=new URL(attempt.url);if(attempt.id!==id||!Number.isSafeInteger(attempt.expiresAt)||target.origin!==brokerOrigin||target.pathname!=='/v2/connect/pair'||target.searchParams.size!==1||!target.searchParams.get('ticket')||target.username||target.password||target.hash)throw new Error();deadline=Math.min(deadline,attempt.expiresAt);valid();if(popup.closed)throw new Error();popup.location.replace(target.href);status.textContent='Finish signing in in the other window.';
@@ -218,7 +218,7 @@ export function createHostedIntegrationBrowser(origin: string): IntegrationConne
               error:
                 error instanceof IntegrationConnectionError
                   ? error.message
-                  : 'The app connection could not be started. Return to Nod and try again.',
+                  : 'The app connection could not be started. Return to Linkoo and try again.',
             });
           }
         },

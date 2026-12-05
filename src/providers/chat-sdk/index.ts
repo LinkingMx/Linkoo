@@ -568,9 +568,9 @@ export function createChatSdkTransport(
       text: {
         recorded: 'Answer recorded.',
         answered: 'This was already answered.',
-        expired: 'This request expired. Ask Nod again if you still want it.',
+        expired: 'This request expired. Ask Linkoo again if you still want it.',
         unavailable: 'No answer was recorded for this tap.',
-        retry: 'Nod is still processing this chat. Try tapping again.',
+        retry: 'Linkoo is still processing this chat. Try tapping again.',
       }[result],
     }).catch(() => {
       throw new MessagingConnectionError('Telegram could not acknowledge the approval tap.');

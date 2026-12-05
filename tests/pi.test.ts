@@ -890,7 +890,7 @@ test('an oversized result keeps an inline preview while the workspace is unavail
   assert.match(saved.message, /unavailable/);
 });
 
-test('send_message shows the card schema only to models that need it and leaves card checks to Nod', async (t) => {
+test('send_message shows the card schema only to models that need it and leaves card checks to Linkoo', async (t) => {
   const { workspace } = await hostSandbox(t);
   const { toolDefinitions } = await import('../src/runtime/tools.ts');
   const { writesCardsUnaided } = await import('../src/shared/models.ts');
@@ -2452,7 +2452,7 @@ test('Pi runs independent public web reads together through the tool guard', asy
   }
 });
 
-test('Pi sessions use native tools on the sandbox workspace plus Nod tools', async () => {
+test('Pi sessions use native tools on the sandbox workspace plus Linkoo tools', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'nod-pi-native-'));
   const { workspace, scripts } = recordingWorkspace();
   const ran: string[] = [];

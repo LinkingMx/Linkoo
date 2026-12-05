@@ -45,7 +45,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
       >
         <header className="server-access-header">
           <NodGlyph size={72} mode="still" />
-          <h1 id="server-access-title">Connect to LinkingNod</h1>
+          <h1 id="server-access-title">Connect to Linkoo</h1>
           <p>
             This server runs your assistant. Every browser and app you connect to it shares the same
             chats, files and connected apps.
@@ -53,7 +53,7 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         </header>
         <Field
           label="Authentication token"
-          hint="On a self-hosted server, find NOD_AUTH_TOKEN in its .env file. For a local source install, use the access link printed when Nod starts."
+          hint="On a self-hosted server, find NOD_AUTH_TOKEN in its .env file. For a local source install, use the access link printed when Linkoo starts."
         >
           <Input
             type="password"

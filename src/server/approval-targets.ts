@@ -63,7 +63,7 @@ export function createApprovalTargetVerifier(options: {
       typeof calendarId !== 'string' ||
       !calendarId.trim()
     )
-      throw new Error('Nod cannot identify the Calendar event proposed for change.');
+      throw new Error('Linkoo cannot identify the Calendar event proposed for change.');
     const readAction = 'GOOGLECALENDAR_EVENTS_GET';
     const readArgs = {
       connectionId: args.connectionId,
@@ -76,8 +76,8 @@ export function createApprovalTargetVerifier(options: {
     if (verdict.confirm)
       throw new Error(
         verdict.reason === 'rule'
-          ? 'Your rules require confirmation before reading this Calendar event, so Nod did not identify it or propose a change.'
-          : 'Nod could not authorize the Calendar read needed to identify this event, so it did not propose a change.',
+          ? 'Your rules require confirmation before reading this Calendar event, so Linkoo did not identify it or propose a change.'
+          : 'Linkoo could not authorize the Calendar read needed to identify this event, so it did not propose a change.',
       );
     let observed: unknown;
     try {
@@ -93,15 +93,15 @@ export function createApprovalTargetVerifier(options: {
     } catch (error) {
       signal?.throwIfAborted();
       throw new Error(
-        `The Calendar event read failed: ${safeIntegrationFailure(error)} Nod did not change the event.`,
+        `The Calendar event read failed: ${safeIntegrationFailure(error)} Linkoo did not change the event.`,
       );
     }
     if ((await integrations.binding(String(args.connectionId ?? ''))) !== binding)
-      throw new Error('The selected Calendar account changed while Nod read the event.');
+      throw new Error('The selected Calendar account changed while Linkoo read the event.');
     const target = calendarEventTarget(observed, eventId);
     if (!target)
       throw new Error(
-        'Nod cannot verify the Calendar event, its dates and its version, so it did not propose or make a change.',
+        'Linkoo cannot verify the Calendar event, its dates and its version, so it did not propose or make a change.',
       );
     await ledger.action(turn.turnId, readAction, verdict.basis);
     signal?.throwIfAborted();
@@ -134,7 +134,7 @@ export function createApprovalTargetVerifier(options: {
         .catch((error: unknown) => {
           throw Object.assign(
             new Error(
-              `Nod could not check the selected Gmail account for deletion: ${safeIntegrationFailure(error)}`,
+              `Linkoo could not check the selected Gmail account for deletion: ${safeIntegrationFailure(error)}`,
             ),
             { notRun: true },
           );
@@ -172,14 +172,14 @@ export function createApprovalTargetVerifier(options: {
           .catch((error: unknown) => {
             throw Object.assign(
               new Error(
-                `Nod could not recheck permission to read the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
+                `Linkoo could not recheck permission to read the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
               ),
               { notRun: true },
             );
           });
         if (readVerdict.confirm)
           throw Object.assign(
-            new Error('Nod could not authorize a fresh Gmail draft read before deletion.'),
+            new Error('Linkoo could not authorize a fresh Gmail draft read before deletion.'),
             { notRun: true },
           );
         const current = await integrations
@@ -195,7 +195,7 @@ export function createApprovalTargetVerifier(options: {
           .catch((error: unknown) => {
             throw Object.assign(
               new Error(
-                `Nod could not recheck the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
+                `Linkoo could not recheck the Gmail draft before deletion: ${safeIntegrationFailure(error)}`,
               ),
               { notRun: true },
             );
@@ -205,7 +205,7 @@ export function createApprovalTargetVerifier(options: {
           .catch((error: unknown) => {
             throw Object.assign(
               new Error(
-                `Nod could not record the Gmail draft read before deletion: ${safeIntegrationFailure(error)}`,
+                `Linkoo could not record the Gmail draft read before deletion: ${safeIntegrationFailure(error)}`,
               ),
               { notRun: true },
             );
@@ -214,7 +214,7 @@ export function createApprovalTargetVerifier(options: {
         if (!currentTarget)
           throw Object.assign(
             new Error(
-              'Nod could not verify the Gmail draft before deletion. Ask again before deleting it.',
+              'Linkoo could not verify the Gmail draft before deletion. Ask again before deleting it.',
             ),
             { notRun: true },
           );
@@ -362,7 +362,7 @@ export function createApprovalTargetVerifier(options: {
         const item = deletingDraft ? 'draft' : 'message';
         const connectionId = prepared.connectionId;
         if (typeof itemId !== 'string' || !itemId.trim() || typeof connectionId !== 'string')
-          throw new Error(`Nod cannot identify the Gmail ${item} proposed for deletion.`);
+          throw new Error(`Linkoo cannot identify the Gmail ${item} proposed for deletion.`);
         targetBinding = await integrations.binding(connectionId);
         if (!targetBinding)
           throw new Error('The selected Gmail account is no longer available for deletion.');
@@ -383,10 +383,10 @@ export function createApprovalTargetVerifier(options: {
         if (readVerdict.confirm)
           throw new Error(
             readVerdict.reason === 'rule'
-              ? `Your rules require confirmation before reading this Gmail ${item}, so Nod did not identify it or propose deletion. Allow this read in your rules before asking to delete it.`
+              ? `Your rules require confirmation before reading this Gmail ${item}, so Linkoo did not identify it or propose deletion. Allow this read in your rules before asking to delete it.`
               : deletingDraft
-                ? 'Nod could not authorize the Gmail draft read needed to identify this draft, so it did not propose deletion.'
-                : 'Nod could not authorize the Gmail metadata read needed to identify this message, so it did not propose deletion.',
+                ? 'Linkoo could not authorize the Gmail draft read needed to identify this draft, so it did not propose deletion.'
+                : 'Linkoo could not authorize the Gmail metadata read needed to identify this message, so it did not propose deletion.',
           );
         let observed: unknown;
         try {
@@ -402,7 +402,7 @@ export function createApprovalTargetVerifier(options: {
         } catch (error) {
           signal?.throwIfAborted();
           throw new Error(
-            `The Gmail ${deletingDraft ? 'draft' : 'metadata'} read failed: ${safeIntegrationFailure(error)} Nod did not ask for approval or delete the ${item}.`,
+            `The Gmail ${deletingDraft ? 'draft' : 'metadata'} read failed: ${safeIntegrationFailure(error)} Linkoo did not ask for approval or delete the ${item}.`,
           );
         }
         await ledger.action(turn.turnId, readAction, readVerdict.basis);
@@ -416,13 +416,13 @@ export function createApprovalTargetVerifier(options: {
         } else target = gmailMessageTarget(observed, itemId);
         if (!target)
           throw new Error(
-            `Nod cannot verify which Gmail ${item} this would delete, so it did not ask for approval or delete it.`,
+            `Linkoo cannot verify which Gmail ${item} this would delete, so it did not ask for approval or delete it.`,
           );
       }
       if (isCalendarEventChange(action)) {
         const connectionId = prepared.connectionId;
         if (typeof connectionId !== 'string')
-          throw new Error('Nod cannot identify the Calendar account proposed for change.');
+          throw new Error('Linkoo cannot identify the Calendar account proposed for change.');
         targetBinding = await integrations.binding(connectionId);
         let boundAccountId: unknown;
         try {

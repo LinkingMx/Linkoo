@@ -81,7 +81,7 @@ export function createTurnManage(options: {
     }
     if (action === 'bug_report_draft' || action === 'bug_report_send') {
       if (!readyDrafts().configured)
-        return 'Bug reports cannot be sent from this Nod. Describe the problem in your reply instead.';
+        return 'Bug reports cannot be sent from this Linkoo. Describe the problem in your reply instead.';
     }
     if (action === 'bug_report_draft') {
       const { summary } = z.object({ summary: z.string().trim().min(1).max(4000) }).parse(args);

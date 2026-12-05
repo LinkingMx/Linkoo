@@ -380,7 +380,7 @@ export function GeneralPreferences({
               }
             />
           </div>
-          <p className="field-hint">Starts Nod in the background when you sign in.</p>
+          <p className="field-hint">Starts Linkoo in the background when you sign in.</p>
           {desktopRuntimeAvailable() && (
             <>
               <div className="account-preference-row">
@@ -403,7 +403,7 @@ export function GeneralPreferences({
       <section className="account-region account-links" aria-labelledby={`${id}-community`}>
         <h3 id={`${id}-community`}>Community</h3>
         <p className="field-hint">
-          Talk with other Nod users on{' '}
+          Talk with other Linkoo users on{' '}
           <a href={communityLinks.discord} target="_blank" rel="noreferrer">
             Discord
           </a>{' '}
