@@ -1,12 +1,20 @@
-import { Blocks, CalendarClock, Gauge, MessageCircle, Send, Vault } from '../components/icons';
+// Linkoo: pixel nav icons.
+import {
+  PixelApps,
+  PixelChannels,
+  PixelChat,
+  PixelScheduled,
+  PixelUsage,
+  PixelVault,
+} from '../components/pixel-icon';
 
 export const sidebarItems = [
-  { path: '/', label: 'Chat', key: '1', icon: MessageCircle },
-  { path: '/tasks', label: 'Scheduled', key: '2', icon: CalendarClock },
-  { path: '/apps', label: 'Apps', key: '3', icon: Blocks },
-  { path: '/channels', label: 'Channels', key: '4', icon: Send },
-  { path: '/usage', label: 'Usage', key: '5', icon: Gauge },
-  { path: '/vault', label: 'Vault', key: '6', icon: Vault },
+  { path: '/', label: 'Chat', key: '1', icon: PixelChat },
+  { path: '/tasks', label: 'Scheduled', key: '2', icon: PixelScheduled },
+  { path: '/apps', label: 'Apps', key: '3', icon: PixelApps },
+  { path: '/channels', label: 'Channels', key: '4', icon: PixelChannels },
+  { path: '/usage', label: 'Usage', key: '5', icon: PixelUsage },
+  { path: '/vault', label: 'Vault', key: '6', icon: PixelVault },
 ] as const;
 
 type NavigationGuard = (path: string, proceed: () => void) => boolean;

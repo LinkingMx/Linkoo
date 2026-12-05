@@ -15,7 +15,6 @@ import {
   ListOrdered as LucideListOrdered,
   MapPin as LucideMapPin,
   Monitor as LucideMonitor,
-  Moon as LucideMoon,
   Pause as LucidePause,
   Plane as LucidePlane,
   Presentation as LucidePresentation,
@@ -28,6 +27,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { PixelMenu, PixelMoon, PixelSettings, PixelSun } from './pixel-icon';
 import { iconDrawings, type IconDrawing } from './icon-drawings';
 
 export type IconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & {
@@ -123,7 +123,8 @@ export const Hash = n8n('hash');
 export const Hourglass = n8n('hourglass');
 export const Import = n8n('arrow-block-down');
 export const Italic = n8n('text-italics');
-export const LayoutGrid = n8n('grid');
+// Linkoo: sidebar uses pixel icons for these four.
+export const LayoutGrid = PixelMenu;
 export const Lightbulb = n8n('lightbulb');
 export const Link2 = n8n('link');
 export const List = n8n('list-bullets');
@@ -156,7 +157,7 @@ export const ScanSearch = n8n('binoculars');
 export const Search = n8n('magnifying-glass');
 export const Send = n8n('paperplane');
 export const Server = n8n('hard-drive');
-export const Settings = n8n('gear');
+export const Settings = PixelSettings;
 export const ShieldCheck = n8n('shield');
 export const SlidersHorizontal = n8n('toggles');
 export const Smile = n8n('smiley-square');
@@ -164,7 +165,7 @@ export const SmilePlus = n8n('smiley-square');
 export const Sparkles = n8n('sparkle');
 export const Split = n8n('arrows-split');
 export const Square = n8n('square');
-export const Sun = n8n('sun');
+export const Sun = PixelSun;
 export const Trash2 = n8n('trash');
 export const Underline = n8n('text-underline');
 export const Undo2 = n8n('arrow-u-up-left');
@@ -191,7 +192,7 @@ export const ListOrdered = lucide(LucideListOrdered);
 export const MapPin = lucide(LucideMapPin);
 export const Merge = lucide(LucideMerge);
 export const Monitor = lucide(LucideMonitor);
-export const Moon = lucide(LucideMoon);
+export const Moon = PixelMoon;
 export const Pause = lucide(LucidePause);
 export const Plane = lucide(LucidePlane);
 export const Presentation = lucide(LucidePresentation);

@@ -27,6 +27,7 @@ import { SidebarToggle } from './components/sidebar-toggle';
 import { FeedbackDialog } from './components/feedback';
 import { createFeedbackCapture } from './lib/feedback-capture';
 import { navigate, replaceNavigation, sidebarItems, subscribeNavigation } from './lib/navigation';
+import { useDocumentTitle } from './lib/document-title';
 import { appPagePath, preparedWorkId } from '../shared/app-links';
 import { readUiPreference, writeUiPreference } from './lib/ui-preferences';
 import type { AccountPreferences, AccountUpdate, SessionResponse } from '../shared/account';
@@ -804,6 +805,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
   const [path, setPath] = useState(window.location.pathname);
   const [feedbackRequest, setFeedbackRequest] = useState(0);
   const [updating, setUpdating] = useState(false);
+  useDocumentTitle(path); // Linkoo: per-page tab title
   useEffect(() => {
     let received = false;
     const stop = subscribeDesktopStatus((status) => {
