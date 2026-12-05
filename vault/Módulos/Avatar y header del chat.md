@@ -40,7 +40,7 @@ Estilo Muse (solo interacción) con el look Linking, en la ruta del chat (`d82f9
 - Tarjeta de nombre "Linkoo" + pastilla de estado **siempre visible**, solapando el avatar 8 px.
 - `.mobile-top-bar:has(.mascot-mobile)` usa rejilla de 3 columnas: menú cuadrado de 44 px a la izquierda y acciones a la derecha; el link a inicio se oculta ahí.
 - Otras rutas conservan la barra compacta; escritorio sin cambios.
-- Verificado en vivo a ~556 px de ancho. Por revisar (ver [[Pendientes]]): modo oscuro, 320 y 375 px con las 3 acciones (la tercera podría envolver) y orden de tabulación (acciones antes que menú en el DOM).
+- Verificado en vivo a ~556 px de ancho. Modo oscuro verificado en vivo el 2026-12-05: botones cuadrados y tarjeta de nombre con bordes de tinta clara y sombras duras violetas, píldora legible; único problema: el fondo lila horneado en los clips se ve como cuadro claro (ver [[Pendientes]]). Por revisar: 320 y 375 px con las 3 acciones (la tercera podría envolver) y orden de tabulación (acciones antes que menú en el DOM).
 - La línea "Working" dentro del chat se **mantiene** en móvil (el ocultado es solo >= 641 px).
 
 ### App de escritorio (Electron)

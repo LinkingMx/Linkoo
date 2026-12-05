@@ -33,7 +33,7 @@ Fuente de marca: `/Users/armingkings/ClaudeCodeDirectories/Websites/Linking Mobb
 - Mascota del chat: ver [[Avatar y header del chat]].
 
 ## Visor de archivos con marca (`425c8098`, `326b892d`)
-- Capa nueva `src/web/linking-artifact.css` (importada en `main.tsx` antes de `linking.css`) que viste la vista previa Markdown `.artifact-prose`: títulos en Archivo (`--font-display`, como los títulos de página), cuerpo Hanken Grotesk, código IBM Plex Mono, fondo de papel cuadriculado, viñetas, links y citas en rosa, tablas cuadradas. Basada en tokens; modo oscuro aún sin revisar en vivo.
+- Capa nueva `src/web/linking-artifact.css` (importada en `main.tsx` antes de `linking.css`) que viste la vista previa Markdown `.artifact-prose`: títulos en Archivo (`--font-display`, como los títulos de página), cuerpo Hanken Grotesk, código IBM Plex Mono, fondo de papel cuadriculado, viñetas, links y citas en rosa, tablas cuadradas. Basada en tokens; modo oscuro verificado en vivo el 2026-12-05 (Docker, `data-theme="dark"`, ~556 px): buen contraste, títulos Archivo, tablas con borde legibles, código oscuro con Plex Mono y resaltado, reglas `hr` rosas. Sin revisar: `documentFrame` de docx (por diseño queda como hoja clara).
 - `documentFrame` en `src/web/components/attachment-frame.tsx` (documentos convertidos como docx, en iframe con sandbox) usa la paleta y fuentes Linking. Como la CSP del iframe solo permite `font-src data:`, `brandFontCss()` descarga `/fonts/*.woff2` (Archivo, Hanken, Plex) y las incrusta como data URI (~85 KB, en caché; si falla, fuentes del sistema). Sandbox y CSP no cambian.
 - El HTML escrito por el agente conserva su propio CSS.
 - Verificado en vivo: la vista previa Markdown ya muestra la marca (el dueño la veía genérica y blanca).
