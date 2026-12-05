@@ -17,7 +17,8 @@ let installed = false;
 
 function measure() {
   const viewport = typeof window === 'undefined' ? undefined : window.visualViewport;
-  if (!viewport || !touchKeyboard()) return { height: 0, top: 0, inset: 0, open: false };
+  if (!viewport || !touchKeyboard() || viewport.scale > 1.01)
+    return { height: 0, top: 0, inset: 0, open: false };
   const layoutHeight = document.documentElement.clientHeight || window.innerHeight;
   return {
     height: viewport.height,
