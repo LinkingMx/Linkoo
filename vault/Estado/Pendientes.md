@@ -27,6 +27,9 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] Separar Linkoo de otro agente que tiene root en el VPS antes de datos de clientes.
 - [ ] Probar reinicio del VPS: que vuelvan la app y el sidecar de Tailscale (requiere autorización del dueño).
 
+- [ ] Respuestas suaves: el primer mensaje de un hilo nuevo y vacío no tiene animación de entrada. Ver [[Marca e interfaz]].
+- [ ] Respuestas suaves: no hay fundido cruzado entre el indicador de trabajo y la respuesta. Ver [[Marca e interfaz]].
+- [ ] Opcional: fundido sutil en las palabras recién reveladas (requiere markup por `span` en el render de Markdown). Ver [[Marca e interfaz]].
 - [ ] Borrar `src/server/turn-manage.ts.bak`, commiteado por error en `9a885ab`.
 - [ ] Restos de n8n: `NOD_FEEDBACK_URL` de n8n en el `.env.example` de la raíz; correo de privacidad de n8n en mensajes de `src/server/onboarding-profile.ts`; links `nod.n8n.io` en `src/providers/attribution.ts`; Composio sigue vía n8n. Ver [[Privacidad, telemetría y soporte]].
 

@@ -53,6 +53,14 @@ Revisados el 2026-12-05 contra el brand book (tinta `#31263b` en marco y visor, 
 `src/runtime/skills/artifacts/SKILL.md` tiene el bloque "Linkoo house style": paleta, Archivo / Hanken / Plex con fuentes de respaldo, esquinas cuadradas y sombras duras. Es el valor por defecto salvo que el usuario pida otra cosa. Sin CDN: la CSP del visor bloquea fuentes externas, así que las páginas muestran las fuentes de respaldo a menos que se incrusten.
 - Commits base: `a8c869e`, `0a3cc4e` (sombra pixel en burbujas enviadas), `a298dab` (renombre), `d12eaf9` (parte UI: corta enlaces y datos hacia n8n, ver [[Privacidad, telemetría y soporte]]), `51f6bfc`.
 
+## Respuestas suaves (`b1b9c52d`)
+Liberado el 2026-12-05; el dueño lo aprobó tras probarlo en el VPS.
+- Problema: las respuestas "saltaban" al aparecer. Causa principal: el runtime (`src/runtime/index.ts`, ~1650) envía el texto del modelo a la UI solo al final de cada oración, así que la burbuja crecía una oración a la vez y el anclaje al final (`updateAway` en `src/web/pages/chat.tsx` fija `scrollTop=scrollHeight` al redimensionar) daba un salto. Además, los mensajes nuevos del usuario no tenían transición de entrada (los del asistente ya usaban `.message-arriving` en `src/web/pages/chat.css`). Descartado: no hay remontaje cuando el stream pasa a ser el mensaje guardado (misma key de React).
+- Arreglo (solo web, runtime sin tocar): dosificador en el cliente, `src/web/hooks/use-paced-text.ts` con helpers puros en `src/web/lib/smooth-replies.ts`. Ritmo = texto pendiente / 0,9 s mientras llega el stream y / 0,35 s al terminar, mínimo 40 caracteres/s; corta en límites de palabra y publica trozos como máximo cada 45 ms. Solo aplica a mensajes que llegan en streaming en este montaje: el historial y la paginación muestran el texto completo. Con `prefers-reduced-motion` la aparición es instantánea.
+- `MessageBubble` (`src/web/components/message.tsx`) usa el texto dosificado. Los mensajes nuevos del usuario reciben el fundido con subida de `.message-arriving` mediante una línea base por hilo en `src/web/pages/chat.tsx`.
+- Tests: `tests/smooth-replies.test.ts`.
+- Decisión: ver [[Decisiones]] (suavizar en el cliente, no cambiar el buffer por oraciones del runtime). Pendientes menores en [[Pendientes]].
+
 ## Reglas de nombre
 - El asistente se llama **Linkoo** en `src/` y `tests/`.
 - Se conservan: `NodGlyph`, claves `nod.*`, variables `NOD_*`, header `X-Nod-Bridge`, comentarios, "Nod team" (reportes a n8n) y el crédito visible "by Nod".

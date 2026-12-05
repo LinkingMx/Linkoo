@@ -83,6 +83,10 @@ tags: [linkoo, fork]
 - Nuevos: `src/web/hooks/use-keyboard-viewport.ts`, `src/web/lib/keyboard-behavior.ts`. Modificados: `src/web/linking.css` (capa nuestra), `index.html` (viewport-fit, interactive-widget, meta de app web), `src/web/pages/chat.tsx` (`jumpToLatest`, archivo caliente) y `src/web/components/composer.tsx` (Enviar/Return, archivo caliente).
 - Riesgo: **medio**; lo nuevo y el CSS no chocan; los puntos de contacto son `chat.tsx` y `composer.tsx`.
 
+### Respuestas suaves (ver [[Marca e interfaz]])
+- Nuevos: `src/web/hooks/use-paced-text.ts`, `src/web/lib/smooth-replies.ts`, `tests/smooth-replies.test.ts`. Modificados: `src/web/components/message.tsx` y `src/web/pages/chat.tsx` (archivos calientes; línea base por hilo para la entrada de mensajes del usuario).
+- Riesgo: **medio**; lo nuevo no choca; los puntos de contacto son `message.tsx` y `chat.tsx`. El runtime (`src/runtime/index.ts`) no se tocó.
+
 ### Deployment y raíz
 - `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.
 

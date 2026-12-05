@@ -48,3 +48,4 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-05 | Evitar el zoom al enfocar con inputs de 16 px solo en táctil, sin `maximum-scale` | No se bloquea el zoom de accesibilidad |
 | 2026-12-05 | El teclado se cierra solo con arrastre >10 px o toque en espacio vacío, nunca al hacer scroll ni en `touchstart` | Evita cerrarlo sin querer; ver [[PWA y teclado móvil]] |
 | 2026-12-05 | Hápticos, cierre interactivo del teclado y sincronía exacta quedan para la app nativa, no para la PWA | Límites de la web app; nota en el pendiente "App móvil propia por cliente" |
+| 2026-12-05 | Suavizar la aparición de respuestas en el cliente (dosificador de texto) en vez de cambiar el buffer por oraciones del runtime | Deja el runtime de upstream intacto: menor riesgo de conflicto al mergear; ver [[Marca e interfaz]] |
