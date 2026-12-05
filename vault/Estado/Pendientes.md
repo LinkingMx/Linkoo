@@ -9,10 +9,8 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 
 ## Bloqueado / espera al dueño
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
-- [ ] **¿Ícono de app (PWA) en variante oscura?** Los PNG de pantalla de inicio no pueden seguir el tema; hoy son la variante clara (cumple el brand book). Se puede hacer una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca) si el dueño la quiere. Ver [[Marca e interfaz]].
 
 ## Siguiente
-- [ ] Header móvil (liberado y verificado a ~556 px): falta revisar 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
 - [ ] Opcional: decidir si quitar los Report bug restantes (onboarding, pantalla de error, menú de escritorio). Ver [[Privacidad, telemetría y soporte]].
 - [ ] Los clips del avatar ya están aprobados por el dueño (2026-12-05, tras verlos en vivo, sin ver todos los estados). Falta comprobar los estados difíciles de provocar (esperando aprobación, error, sin conexión). Ver [[Avatar y header del chat]].
 - [ ] Llevar el script de renombre de docs (`Nod` → `Linkoo`) a `scripts/` para repetirlo en cada merge de upstream.
@@ -25,5 +23,10 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] Interfaz en español (hoy inglés).
 - [ ] Integración privada con el MCP del ERP.
 - [ ] Avatar: lip-sync con voz, outfits diarios, tocar el avatar para abrir un menú.
-- [ ] App móvil propia por cliente.
 - [ ] Escritorio: ver pendientes en [[Escritorio (en pausa)]].
+
+## En pausa (móvil)
+Por decisión del dueño (2026-12-05) lo móvil queda en pausa: se considera suficiente por ahora y el foco está en lo demás. No se borra; se retoma solo si el dueño lo pide. Ver [[Decisiones]].
+- [ ] Header móvil (liberado y verificado a ~556 px): falta revisar 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
+- [ ] **¿Ícono de app (PWA) en variante oscura?** Los PNG de pantalla de inicio no pueden seguir el tema; hoy son la variante clara (cumple el brand book). Se puede hacer una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca) si el dueño la quiere. Ver [[Marca e interfaz]].
+- [ ] App móvil propia por cliente.

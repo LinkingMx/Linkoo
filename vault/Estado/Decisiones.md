@@ -32,3 +32,4 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-05 | Header móvil inspirado en Muse con mascota grande (72 px) y nombre + pastilla siempre visibles | Interacción de Muse, look Linking; ver [[Avatar y header del chat]] |
 | 2026-12-05 | Mascota transparente quitando el fondo de los assets existentes (`scripts/linkoo-mascot-key.py`) en lugar de regenerar con Higgsfield | El dueño pidió evitar regenerar (coste y deriva de identidad); ver [[Avatar y header del chat]] |
 | 2026-12-05 | La pantalla del ícono del robot pixel es siempre oscura (blanco contorno, pantalla oscura, ojos y rayos rosas), también en modo oscuro | Debe coincidir con el brand book; token `--brand-screen`, ver [[Marca e interfaz]] |
+| 2026-12-05 | Móvil en pausa por ahora; foco en lo demás | El dueño considera que lo móvil está suficientemente bien por ahora; los pendientes móviles quedan en [[Pendientes]] bajo "En pausa (móvil)" |
