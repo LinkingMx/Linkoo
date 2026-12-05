@@ -84,6 +84,7 @@ import {
   unreadChatMessageIds,
   type ChatReadCursor,
 } from '../lib/chat-unread';
+import { isNewMessage } from '../lib/smooth-replies';
 
 type ComposerReply = NonNullable<Message['replyTo']> & { answerQuestion?: true };
 type UnreadVisit = {
@@ -1021,10 +1022,28 @@ export function Chat({
     ([id, value]) => value && !persistedStreams.has(id),
   );
   const streamIds = new Set(streamEntries.map(([id]) => id));
-  const arrivals = useRef({ threadId, keys: new Set<string>() });
-  if (arrivals.current.threadId !== threadId) arrivals.current = { threadId, keys: new Set() };
+  const arrivals = useRef<{ threadId: string; keys: Set<string>; since: number | null }>({
+    threadId,
+    keys: new Set(),
+    since: null,
+  });
+  if (arrivals.current.threadId !== threadId)
+    arrivals.current = { threadId, keys: new Set(), since: null };
+  if (arrivals.current.since === null && persistedMessages.length)
+    arrivals.current.since = Math.max(
+      ...persistedMessages.map((m) => Date.parse(m.createdAt) || 0),
+    );
   const arriving = (message: Message) => {
     const key = message.streamId ?? message.id;
+    if (
+      message.role === 'user' &&
+      isNewMessage({
+        since: arrivals.current.since,
+        createdAt: message.createdAt,
+        optimistic: optimistic.some((item) => item.message.id === message.id),
+      })
+    )
+      arrivals.current.keys.add(key);
     if (
       message.role === 'assistant' &&
       (streamIds.has(key) ||

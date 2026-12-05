@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from 'react';
 import { TaskMark } from './task-mark';
+import { usePacedText } from '../hooks/use-paced-text';
 import { createPortal } from 'react-dom';
 import { Copy, Check, CornerUpLeft, Ellipsis, SmilePlus } from './icons';
 import Markdown from 'react-markdown';
@@ -467,6 +468,7 @@ export const MessageBubble = memo(function MessageBubble({
     message.role === 'assistant' && message.approval?.fields && message.approval.cardQuestion
       ? message.approval.cardQuestion
       : visibleText;
+  const pacedText = usePacedText(shownText, streaming);
   const cardTitle = cardText && (
     <MessageText text={cardText.question} connectedAppIds={connectedAppIds} />
   );
@@ -1079,9 +1081,9 @@ export const MessageBubble = memo(function MessageBubble({
                   title={cardTitle}
                 />
               ) : (
-                shownText && (
+                pacedText && (
                   <MessageText
-                    text={shownText}
+                    text={pacedText}
                     connectedAppIds={connectedAppIds}
                     handoff={!streaming && handoff}
                     handoffPaused={handoffPaused}
