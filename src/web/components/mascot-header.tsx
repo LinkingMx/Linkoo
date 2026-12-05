@@ -41,7 +41,7 @@ const MOOD_ANIM: Record<AvatarMood, string | null> = {
   idle: 'idle',
   thinking: 'thinking',
   working: 'working',
-  typing: 'working',
+  typing: 'typing',
   waiting: 'waiting',
   done: 'done',
   error: 'error',
