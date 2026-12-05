@@ -64,6 +64,7 @@ export function NodGlyph({
         'ob-glyph',
         mode === 'bounce' && !orbiting && 'ob-glyph-bounce',
         orbiting && 'ob-glyph-orbiting',
+        thinking && 'ob-glyph-thinking',
         className,
       )}
       viewBox="0 0 32 32"

@@ -124,6 +124,10 @@
   --ease-enter: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-reveal: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-travel: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Linkoo: pixel motion and paper canvas tokens */
+  --ease-pixel: steps(4);
+  --grid-line: rgb(20 20 28 / 0.045);
+  --grid-dot: rgb(20 20 28 / 0.09);
 }
 
 :root[data-theme='dark'] {
@@ -157,6 +161,8 @@
   --ring: var(--brand-pink);
   --selection: var(--pink-80);
   --dot-grid: var(--gray-80);
+  --grid-line: rgb(250 243 243 / 0.04);
+  --grid-dot: rgb(250 243 243 / 0.08);
   --error: #ffacb9;
   --error-soft: #3d252e;
   --success: #96d6b0;
