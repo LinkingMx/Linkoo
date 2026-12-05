@@ -18,6 +18,7 @@ import {
   CornerUpLeft,
   Square,
   Mic,
+  AudioLines,
   LoaderCircle,
   CircleAlert,
 } from './icons';
@@ -99,6 +100,8 @@ interface ComposerProps {
   ): Promise<ComposerSendResult>;
   onStop?(): void;
   stopping?: boolean;
+  onCall?(): void;
+  callActive?: boolean;
 }
 
 export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Composer(
@@ -115,6 +118,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     onSend,
     onStop,
     stopping = false,
+    onCall,
+    callActive = false,
     draftKey,
     restoreReply,
     replyPreviewPending = false,
@@ -1174,6 +1179,19 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 onClick={() => fileInput.current?.click()}
               >
                 <Paperclip size={16} />
+              </Button>
+            )}
+            {onCall && !hasRecording && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Start live voice call"
+                title="Start live voice call"
+                disabled={callActive || !active}
+                onClick={onCall}
+              >
+                <AudioLines size={16} />
               </Button>
             )}
             <MicrophonePicker

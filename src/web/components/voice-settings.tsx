@@ -10,6 +10,7 @@ import { savePreferences } from '../lib/preferences';
 import { SearchPicker } from './search-picker';
 import { useSettingsDraft } from './settings-drafts';
 import { VoiceConnections } from './voice-connections';
+import { VoiceLiveSettings } from './voice-live-settings';
 import {
   VoicePicker,
   VoiceSample,
@@ -465,6 +466,7 @@ export function VoiceSettings({ onBusyChange }: { onBusyChange(busy: boolean): v
       ) : (
         !loadError && <p className="field-hint">Loading voices…</p>
       )}
+      <VoiceLiveSettings />
       {!pickerOpen &&
         (loadError || error || catalogError || data?.voicesError || preparationError) && (
           <Notice>

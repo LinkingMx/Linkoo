@@ -4,6 +4,7 @@ import { api, errorMessage, post } from '../lib/api';
 import { initialStreamState, streamReducer, type StreamDelta } from '../lib/streams';
 import { pageDataCache } from '../lib/page-data-cache';
 import { subscribeAppEvents } from '../lib/app-events';
+import { parseVoiceLiveMessage, voiceLiveEventName } from '../lib/live-call';
 import { feedbackClient } from '../lib/feedback-client';
 import { recordFeedbackError } from '../lib/feedback-errors';
 
@@ -201,6 +202,10 @@ export function useAppState(accountId?: string) {
               activityWithoutScheduleRuns = taskRelatedActivity;
               pageDataCache.revalidateActive('/api/tasks');
             }
+          }
+          if (data.type === 'voiceLive') {
+            const event = parseVoiceLiveMessage(data);
+            if (event) window.dispatchEvent(new CustomEvent(voiceLiveEventName, { detail: event }));
           }
           if (data.type === 'trace' && typeof data.turnId === 'string')
             window.dispatchEvent(new CustomEvent('nod:trace', { detail: { turnId: data.turnId } }));

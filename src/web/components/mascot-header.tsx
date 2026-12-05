@@ -5,6 +5,7 @@ import {
   useAvatarState,
   type AvatarInput,
   type AvatarMood,
+  type AvatarState,
 } from '../lib/avatar-state';
 import { useActivityLog } from '../lib/activity-log';
 
@@ -238,12 +239,15 @@ export function MascotHeader({
   input,
   className,
   variant = 'plate',
+  override,
 }: {
   input: AvatarInput;
+  override?: AvatarState;
   className?: string;
   variant?: 'plate' | 'bar';
 }) {
-  const { mood, status } = useAvatarState(input);
+  const derived = useAvatarState(input);
+  const { mood, status } = override ?? derived;
   const animName = MOOD_ANIM[mood];
   const animated = useAnimReady(animName);
   const blinking = useIdleBlink(mood === 'idle' && !animated);
