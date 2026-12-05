@@ -26,7 +26,7 @@ const durationLimit = 5 * 60_000;
 const byteLimit = 20 * 1024 * 1024;
 const microphonePreference = 'nod.microphone';
 
-function savedMicrophone() {
+export function savedMicrophone() {
   try {
     return localStorage.getItem(microphonePreference) ?? '';
   } catch {

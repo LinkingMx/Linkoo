@@ -38,6 +38,8 @@ import { moreIdeasLead, senderApps, senderOfferClose } from '../../shared/sender
 import { reconnectable } from '../../shared/onboarding';
 import { SignInActions, signInIssue } from '../components/connect-row';
 import { useAppSignIn } from '../hooks/use-app-sign-in';
+import { useLiveCall } from '../hooks/use-live-call';
+import { LiveCallPanel } from '../components/live-call';
 import { navigate } from '../lib/navigation';
 import { presentationChoices, presentationText } from '../../shared/presentation';
 import { classifyVerificationReply, securityCodeIn } from '../../shared/verification-code';
@@ -522,6 +524,7 @@ export function Chat({
   const audioPreviews = useRef(new Map<string, string>());
   const [stopping, setStopping] = useState(false);
   const composer = useRef<ComposerHandle>(null);
+  const liveCall = useLiveCall();
   const sendQueue = useRef(Promise.resolve(true));
   const sendCount = useRef(0);
   const pendingSends = useRef(0);
@@ -3048,6 +3051,7 @@ export function Chat({
               remove it in <a href="/usage">Usage</a>, or ask Linkoo here.
             </Notice>
           )}
+          <LiveCallPanel call={liveCall} />
           <div
             onInputCapture={() => {
               unreadPositioned.current = currentUnreadVisit.current;
@@ -3091,6 +3095,8 @@ export function Chat({
                   : undefined
               }
               stopping={stopping}
+              onCall={state.configuration.voiceLive ? liveCall.start : undefined}
+              callActive={liveCall.state.phase !== 'idle'}
             />
           </div>
           {!state.configuration.llmReady &&

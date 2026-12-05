@@ -1,5 +1,6 @@
 import type { JSX, SVGProps } from 'react';
 import {
+  AudioLines as LucideAudioLines,
   CreditCard as LucideCreditCard,
   FileAudio as LucideFileAudio,
   FileImage as LucideFileImage,
@@ -12,10 +13,12 @@ import {
   KeyRound as LucideKeyRound,
   Leaf as LucideLeaf,
   Merge as LucideMerge,
+  MicOff as LucideMicOff,
   ListOrdered as LucideListOrdered,
   MapPin as LucideMapPin,
   Monitor as LucideMonitor,
   Pause as LucidePause,
+  PhoneOff as LucidePhoneOff,
   Plane as LucidePlane,
   Presentation as LucidePresentation,
   Repeat as LucideRepeat,
@@ -191,6 +194,9 @@ export const Leaf = lucide(LucideLeaf);
 export const ListOrdered = lucide(LucideListOrdered);
 export const MapPin = lucide(LucideMapPin);
 export const Merge = lucide(LucideMerge);
+export const AudioLines = lucide(LucideAudioLines);
+export const MicOff = lucide(LucideMicOff);
+export const PhoneOff = lucide(LucidePhoneOff);
 export const Monitor = lucide(LucideMonitor);
 export const Moon = PixelMoon;
 export const Pause = lucide(LucidePause);
