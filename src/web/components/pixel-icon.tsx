@@ -18,7 +18,7 @@ export const pixelIcons = {
 
 export type PixelIconName = keyof typeof pixelIcons;
 
-type PixelIconProps = Omit<SVGProps<SVGSVGElement>, 'ref'> & {
+type PixelIconProps = Omit<SVGProps<SVGSVGElement>, 'ref' | 'name'> & {
   size?: number;
   // Accepted for parity with the other icon components; pixel icons have one drawing.
   solid?: boolean;

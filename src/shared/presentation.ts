@@ -599,7 +599,7 @@ export const pictureAlt = (value: Presentation, index: number) =>
       : 'Picture';
 
 export const bugReportReplyHint =
-  'Reply "send" to share this summary with the Nod team, or ignore it. To add a diagnostic report, send it from Linkoo on your computer.';
+  'Reply "send" to share this summary with Linking support, or ignore it. To add a diagnostic report, send it from Linkoo on your computer.';
 
 const presentationUnion = z.discriminatedUnion('type', [
   z.strictObject({

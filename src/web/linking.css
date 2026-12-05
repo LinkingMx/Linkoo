@@ -6,16 +6,9 @@
   border-radius: 0 !important;
 }
 
-
 /* Sent bubbles: hard pixel drop, like Linking's loud surfaces. */
 .message-user .message-body {
   box-shadow: 3px 3px 0 0 var(--pixel-drop);
-}
-
-/* Linkoo wordmark on the onboarding welcome uses the Linking logo font. */
-.ob-welcome-wordmark {
-  font-family: var(--font-wordmark);
-  letter-spacing: -0.035em;
 }
 
 /* Linkoo: paper texture + grid/dot on the canvas. Pure background-image on body: no overlay, no z-index, no pointer events. */
@@ -25,32 +18,66 @@ body {
     radial-gradient(circle, var(--grid-dot) 1px, transparent 1.5px),
     linear-gradient(var(--grid-line) 1px, transparent 1px),
     linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
-  background-size: 160px 160px, 24px 24px, 24px 24px, 24px 24px;
+  background-size:
+    160px 160px,
+    24px 24px,
+    24px 24px,
+    24px 24px;
 }
 
 /* Linkoo: pixel entrance utility (steps, plays once). Apply with class "pixel-in". */
 @keyframes linkoo-pixel-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Linkoo: robot life. Everything below is off under reduced motion. */
 @keyframes bot-blink {
-  0%, 92%, 96%, 100% { transform: scaleY(1); }
-  94% { transform: scaleY(0.1); }
+  0%,
+  92%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.1);
+  }
 }
 @keyframes bot-scan {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-1px); }
-  75% { transform: translateX(1px); }
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-1px);
+  }
+  75% {
+    transform: translateX(1px);
+  }
 }
 @keyframes bot-hop {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-4px); }
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
 }
 @keyframes bot-rays {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .bot-eye {
@@ -77,6 +104,6 @@ body {
   }
   .welcome,
   .pixel-in {
-    animation: linkoo-pixel-in 0.3s var(--ease-pixel) both;
+    animation: linkoo-pixel-in 0.3s var(--ease-pixel) backwards;
   }
 }

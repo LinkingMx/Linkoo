@@ -588,7 +588,7 @@ export async function insertBugReportDraft(
   );
   return insertAssistantMessage(client, turn, text, [], streamId, undefined, {
     version: 1,
-    title: 'Bug report for the Nod team',
+    title: 'Bug report for Linking support',
     sources: [],
     type: 'bug-report',
     draftId,
@@ -1617,7 +1617,7 @@ function interruption(paused: boolean, desktop: boolean | undefined) {
 
 const offlineCause =
   /\(transport cause: (ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ENETDOWN)\)\s*\[request phase: [^\]]*\]$/;
-const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, run Linkoo on a server.`; // Linkoo: docs link removed (nod.n8n.io)
+const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, run Linkoo on a server.`;
 
 function offlineFailure(error: unknown, provider: string | undefined) {
   if (

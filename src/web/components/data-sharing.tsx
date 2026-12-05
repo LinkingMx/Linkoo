@@ -83,14 +83,12 @@ export function DataSharing({
           )}
           {traces !== undefined && (
             <Item icon={MessageSquareText} title="Conversation traces" state={state(traces)}>
-              Off by default for new owners. With n8n&apos;s default trace service, the Nod team can
-              review conversations and app results. A custom trace service sends them to its
-              operator. Linkoo removes personal details it recognizes. Traces can still identify you.
-              Traces include a stable analytics ID whenever trace sharing is on, even if usage
-              sharing is off. It links traces across conversations. It can also link them to stored
-              usage data, About you choices, and an email you gave with consent to updates.
-              n8n&apos;s default service keeps them for 14 days and never uses them to train AI
-              models.
+              Off by default for new owners. Linkoo has no default trace service. If your operator
+              sets one, it receives conversations and app results. Linkoo removes personal details
+              it recognizes. Traces can still identify you. Traces include a stable analytics ID
+              whenever trace sharing is on, even if usage sharing is off. It links traces across
+              conversations. It can also link them to stored usage data, About you choices, and an
+              email you gave with consent to updates.
             </Item>
           )}
           <Item icon={Globe2} title="Your models and connected apps">
@@ -99,9 +97,10 @@ export function DataSharing({
             content.
           </Item>
           <Item icon={LockKeyhole} title="Saved passwords and cards">
-            Encrypted in Vault on your Linkoo computer or server. Linkoo fills secret values on websites
-            for sign-ins and payments you allow. Tools that fill saved values do not return them to
-            the model. Private content visible in screenshots can still reach your model services.
+            Encrypted in Vault on your Linkoo computer or server. Linkoo fills secret values on
+            websites for sign-ins and payments you allow. Tools that fill saved values do not return
+            them to the model. Private content visible in screenshots can still reach your model
+            services.
           </Item>
         </ul>
         <p>

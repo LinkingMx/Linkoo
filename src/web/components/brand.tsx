@@ -4,27 +4,27 @@ import { useEffect, useRef, type RefObject } from 'react';
 export function RobotPixels() {
   return (
     <>
-    <g className="bot-rays" fill="var(--brand-ray)">
-      <rect x="7" y="0" width="2" height="1" />
-      <rect x="3" y="0" width="1" height="1" />
-      <rect x="4" y="1" width="1" height="1" />
-      <rect x="12" y="0" width="1" height="1" />
-      <rect x="11" y="1" width="1" height="1" />
-    </g>
-    <g fill="currentColor">
-      <rect x="7" y="2" width="2" height="2" />
-      <rect x="3" y="4" width="10" height="1" />
-      <rect x="3" y="13" width="10" height="1" />
-      <rect x="2" y="5" width="1" height="8" />
-      <rect x="13" y="5" width="1" height="8" />
-      <rect x="1" y="7" width="1" height="4" />
-      <rect x="14" y="7" width="1" height="4" />
-      <rect x="4" y="6" width="8" height="6" />
-    </g>
-    <g className="bot-eyes">
-      <rect className="bot-eye" x="5" y="8" width="2" height="2" fill="var(--brand-eye)" />
-      <rect className="bot-eye" x="9" y="8" width="2" height="2" fill="var(--brand-eye)" />
-    </g>
+      <g className="bot-rays" fill="var(--brand-ray)">
+        <rect x="7" y="0" width="2" height="1" />
+        <rect x="3" y="0" width="1" height="1" />
+        <rect x="4" y="1" width="1" height="1" />
+        <rect x="12" y="0" width="1" height="1" />
+        <rect x="11" y="1" width="1" height="1" />
+      </g>
+      <g fill="currentColor">
+        <rect x="7" y="2" width="2" height="2" />
+        <rect x="3" y="4" width="10" height="1" />
+        <rect x="3" y="13" width="10" height="1" />
+        <rect x="2" y="5" width="1" height="8" />
+        <rect x="13" y="5" width="1" height="8" />
+        <rect x="1" y="7" width="1" height="4" />
+        <rect x="14" y="7" width="1" height="4" />
+        <rect x="4" y="6" width="8" height="6" />
+      </g>
+      <g className="bot-eyes">
+        <rect className="bot-eye" x="5" y="8" width="2" height="2" fill="var(--brand-eye)" />
+        <rect className="bot-eye" x="9" y="8" width="2" height="2" fill="var(--brand-eye)" />
+      </g>
     </>
   );
 }
@@ -38,7 +38,12 @@ function updateEyes() {
   eyeFrame = 0;
   const reads = [...eyeTargets].map((el) => {
     const r = el.getBoundingClientRect();
-    return [el, eyePointer.x - (r.left + r.width / 2), eyePointer.y - (r.top + r.height / 2), r.width / 2] as const;
+    return [
+      el,
+      eyePointer.x - (r.left + r.width / 2),
+      eyePointer.y - (r.top + r.height / 2),
+      r.width / 2,
+    ] as const;
   });
   for (const [el, dx, dy, half] of reads) {
     const dead = Math.max(half, 8);
@@ -48,7 +53,10 @@ function updateEyes() {
     if (eyes) eyes.style.transform = `translate(${x}px, ${y}px)`;
   }
 }
+let reducedMotion: MediaQueryList | undefined;
 function onEyePointer(event: PointerEvent) {
+  reducedMotion ??= window.matchMedia('(prefers-reduced-motion: reduce)');
+  if (reducedMotion.matches) return;
   eyePointer = { x: event.clientX, y: event.clientY };
   if (!eyeFrame) eyeFrame = requestAnimationFrame(updateEyes);
 }
@@ -65,7 +73,10 @@ export function useRobotEyes(ref: RefObject<Element | null>, enabled = true) {
     eyeTargets.add(el);
     return () => {
       eyeTargets.delete(el);
-      if (!eyeTargets.size) window.removeEventListener('pointermove', onEyePointer);
+      if (eyeTargets.size) return;
+      window.removeEventListener('pointermove', onEyePointer);
+      cancelAnimationFrame(eyeFrame);
+      eyeFrame = 0;
     };
   }, [ref, enabled]);
 }
@@ -74,7 +85,11 @@ export function BrandMark({ small = false }: { small?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useRobotEyes(ref, !small);
   return (
-    <span ref={ref} className={`brand-glyph ${small ? 'brand-glyph-small' : ''}`} aria-hidden="true">
+    <span
+      ref={ref}
+      className={`brand-glyph ${small ? 'brand-glyph-small' : ''}`}
+      aria-hidden="true"
+    >
       <svg viewBox="0 0 16 16" shapeRendering="crispEdges">
         <RobotPixels />
       </svg>

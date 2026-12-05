@@ -47,7 +47,11 @@ export function Sidebar({
   const chatLabel = [
     'Chat',
     unreadCount || unreadPending ? unreadLabel : null,
-    presence === 'waiting' ? 'waiting for you' : presence === 'working' ? 'Linkoo is working' : null,
+    presence === 'waiting'
+      ? 'waiting for you'
+      : presence === 'working'
+        ? 'Linkoo is working'
+        : null,
   ]
     .filter(Boolean)
     .join(', ');

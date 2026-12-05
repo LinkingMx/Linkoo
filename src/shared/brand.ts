@@ -13,9 +13,9 @@ export const supportWhatsappUrl = `https://wa.me/528144276993?text=${encodeURICo
 export const supportUrl = supportWhatsappUrl;
 
 // Hidden until Linking publishes its own pages.
-export const communityUrl: string | null = null;
-export const docsUrl: string | null = null;
-export const legalLinks: { terms: string; privacy: string } | null = null;
+export const communityLinks = null as { discord: string; forum: string } | null;
+export const docsUrl = null as string | null;
+export const legalLinks = null as { terms: string; privacy: string } | null;
 
-export const showReportBug = true; // opens Linking support, never n8n
-export const showCommunity = communityUrl !== null;
+// Report bug opens Linking support, never n8n.
+export const showReportBug = true;

@@ -409,7 +409,7 @@ export function createDefaultAdapters(
   });
   const traces = createModelTraces(
     createN8nTraces({
-      url: env.NOD_TRACES_URL ?? 'https://internal.users.n8n.cloud/webhook/nod/traces',
+      url: env.NOD_TRACES_URL || undefined,
       token: env.NOD_TRACES_TOKEN,
     }),
     env.NOD_APP_VERSION,
@@ -644,9 +644,7 @@ export function createDefaultAdapters(
     linkPreviews: createPublicLinkPreviewProvider(),
     flights: createGoogleFlights(),
     onboardingEmail: createN8nOnboardingEmail({
-      url:
-        env.NOD_ONBOARDING_EMAIL_URL ??
-        'https://internal.users.n8n.cloud/webhook/nod/onboarding-updates',
+      url: env.NOD_ONBOARDING_EMAIL_URL || undefined,
     }),
     feedback: createFeedbackDelivery(env),
     traces,

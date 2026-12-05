@@ -1,4 +1,5 @@
 import type { Connection } from './contracts.ts';
+import { legalLinks } from './brand.ts';
 
 export const onboardingSteps = [
   'welcome',
@@ -72,9 +73,8 @@ export function profileAsksWhoFor(
 ) {
   return scope !== 'personal' && profileBusinessRoles.some((role) => roles.includes(role));
 }
-// Linkoo: community and legal links to n8n are hidden (null) until Linking publishes its own.
-export const communityLinks: { discord: string; forum: string } | null = null;
-export const legalLinks: { terms: string; privacy: string } | null = null;
+// Linkoo: community and legal links live in the brand contract.
+export { communityLinks, legalLinks } from './brand.ts';
 export const updatesEmailConsent = {
   version: 2,
   // Linkoo: no n8n GmbH in the consent text. The onboarding email form is hidden in the web app.

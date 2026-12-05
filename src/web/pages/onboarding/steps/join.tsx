@@ -24,8 +24,8 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
     message: string;
   } | null>(null);
   const submitting = useRef(false);
-  // Linkoo: the updates email goes to n8n, so the form stays off.
-  const canSubscribe: boolean = Boolean(updatesEmail && usageShared) && false;
+  // Linkoo: the form only shows when an updates-email service is configured (off by default).
+  const canSubscribe = Boolean(updatesEmail && usageShared);
 
   async function advance(retry = false) {
     if (submitting.current) return;
@@ -136,9 +136,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
                   setError(null);
                 }}
               />
-              <span>
-                {updatesEmailConsent.text}
-              </span>
+              <span>{updatesEmailConsent.text}</span>
             </label>
             {error && (
               <p id="ob-join-error" className="ob-join-feedback ob-join-error" role="alert">
@@ -169,7 +167,9 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
               href={communityLinks.discord}
               target="_blank"
               rel="noreferrer"
-              onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
+              onClick={() =>
+                captureAnalytics('onboarding_community_opened', { channel: 'discord' })
+              }
             >
               <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
               <span>Chat with the Linkoo team and community on Discord</span>

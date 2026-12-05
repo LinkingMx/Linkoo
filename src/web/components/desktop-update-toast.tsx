@@ -10,6 +10,7 @@ import {
   subscribeDesktopUpdateStatus,
   type DesktopUpdateStatus,
 } from '../lib/desktop';
+import { docsUrl } from '../../shared/brand';
 
 const steps: Partial<Record<DesktopUpdateStatus['phase'], string>> = {
   checking: 'Checking…',
@@ -107,7 +108,7 @@ export function DesktopUpdateToast() {
           {failure && (
             <Button asChild variant="outline" size="sm">
               <a
-                href="https://nod.n8n.io/docs/get-started/install-desktop/"
+                href={docsUrl ? `${docsUrl}get-started/install-desktop/` : undefined}
                 target="_blank"
                 rel="noreferrer"
                 onClick={(event) => {

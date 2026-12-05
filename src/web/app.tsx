@@ -805,7 +805,7 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
   const [path, setPath] = useState(window.location.pathname);
   const [feedbackRequest, setFeedbackRequest] = useState(0);
   const [updating, setUpdating] = useState(false);
-  useDocumentTitle(path); // Linkoo: per-page tab title
+  useDocumentTitle(path);
   useEffect(() => {
     let received = false;
     const stop = subscribeDesktopStatus((status) => {
