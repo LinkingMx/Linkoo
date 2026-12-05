@@ -8,7 +8,6 @@ tags: [linkoo, pendientes]
 Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se borra de esta lista** y se documenta en la nota del módulo.
 
 ## Bloqueado / espera al dueño
-- [ ] **Ramas y tags heredados en `origin`**: el fork conserva ~45 ramas de n8n y tags `desktop-v*`. Decidir si se borran (las ramas propias y los worktrees ya se limpiaron). Ver [[Estrategia de fork y actualizaciones]].
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
 
 ## Siguiente

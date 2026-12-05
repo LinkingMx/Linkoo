@@ -25,3 +25,4 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-05 | Toda actualización de la bóveda la hace un agente Sonnet dedicado | Orden y consistencia; pedido del dueño |
 | 2026-12-05 | Cada actualización de la bóveda se commitea y se sube (rama `docs/...`, fast-forward a `main`, push) | La bóveda está en repo público |
 | 2026-12-05 | Por ser pública, la bóveda nunca lleva secretos, teléfonos ni datos de clientes | Privacidad de clientes |
+| 2026-12-05 | `origin` conserva solo `main` y ramas propias; se borraron las 46 ramas heredadas de n8n; se mantienen los tags `nod-v*` (para mergear releases de upstream) y `desktop-v*` | Repo limpio; ver [[Estrategia de fork y actualizaciones]] |
