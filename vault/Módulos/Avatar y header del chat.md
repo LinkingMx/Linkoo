@@ -9,7 +9,7 @@ tags: [linkoo, avatar, ui]
 
 Mascota de Linkoo en la cabecera del chat: avatar con estados vivos, pastilla de estado y un mini terminal (`linkoo.log`) con la actividad. Parte de [[Marca e interfaz]]; ver también [[Mapa de cambios vs upstream]] y [[Pruebas y checks]].
 
-Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada), `f0ff3d88` (7 clips de IA: todos los moods animados, incluido `typing`). Después: `0ac9e025` (recorte de la pastilla), `d82f9615` (header móvil estilo Muse), `3f66f065` + `174cdb13` (se quita Report bug del header). Pendientes: [[Pendientes]].
+Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada), `f0ff3d88` (7 clips de IA: todos los moods animados, incluido `typing`). Después: `0ac9e025` (recorte de la pastilla), `d82f9615` (header móvil estilo Muse), `3f66f065` + `174cdb13` (se quita Report bug del header). `d5e35f8f` (fondos transparentes de la mascota, modo oscuro). Pendientes: [[Pendientes]].
 
 ## Origen y diseño elegido
 
@@ -126,7 +126,16 @@ sh scripts/linkoo-mascot-anim.sh procedural [hoja.png] \
 sh scripts/linkoo-mascot-anim.sh video <clip.mp4> idle --pingpong [--crop WxH+X+Y --start S --dur D]
 # Usado para cada mood (idle, thinking, working, typing, waiting, done, error, offline):
 # sh scripts/linkoo-mascot-anim.sh video <clip.mp4> <mood> --start 1.0 --dur 2.25 --pingpong
+# Después de generar, quitar el fondo (ver abajo):
+uv run -q --with pillow --with numpy --with scipy python scripts/linkoo-mascot-key.py <webp…>
 ```
+
+### Fondo transparente (`d5e35f8f`)
+- Los 16 animados (`public/mascot/anim`) y los 18 estáticos (`public/mascot/*.webp`) tienen **canal alfa**: sin regenerar con Higgsfield (decisión del dueño), `scripts/linkoo-mascot-key.py` quita el fondo.
+- Método: por cuadro, solo se borra el fondo **conectado al borde** de la imagen (fondo = mediana de los píxeles del borde, tolerancia 32 con `KEY_TOL`, suavizado 1 con `KEY_FEATHER`); los ojos y destellos interiores sobreviven. Reescribe el WebP con alfa conservando duraciones y loop, y baja la calidad hasta cumplir presupuestos (<= 150 KB @2x, <= 60 KB @1x, KB×1024).
+- Los tamaños crecieron ~1,5x por el plano alfa, dentro del presupuesto. `linkoo-mascot.sh` y `linkoo-mascot-anim.sh` indican en su cabecera correr este script tras generar.
+- CSS (`src/web/linking-mascot.css`): `--mascot-bg` en `.mascot-frame` (`#d4cbcd` en claro, `var(--surface)` en oscuro). En claro se ve igual que antes; en oscuro el robot queda sobre un marco oscuro. Verificado en vivo en ambos temas.
+- Lecciones: un colorkey simple se come los ojos rosa pálido, de ahí el relleno desde el borde; tolerancia 20 deja halo y 44 se come los destellos; ffmpeg 8 no decodifica WebP animado, Pillow sí.
 
 > [!warning] Orden
 > `procedural` sobrescribe archivos de `anim/` (idle y los moods generados de forma procedural): si se corre, volver a ejecutar después el comando `video` de cada mood para no perder los clips de IA.

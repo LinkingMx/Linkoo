@@ -62,7 +62,7 @@ tags: [linkoo, fork]
 - Riesgo: **bajo**; binarios y archivos nuevos; solo las páginas HTML y `theme-init.js` pueden chocar.
 
 ### Scripts
-- `scripts/linkoo-mascot.sh`, `scripts/linkoo-mascot-anim.sh` (nuevos), `scripts/analytics-fixture.ts`. Riesgo: **bajo**.
+- `scripts/linkoo-mascot.sh`, `scripts/linkoo-mascot-anim.sh`, `scripts/linkoo-mascot-key.py` (nuevos; el último quita el fondo de la mascota), `scripts/analytics-fixture.ts`. Riesgo: **bajo**.
 
 ### Tests (20 archivos)
 - `tests/{vault,vault-chat-code,url-guards,trust-jev,thread,schedules,sandbox,pi,memory-application,integrations,channels,channel-delivery,channel-application,browser,approvals,analytics,agent-guard}.test.ts`, `e2e-harness.ts`, `approvals-application-cases.ts`; nuevos `avatar-state.test.ts`, `activity-log.test.ts`.
