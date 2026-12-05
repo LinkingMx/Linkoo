@@ -1,6 +1,7 @@
 import { transaction } from './transaction.ts';
 import { lstat, mkdir, realpath } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
@@ -110,6 +111,9 @@ import {
 } from '../providers/openrouter/speech.ts';
 import { createPreferencesStore, isQuietTime } from './preferences.ts';
 import { registerSpeechSettings } from './speech-settings.ts';
+import { registerVoiceLive } from './voice-live.ts';
+import { createTurnAwaiter, readTurnFromDatabase } from './turn-wait.ts';
+import { createCodexRealtimeVoice } from '../providers/codex/realtime.ts';
 import { createImageAnalysis } from './images.ts';
 import { createPiModelBackend } from '../providers/pi/models.ts';
 import { createModelService, endpointAddress, modelKeyCredential } from './models.ts';
@@ -218,6 +222,7 @@ import {
   resumeAfterConnection,
   resumeAfterPayment,
   startThreadWorkers,
+  submitUserMessage,
   stopSignal,
   stopThreadWorkers,
   sweepTurns,
@@ -2725,6 +2730,7 @@ async function initializeApplication(
       await onboardingSuggestions.complete((await ownerNames().catch(() => []))[0]);
     }
   };
+  let voiceLiveReady = () => false;
   const app = await createApp({
     failureLog: diagnostics.failure,
     rateLimit: options.rateLimit,
@@ -2755,14 +2761,40 @@ async function initializeApplication(
         ...(adapters.model.issue ? { modelIssue: adapters.model.issue } : {}),
         ...(alternative ? { modelAlternative: alternative } : {}),
         integrationsReady: adapters.integrations.configured,
+        ...(voiceLiveReady() ? { voiceLive: true } : {}),
       });
     },
   });
+  const voiceLiveEnabled = ['1', 'true'].includes(
+    (process.env.NOD_VOICE_LIVE ?? '').trim().toLowerCase(),
+  );
+  const liveVoice = registerVoiceLive(app, {
+    ownerId,
+    enabled: voiceLiveEnabled,
+    provider: voiceLiveEnabled
+      ? createCodexRealtimeVoice({
+          command: process.env.NOD_CODEX_COMMAND || 'codex',
+          codexHome: join(dataRoot, 'codex'),
+          workRoot: join(tmpdir(), 'linkoo-voice'),
+          log: (event, detail) => app.log.info({ event, ...detail }),
+        })
+      : undefined,
+    preferences: speechPreferences,
+    submit: (text, submission) => {
+      onboardingSuggestions.cancel();
+      return submitUserMessage(text, [], submission, undefined, undefined, ownerMessageAccepted());
+    },
+    stopSignal,
+    awaitTurn: createTurnAwaiter(readTurnFromDatabase(pool, ownerId)),
+    log: (event, detail) => app.log.info({ event, ...detail }),
+  });
+  voiceLiveReady = liveVoice.ready;
   adapters.models?.register(app, captureAnalytics);
   proactivity.registerRoutes(app);
 
   app.addHook('preClose', async () => {
     closing.abort();
+    await liveVoice.close();
     await adapters.models?.close();
   });
   const feedbackReportOptions: FeedbackReportOptions = {

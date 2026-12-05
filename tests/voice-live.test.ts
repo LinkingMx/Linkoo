@@ -1,0 +1,391 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import Fastify from 'fastify';
+import { z } from 'zod';
+import type {
+  RealtimeVoiceProvider,
+  RealtimeVoiceSession,
+  RealtimeVoiceStartOptions,
+} from '../src/ports/realtime-voice.ts';
+import type { VoiceLiveEvent, VoiceLiveStatus } from '../src/shared/voice-live.ts';
+import { events, type ServerEvent } from '../src/server/events.ts';
+import {
+  registerVoiceLive,
+  spokenResult,
+  type VoiceLiveDependencies,
+  type VoiceLiveSubmission,
+} from '../src/server/voice-live.ts';
+import { createTurnAwaiter, type TurnOutcome, type TurnSnapshot } from '../src/server/turn-wait.ts';
+import { plainSpeechText } from '../src/server/speech-text.ts';
+
+function fakeProvider(state: 'ready' | 'signed_out' = 'ready') {
+  const started: RealtimeVoiceStartOptions[] = [];
+  const spoken: string[] = [];
+  const stopped: string[] = [];
+  let count = 0;
+  const provider: RealtimeVoiceProvider = {
+    id: 'fake',
+    available: () => true,
+    account: async () => ({ state }),
+    signIn: async () => ({
+      state: 'signing_in',
+      verificationUrl: 'https://example.test/device',
+      userCode: 'ABCD-1234',
+    }),
+    cancelSignIn: async () => {},
+    signOut: async () => {},
+    start: async (options) => {
+      started.push(options);
+      const id = `session-${++count}`;
+      const session: RealtimeVoiceSession = {
+        id,
+        sdpAnswer: 'answer-sdp',
+        speak: async (text) => void spoken.push(text),
+        stop: async () => void stopped.push(id),
+      };
+      return session;
+    },
+    close: async () => {},
+  };
+  return { provider, started, spoken, stopped };
+}
+
+async function harness(
+  overrides: Partial<VoiceLiveDependencies> = {},
+  accountState: 'ready' | 'signed_out' = 'ready',
+) {
+  const fake = fakeProvider(accountState);
+  const submitted: Array<{ text: string; submission: VoiceLiveSubmission }> = [];
+  const calls: string[] = [];
+  let saved: string | null = null;
+  const app = Fastify();
+  app.setErrorHandler((error: { statusCode?: number }, _request, reply) =>
+    reply
+      .code(error instanceof z.ZodError ? 400 : (error.statusCode ?? 500))
+      .send({ error: 'failed' }),
+  );
+  const live = registerVoiceLive(app, {
+    ownerId: 'owner-a',
+    enabled: true,
+    provider: fake.provider,
+    preferences: {
+      get: async () => ({ liveVoice: saved as never }),
+      update: async (patch) => void (saved = patch.liveVoice),
+    },
+    submit: async (text, submission) => {
+      calls.push('submit');
+      submitted.push({ text, submission });
+      return { turnId: `turn-${submitted.length}` };
+    },
+    stopSignal: () => new AbortController().signal,
+    awaitTurn: async () => ({ kind: 'final', text: 'Listo.', spoken: false }),
+    progressGapMs: 0,
+    ...overrides,
+  });
+  const trackSpeak = fake.provider.start;
+  fake.provider.start = async (options) => {
+    const session = await trackSpeak(options);
+    const speak = session.speak;
+    session.speak = async (text) => {
+      calls.push('speak');
+      return speak(text);
+    };
+    return session;
+  };
+  const collected: Array<{ ownerId: string; event: VoiceLiveEvent }> = [];
+  const listener = (event: ServerEvent) => {
+    if (event.type === 'voiceLive') collected.push({ ownerId: event.ownerId, event: event.event });
+  };
+  events.on('event', listener);
+  await app.ready();
+  return {
+    app,
+    live,
+    fake,
+    submitted,
+    calls,
+    collected,
+    saved: () => saved,
+    async begin() {
+      const response = await app.inject({
+        method: 'POST',
+        url: '/api/voice/live/start',
+        payload: { sdp: 'offer-sdp' },
+      });
+      assert.equal(response.statusCode, 200);
+      return response.json() as { sessionId: string; sdp: string };
+    },
+    async close() {
+      events.off('event', listener);
+      await app.close();
+    },
+  };
+}
+
+test('live voice routes report status, validate bodies and refuse unavailable calls', async () => {
+  const on = await harness();
+  const status = (
+    await on.app.inject({ method: 'GET', url: '/api/voice/live' })
+  ).json() as VoiceLiveStatus;
+  assert.equal(status.enabled, true);
+  assert.equal(status.ready, true);
+  assert.equal(status.voice, 'tinta');
+  assert.equal(on.live.ready(), true);
+  const invalid = await on.app.inject({
+    method: 'PUT',
+    url: '/api/voice/live/voice',
+    payload: { voice: 'not-a-voice' },
+  });
+  assert.equal(invalid.statusCode, 400);
+  const saved = await on.app.inject({
+    method: 'PUT',
+    url: '/api/voice/live/voice',
+    payload: { voice: 'miko' },
+  });
+  assert.equal((saved.json() as VoiceLiveStatus).voice, 'miko');
+  assert.equal(on.saved(), 'miko');
+  const noSdp = await on.app.inject({ method: 'POST', url: '/api/voice/live/start', payload: {} });
+  assert.equal(noSdp.statusCode, 400);
+  const login = await on.app.inject({ method: 'POST', url: '/api/voice/live/account/sign-in' });
+  assert.equal((login.json() as VoiceLiveStatus).account.userCode, 'ABCD-1234');
+  await on.close();
+
+  const signedOut = await harness({}, 'signed_out');
+  const refused = await signedOut.app.inject({
+    method: 'POST',
+    url: '/api/voice/live/start',
+    payload: { sdp: 'offer-sdp' },
+  });
+  assert.equal(refused.statusCode, 400);
+  assert.equal(signedOut.fake.started.length, 0);
+  await signedOut.close();
+
+  const off = await harness({ enabled: false });
+  const disabled = await off.app.inject({
+    method: 'POST',
+    url: '/api/voice/live/start',
+    payload: { sdp: 'offer-sdp' },
+  });
+  assert.equal(disabled.statusCode, 400);
+  assert.equal(
+    ((await off.app.inject({ method: 'GET', url: '/api/voice/live' })).json() as VoiceLiveStatus)
+      .ready,
+    false,
+  );
+  await off.close();
+});
+
+test('a new live call replaces the owner call and events carry that owner', async () => {
+  const h = await harness();
+  const first = await h.begin();
+  const second = await h.begin();
+  assert.notEqual(first.sessionId, second.sessionId);
+  assert.deepEqual(h.fake.stopped, [first.sessionId]);
+  assert.ok(h.collected.length > 0);
+  assert.ok(h.collected.every((item) => item.ownerId === 'owner-a'));
+  assert.ok(
+    h.collected.some(
+      (item) =>
+        item.event.sessionId === first.sessionId &&
+        item.event.kind === 'closed' &&
+        item.event.reason === 'replaced',
+    ),
+  );
+  await h.app.inject({
+    method: 'POST',
+    url: '/api/voice/live/stop',
+    payload: { sessionId: second.sessionId },
+  });
+  assert.deepEqual(h.fake.stopped, [first.sessionId, second.sessionId]);
+  await h.close();
+});
+
+test('pleasantries stay out of the agent while real requests are acknowledged then submitted verbatim', async () => {
+  const h = await harness();
+  const { sessionId } = await h.begin();
+  const delegate = h.fake.started[0]!.delegate;
+  const signal = new AbortController().signal;
+  assert.equal(
+    await delegate({ callId: 'c1', request: '¡Hola!', signal }),
+    '¡Aquí estoy! Dime en qué te ayudo.',
+  );
+  assert.equal(await delegate({ callId: 'c2', request: 'ok, bye', signal }), '¡Nos vemos! Bip.');
+  assert.equal(await delegate({ callId: 'c3', request: 'Gracias', signal }), '¡Con gusto! Bip.');
+  assert.equal(h.submitted.length, 0);
+
+  const request = 'Revisa mi correo y dime si hay algo urgente';
+  assert.equal(await delegate({ callId: 'c4', request, signal }), 'Listo.');
+  assert.deepEqual(h.calls.slice(0, 2), ['speak', 'submit']);
+  assert.equal(h.submitted[0]!.text, request);
+  assert.equal(h.submitted[0]!.submission.displayText, request);
+  assert.equal(h.submitted[0]!.submission.channel, 'web');
+  assert.equal(h.submitted[0]!.submission.sourceId, `voice-live:${sessionId}:c4`);
+  assert.match(
+    h.submitted[0]!.submission.clientMessageId,
+    /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/,
+  );
+  assert.equal(h.fake.spoken.length, 1);
+  await h.close();
+});
+
+test('only one delegation runs at a time and an approval is never granted by voice', async () => {
+  let release: (outcome: TurnOutcome) => void = () => {};
+  const h = await harness({
+    awaitTurn: () => new Promise<TurnOutcome>((resolve) => (release = resolve)),
+  });
+  await h.begin();
+  const delegate = h.fake.started[0]!.delegate;
+  const signal = new AbortController().signal;
+  const first = delegate({ callId: 'a', request: 'Manda el correo a Ana', signal });
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  const second = await delegate({ callId: 'b', request: 'Y también a Luis', signal });
+  assert.match(second, /petición anterior/);
+  assert.equal(h.submitted.length, 1);
+  release({ kind: 'approval', title: 'Enviar correo a Ana' });
+  const text = await first;
+  assert.match(text, /Enviar correo a Ana/);
+  assert.match(text, /botón Aprobar/);
+  assert.match(text, /No apruebes/);
+  assert.ok(
+    h.collected.some(
+      (item) => item.event.kind === 'state' && item.event.state === 'waiting_approval',
+    ),
+  );
+  await h.close();
+});
+
+test('call limits end idle calls and progress lines are deduplicated and shortened', async () => {
+  const h = await harness({
+    idleMs: 30,
+    awaitTurn: async (_owner, _turn, { onProgress }) => {
+      const long = Array.from({ length: 40 }, (_, index) => `palabra${index}`).join(' ');
+      onProgress?.(long);
+      onProgress?.(long);
+      onProgress?.('**Casi** listo');
+      return { kind: 'final', text: 'Fin.', spoken: false };
+    },
+  });
+  const { sessionId } = await h.begin();
+  const delegate = h.fake.started[0]!.delegate;
+  await delegate({
+    callId: 'p',
+    request: 'Busca algo largo',
+    signal: new AbortController().signal,
+  });
+  const lines = h.fake.spoken.slice(1);
+  assert.equal(lines.length >= 1, true);
+  assert.equal(new Set(lines).size, lines.length);
+  assert.ok(lines.every((line) => line.split(' ').length <= 26 && !line.includes('**')));
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  assert.deepEqual(h.fake.stopped, [sessionId]);
+  assert.ok(
+    h.collected.some((item) => item.event.kind === 'closed' && item.event.reason === 'idle'),
+  );
+  await h.close();
+});
+
+test('spoken results strip markdown and flag long replies without approving anything', () => {
+  assert.equal(
+    spokenResult({
+      kind: 'final',
+      text: '## Título\n- **uno** [mira](https://x.test)\n`dos`',
+      spoken: false,
+    }),
+    'Título uno mira dos',
+  );
+  const long = spokenResult({ kind: 'final', text: 'a'.repeat(601), spoken: false });
+  assert.ok(long.startsWith('[respuesta larga] '));
+  assert.ok(!spokenResult({ kind: 'final', text: 'a'.repeat(600), spoken: false }).startsWith('['));
+  assert.equal(plainSpeechText('```js\nx\n```ok'), 'ok');
+  assert.match(
+    spokenResult({ kind: 'question', text: '¿Cuál?', choices: ['Uno', 'Dos'] }),
+    /¿Cuál\? Opciones: Uno, Dos\./,
+  );
+  assert.match(spokenResult({ kind: 'failed', reason: 'secret detail' }), /revise el chat/);
+  assert.doesNotMatch(spokenResult({ kind: 'failed', reason: 'secret detail' }), /secret/);
+});
+
+function reader(steps: TurnSnapshot[]) {
+  let index = 0;
+  return async () => steps[Math.min(index++, steps.length - 1)];
+}
+const snapshot = (overrides: Partial<TurnSnapshot>): TurnSnapshot => ({
+  status: 'running',
+  waitingReason: null,
+  error: null,
+  messages: [],
+  ...overrides,
+});
+
+test('awaiting a turn resolves final, approval, question, failure and stop', async () => {
+  const wait = (
+    steps: TurnSnapshot[],
+    signal = new AbortController().signal,
+    progress?: (text: string) => void,
+  ) => createTurnAwaiter(reader(steps), 5, 0)('owner-a', 'turn', { signal, onProgress: progress });
+
+  assert.deepEqual(
+    await wait([
+      snapshot({}),
+      snapshot({ status: 'succeeded', messages: [{ id: 'm1', text: 'Hecho', choices: [] }] }),
+    ]),
+    { kind: 'final', text: 'Hecho', spoken: false },
+  );
+  assert.deepEqual(await wait([snapshot({ status: 'running', approval: { title: 'Pagar' } })]), {
+    kind: 'approval',
+    title: 'Pagar',
+  });
+  assert.deepEqual(
+    await wait([
+      snapshot({
+        status: 'waiting',
+        waitingReason: 'question',
+        messages: [{ id: 'm1', text: '¿Cuál?', choices: ['A', 'B'] }],
+      }),
+    ]),
+    { kind: 'question', text: '¿Cuál?', choices: ['A', 'B'] },
+  );
+  assert.equal((await wait([snapshot({ status: 'failed', error: 'boom' })])).kind, 'failed');
+  assert.equal((await wait([snapshot({ status: 'cancelled' })])).kind, 'stopped');
+  assert.equal((await wait([snapshot({ status: 'succeeded' })])).kind, 'absorbed');
+  const controller = new AbortController();
+  const stopping = wait([snapshot({})], controller.signal);
+  controller.abort();
+  assert.equal((await stopping).kind, 'stopped');
+});
+
+test('awaiting a turn reports interim messages once and does not repeat them in the final result', async () => {
+  const progress: string[] = [];
+  const interim = { id: 'm1', text: 'Estoy revisando', choices: [] };
+  const final = { id: 'm2', text: 'Ya quedó', choices: [] };
+  const outcome = await createTurnAwaiter(
+    reader([
+      snapshot({ messages: [interim] }),
+      snapshot({ messages: [interim] }),
+      snapshot({ messages: [interim, final] }),
+      snapshot({ status: 'succeeded', messages: [interim, final] }),
+    ]),
+    5,
+    60,
+  )('owner-a', 'turn', {
+    signal: new AbortController().signal,
+    onProgress: (text) => progress.push(text),
+  });
+  assert.deepEqual(progress, ['Estoy revisando']);
+  assert.deepEqual(outcome, { kind: 'final', text: 'Ya quedó', spoken: false });
+
+  const spokenFinal: string[] = [];
+  const repeated = await createTurnAwaiter(
+    reader([
+      ...Array.from({ length: 12 }, () => snapshot({ messages: [final] })),
+      snapshot({ status: 'succeeded', messages: [final] }),
+    ]),
+    5,
+    15,
+  )('owner-a', 'turn', {
+    signal: new AbortController().signal,
+    onProgress: (text) => spokenFinal.push(text),
+  });
+  assert.deepEqual(spokenFinal, ['Ya quedó']);
+  assert.deepEqual(repeated, { kind: 'final', text: 'Ya quedó', spoken: true });
+});
