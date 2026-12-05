@@ -136,7 +136,9 @@ function Welcome() {
   return (
     <div className="welcome">
       <BrandMark />
-      <h2>What’s on your mind?</h2>
+      <p className="welcome-eyebrow">┤ LINKOO ├</p>
+      <h2>Ask. Link. Done.</h2>
+      <p className="welcome-lede">Your agent is ready.</p>
     </div>
   );
 }
@@ -473,6 +475,7 @@ export function Chat({
   const modelSetup = (
     <div className="welcome model-setup">
       <BrandMark />
+      <p className="welcome-eyebrow">┤ LINKOO ├</p>
       <h2>
         {state.configuration.modelReconnect
           ? 'Reconnect your model to keep chatting'

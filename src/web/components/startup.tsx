@@ -65,7 +65,9 @@ export function ChatSkeleton({
           ) : (
             <div className="welcome ghost-welcome">
               <BrandMark />
-              <h2>What’s on your mind?</h2>
+              <p className="welcome-eyebrow">┤ LINKOO ├</p>
+              <h2>Ask. Link. Done.</h2>
+              <p className="welcome-lede">Your agent is ready.</p>
             </div>
           )}
         </div>

@@ -304,6 +304,7 @@ export function Sidebar({
             {unreadBadge}
             {statusDot}
           </span>
+          <BrandName />
         </a>
         <div className="mobile-toolbar-actions" ref={actionsRef} />
         <button
