@@ -73,7 +73,7 @@ test('RPM release manifest matches the bytes on disk and the fields the desktop 
     manifest.rpm.sha256,
     'b9e7c44623b3a7d31145b3dd7524d67cca5dde35d05ece9aacc813f54512cf3c',
   );
-  const base = 'https://github.com/n8n-io/nod/releases';
+  const base = 'https://github.com/LinkingMx/Linkoo/releases';
   const manifestUrl = `${base}/download/nod-v${version}/release-linux-x64-rpm.json`;
   const rpm = createUpdateSource({
     os: 'linux',

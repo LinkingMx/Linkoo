@@ -71,7 +71,7 @@ if (signed && process.env.NOD_RELEASE_PLAN) await checkRelease(root, version);
 else if (signed && version !== configuration.version)
   throw new Error('Prepare the desktop package version before its signed release.');
 configuration.version = version;
-const repository = process.env.GITHUB_REPOSITORY || 'n8n-io/nod';
+const repository = process.env.GITHUB_REPOSITORY || 'LinkingMx/Linkoo';
 if (!/^[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+$/.test(repository))
   throw new Error('The desktop release repository is invalid.');
 const buildOptions = desktopBuildOptions();
@@ -180,7 +180,7 @@ const paths = await packager({
   out: output,
   name: configuration.productName,
   executableName: 'nod',
-  appBundleId: 'dev.nod.desktop',
+  appBundleId: 'mx.linking.linkoo',
   appVersion: version,
   appCopyright: 'Copyright © 2026 n8n GmbH',
   electronVersion,

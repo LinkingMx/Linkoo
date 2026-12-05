@@ -151,10 +151,10 @@ export function createComputerOverlay({ onStop, focusSelf }) {
       place(process.platform === 'win32' ? screen.screenToDipRect(null, rounded) : rounded);
     }
     const text = background
-      ? `Nod is working in ${app}`
+      ? `Linkoo is working in ${app}`
       : waiting
-        ? `Nod will use ${app} when you pause`
-        : `Nod is using ${app}`;
+        ? `Linkoo will use ${app} when you pause`
+        : `Linkoo is using ${app}`;
     const armed =
       globalShortcut.isRegistered(stopShortcut) || globalShortcut.register(stopShortcut, stop);
     await pill.webContents

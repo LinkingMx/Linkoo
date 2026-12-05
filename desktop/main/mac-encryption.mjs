@@ -22,8 +22,8 @@ async function readPassword(name) {
     throw Object.assign(
       new Error(
         error.code === 44
-          ? 'Nod could not find its previous saved key.'
-          : 'Allow Nod to read its Mac Keychain, then try again.',
+          ? 'Linkoo could not find its previous saved key.'
+          : 'Allow Linkoo to read its Mac Keychain, then try again.',
       ),
       { code: error.code === 44 ? 'NOD_PREVIOUS_KEY_MISSING' : 'NOD_KEY_STORE_UNAVAILABLE' },
     );
@@ -32,7 +32,7 @@ async function readPassword(name) {
 
 export function createMacEncryption(
   encryption,
-  { previousName = 'Nod', readPreviousPassword = readPassword } = {},
+  { previousName = 'Linkoo', readPreviousPassword = readPassword } = {},
 ) {
   let previousKey;
   return {

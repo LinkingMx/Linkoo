@@ -26,7 +26,7 @@ import { createGunzip } from 'node:zlib';
 const pending = new Map();
 const hashPattern = /^[a-f0-9]{64}$/;
 const maximumBytes = 8 * 1024 ** 3;
-const setupMessage = 'Setting up Nod on this computer…';
+const setupMessage = 'Setting up Linkoo on this computer…';
 const criticalFiles = [
   'manifest.json',
   'lima/bin/limactl',
@@ -100,7 +100,7 @@ export function execute(command, args, { env, signal, timeout = 120_000, input }
       clearTimeout(timer);
       clearTimeout(killTimer);
       signal?.removeEventListener('abort', stop);
-      if (signal?.aborted) return reject(new Error('Nod setup was cancelled.'));
+      if (signal?.aborted) return reject(new Error('Linkoo setup was cancelled.'));
       const output = [commandText(tails.stdout.chunks), commandText(tails.stderr.chunks)]
         .map((text) => text.trim())
         .filter(Boolean)
@@ -111,11 +111,11 @@ export function execute(command, args, { env, signal, timeout = 120_000, input }
         });
       if (timedOut)
         return reject(
-          failure('Nod runtime setup took too long. Please retry.', { name: 'TimeoutError' }),
+          failure('Linkoo runtime setup took too long. Please retry.', { name: 'TimeoutError' }),
         );
       if (spawnError)
         return reject(
-          failure(`Nod could not launch its bundled runtime (${spawnError.code || 'unknown'}).`, {
+          failure(`Linkoo could not launch its bundled runtime (${spawnError.code || 'unknown'}).`, {
             errno: spawnError.code,
           }),
         );
@@ -123,7 +123,7 @@ export function execute(command, args, { env, signal, timeout = 120_000, input }
         const detail = output.replace(/\s+/g, ' ');
         return reject(
           failure(
-            `Nod runtime command failed (${code})${
+            `Linkoo runtime command failed (${code})${
               detail ? `: ${detail.length > 300 ? '…' : ''}${detail.slice(-300)}` : '.'
             }`,
             { exitCode: code },
@@ -131,7 +131,7 @@ export function execute(command, args, { env, signal, timeout = 120_000, input }
         );
       }
       if (stdoutBytes > 8 * 1024 * 1024)
-        return reject(failure('Nod runtime command produced too much output.'));
+        return reject(failure('Linkoo runtime command produced too much output.'));
       resolveRun(commandText(stdout).trim());
     });
   });
@@ -159,7 +159,7 @@ export async function runtimeRelease(resourcesPath) {
     release = JSON.parse(await readFile(join(resourcesPath, 'runtime-release.json'), 'utf8'));
   } catch (error) {
     if (error.code === 'ENOENT') return undefined;
-    throw new Error('The Nod runtime release information is damaged. Reinstall this app.');
+    throw new Error('The Linkoo runtime release information is damaged. Reinstall this app.');
   }
   return validateRuntimeRelease(release);
 }
@@ -178,7 +178,7 @@ export function validateRuntimeRelease(release) {
     release.files.length > 5000 ||
     !release.files.length
   )
-    throw new Error('This Nod runtime release is incompatible.');
+    throw new Error('This Linkoo runtime release is incompatible.');
   const paths = new Set();
   let total = 0;
   for (const file of release.files) {
@@ -190,7 +190,7 @@ export function validateRuntimeRelease(release) {
       file.bytes < 0 ||
       ![0o644, 0o755].includes(file.mode)
     )
-      throw new Error('The Nod runtime file manifest is invalid.');
+      throw new Error('The Linkoo runtime file manifest is invalid.');
     paths.add(file.path);
     total += file.bytes;
   }
@@ -201,7 +201,7 @@ export function validateRuntimeRelease(release) {
       `lima/share/lima/lima-guestagent.Linux-${release.platform.endsWith('-x64') ? 'x86_64' : 'aarch64'}.gz`,
     ].some((path) => !paths.has(path))
   )
-    throw new Error('The Nod runtime file manifest is incomplete.');
+    throw new Error('The Linkoo runtime file manifest is incomplete.');
   for (const path of paths)
     if (
       path
@@ -209,13 +209,13 @@ export function validateRuntimeRelease(release) {
         .slice(0, -1)
         .some((_, index, parts) => paths.has(parts.slice(0, index + 1).join('/')))
     )
-      throw new Error('The Nod runtime file manifest has conflicting paths.');
+      throw new Error('The Linkoo runtime file manifest has conflicting paths.');
   if (createHash('sha256').update(JSON.stringify(release.files)).digest('hex') !== release.id)
-    throw new Error('The Nod runtime content identifier does not match its files.');
+    throw new Error('The Linkoo runtime content identifier does not match its files.');
   if (release.url) {
     const url = new URL(release.url);
     if (url.protocol !== 'https:' || url.username || url.password)
-      throw new Error('The Nod runtime download address is invalid.');
+      throw new Error('The Linkoo runtime download address is invalid.');
   }
   return release;
 }
@@ -290,7 +290,7 @@ async function verifiedCache(release, signal, cacheRoot) {
     signal?.throwIfAborted();
     if (error.code === 'EACCES')
       throw new Error(
-        'Nod cannot read its saved runtime. Check this computer’s storage permissions.',
+        'Linkoo cannot read its saved runtime. Check this computer’s storage permissions.',
       );
     return undefined;
   }
@@ -323,7 +323,7 @@ async function verifyFiles(root, release, signal) {
       metadata.size !== file.bytes ||
       (await assetHash(path, signal)) !== file.sha256
     )
-      throw new Error('The Nod runtime pack failed its integrity check. Choose a fresh copy.');
+      throw new Error('The Linkoo runtime pack failed its integrity check. Choose a fresh copy.');
     await chmod(path, file.mode);
   }
 }
@@ -379,7 +379,7 @@ async function requireDiskSpace(release, directory, inspectDisk, reused) {
   if (available < required)
     throw Object.assign(
       new Error(
-        `Nod needs ${(Math.ceil((Number(required) / 1024 ** 3) * 10) / 10).toFixed(1)} GiB of free space to install its runtime. Free at least ${(Math.ceil((Number(required - available) / 1024 ** 3) * 100) / 100).toFixed(2)} GiB on this computer, then retry. Your saved conversations and settings are kept.`,
+        `Linkoo needs ${(Math.ceil((Number(required) / 1024 ** 3) * 10) / 10).toFixed(1)} GiB of free space to install its runtime. Free at least ${(Math.ceil((Number(required - available) / 1024 ** 3) * 100) / 100).toFixed(2)} GiB on this computer, then retry. Your saved conversations and settings are kept.`,
       ),
       { code: 'RUNTIME_DISK_SPACE' },
     );
@@ -389,7 +389,7 @@ function installationError(error) {
   if (!['ENOSPC', 'EDQUOT'].includes(error.code)) return error;
   return Object.assign(
     new Error(
-      'Nod ran out of disk space while installing its runtime. Free space on this computer, then retry. Your saved conversations and settings are kept.',
+      'Linkoo ran out of disk space while installing its runtime. Free space on this computer, then retry. Your saved conversations and settings are kept.',
     ),
     { code: 'RUNTIME_DISK_SPACE' },
   );
@@ -652,7 +652,7 @@ export async function installRuntimeArchive({
 }) {
   const release = supplied ? validateRuntimeRelease(supplied) : await runtimeRelease(resourcesPath);
   if (!release) throw new Error('This build has no managed runtime release.');
-  const failure = 'This runtime pack does not match your Nod app. Choose the matching pack.';
+  const failure = 'This runtime pack does not match your Linkoo app. Choose the matching pack.';
   const metadata = await lstat(archivePath);
   if (!metadata.isFile() || metadata.size !== release.archive.bytes) throw new Error(failure);
   return unpackRuntime(release, () => createReadStream(archivePath), {
@@ -691,7 +691,7 @@ export async function resumableDownload(
     for (let redirects = 0; redirects <= 3; redirects++) {
       const address = new URL(url);
       if (address.protocol !== 'https:' || address.username || address.password)
-        throw new Error('Nod received an unsafe download address.');
+        throw new Error('Linkoo received an unsafe download address.');
       response = await request(url, {
         signal,
         redirect: 'manual',
@@ -718,7 +718,7 @@ export async function resumableDownload(
       }
       if (!response?.ok || !response.body || (response.status === 206 && !resumed)) {
         await response?.body?.cancel();
-        throw Object.assign(new Error('The Nod download is unavailable. Try again.'), {
+        throw Object.assign(new Error('The Linkoo download is unavailable. Try again.'), {
           status: response?.status,
         });
       }
@@ -772,7 +772,7 @@ function downloadRuntime(release, options) {
       () =>
         stalled.abort(
           new Error(
-            'The Nod runtime download stopped receiving data. Check your connection, then try again.',
+            'The Linkoo runtime download stopped receiving data. Check your connection, then try again.',
           ),
         ),
       stallTimeout,
@@ -782,7 +782,7 @@ function downloadRuntime(release, options) {
   const url = options.downloadUrl || release.url;
   const address = new URL(url);
   if (address.protocol !== 'https:' || address.username || address.password)
-    throw new Error('The Nod runtime download address is invalid.');
+    throw new Error('The Linkoo runtime download address is invalid.');
   const partial = `${root}.${release.archive.sha256.slice(0, 12)}.download`;
   const total = release.archive.bytes;
   const estimate = timeLeft();
@@ -807,7 +807,7 @@ function downloadRuntime(release, options) {
     },
     {
       message: setupMessage,
-      failure: 'The Nod runtime download did not complete. Try again.',
+      failure: 'The Linkoo runtime download did not complete. Try again.',
       onStatus: (value) => {
         if (!download || !Number.isFinite(value.progress)) return onStatus(value);
         const received = value.progress * total;
@@ -850,7 +850,7 @@ export async function openRuntimeAssets(options) {
     if (metadata?.isFile() && metadata.size >= release.archive.bytes) {
       return unpackRuntime(release, () => createReadStream(archivePath), {
         message: setupMessage,
-        failure: 'The Nod runtime download did not complete. Try again.',
+        failure: 'The Linkoo runtime download did not complete. Try again.',
         onStatus: options.onStatus || (() => {}),
         signal: options.signal,
         cacheRoot: options.cacheRoot,
@@ -864,7 +864,7 @@ export async function openRuntimeAssets(options) {
           ) {
             await rm(archivePath, { force: true });
             throw new Error(
-              'The saved Nod runtime download failed its integrity check. Try again.',
+              'The saved Linkoo runtime download failed its integrity check. Try again.',
             );
           }
         },
@@ -883,7 +883,7 @@ export async function openRuntimeAssets(options) {
   }
   if (release && downloadUrl) return downloadRuntime(release, { ...options, downloadUrl });
   throw Object.assign(
-    new Error('Choose the Nod Runtime pack to finish setting up this computer.'),
+    new Error('Choose the Linkoo Runtime pack to finish setting up this computer.'),
     {
       code: 'RUNTIME_ARCHIVE_REQUIRED',
     },

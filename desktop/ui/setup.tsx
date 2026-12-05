@@ -130,7 +130,7 @@ function OnboardingSetup() {
               disabled={busy || !desktop}
               onClick={() => void run(() => desktop!.closeConnectionSettings())}
             >
-              Back to Nod
+              Back to Linkoo
             </button>
             <button
               className="server-entry"
@@ -221,20 +221,20 @@ function ConnectionSetup() {
         >
           <h1>Connect to your server</h1>
           <p>
-            A Nod server is a computer you host, such as a cloud VM or a Mac mini, that runs your
+            A Linkoo server is a computer you host, such as a cloud VM or a Mac mini, that runs your
             assistant.
           </p>
           <ul className="server-modes">
             <li>
               <strong>On this computer</strong>
               <span>
-                Nod runs in this app. Tasks run only while Nod is on and this computer is awake.
+                Linkoo runs in this app. Tasks run only while Linkoo is on and this computer is awake.
               </span>
             </li>
             <li>
               <strong>On a server</strong>
               <span>
-                Nod keeps running when this computer is off or asleep. Every device you connect
+                Linkoo keeps running when this computer is off or asleep. Every device you connect
                 shares the same chats, files and connected apps.
               </span>
             </li>
@@ -270,7 +270,7 @@ function ConnectionSetup() {
             aria-describedby="server-token-help"
           />
           <p id="server-token-help" className="server-help">
-            Find NOD_AUTH_TOKEN in the server’s .env file. Nod saves it in this computer’s secure
+            Find NOD_AUTH_TOKEN in the server’s .env file. Linkoo saves it in this computer’s secure
             storage.
           </p>
           {error && (
@@ -293,7 +293,7 @@ function ConnectionSetup() {
             </a>{' '}
             or{' '}
             <a className="ob-link" href={cloudGuide} target="_blank" rel="noreferrer">
-              run Nod on a cloud VM
+              run Linkoo on a cloud VM
             </a>
             .
           </p>
@@ -320,7 +320,7 @@ function ConnectionSetup() {
 function Startup() {
   const [status, setStatus] = useState<Status>(() =>
     !desktop
-      ? { phase: 'error', error: 'Open Nod to finish setup.' }
+      ? { phase: 'error', error: 'Open Linkoo to finish setup.' }
       : parameters.has('unlocking')
         ? { phase: 'starting', unlockingKeys: true, platform: parameters.get('unlocking')! }
         : { phase: 'preparing' },
@@ -358,7 +358,7 @@ function Startup() {
       },
       () => {
         if (active && !receivedStatus)
-          setStatus({ phase: 'error', error: 'Nod could not start. Try again.' });
+          setStatus({ phase: 'error', error: 'Linkoo could not start. Try again.' });
       },
     );
     void Promise.all([desktop.getPreferences(), desktop.getSettings()])
@@ -403,7 +403,7 @@ function Startup() {
         ...previous,
         phase: 'error',
         unlockingKeys: false,
-        error: cause instanceof Error ? cause.message : 'Nod could not start. Try again.',
+        error: cause instanceof Error ? cause.message : 'Linkoo could not start. Try again.',
       }));
     } finally {
       recoveryPending.current = false;
@@ -441,8 +441,8 @@ function Startup() {
         <div className="titlebar" aria-hidden="true" />
         <SetupProgress
           local={!status.remote}
-          title="Updating Nod…"
-          description="Nod reopens when it’s done."
+          title="Updating Linkoo…"
+          description="Linkoo reopens when it’s done."
         />
       </>
     );
@@ -521,7 +521,7 @@ function Startup() {
   const working = busy || recovering;
   const error =
     !working && failure
-      ? failure.error || failure.message || 'Nod could not start. Try again.'
+      ? failure.error || failure.message || 'Linkoo could not start. Try again.'
       : undefined;
   const progress =
     !failure &&
@@ -533,8 +533,8 @@ function Startup() {
       : undefined;
   const description = unlocking
     ? status.platform === 'darwin'
-      ? 'Nod uses your Mac’s Keychain to protect your saved connections. Allow access if macOS asks.'
-      : 'Nod uses your system’s secure storage to protect your saved connections.'
+      ? 'Linkoo uses your Mac’s Keychain to protect your saved connections. Allow access if macOS asks.'
+      : 'Linkoo uses your system’s secure storage to protect your saved connections.'
     : working
       ? firstSetup
         ? 'Preparing your workspace and browser.'
@@ -583,7 +583,7 @@ function Startup() {
         }
         title={
           error
-            ? 'Nod needs another try'
+            ? 'Linkoo needs another try'
             : status.remote
               ? 'Connecting to your server…'
               : active.message || startupMessage(active.stage)

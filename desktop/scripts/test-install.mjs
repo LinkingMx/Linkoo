@@ -28,7 +28,7 @@ export async function validateTestApplication(path) {
     configuration.nodBuild?.testProfile !== true ||
     configuration.nodBuild.release === true
   )
-    throw new Error('This is not an isolated Nod test application.');
+    throw new Error('This is not an isolated Linkoo test application.');
   return configuration;
 }
 

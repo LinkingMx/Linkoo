@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
-const defaultRepository = 'n8n-io/nod';
+// Linkoo: updates come only from the Linking fork, never from upstream Nod releases.
+const defaultRepository = 'LinkingMx/Linkoo';
 const hash = /^[a-f0-9]{64}$/;
 const sourceHash = /^[a-f0-9]{40}$/;
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -265,7 +266,7 @@ export function createUpdateSource({
         );
         if (
           feed.url !== direct(tag, manifest.update.file) ||
-          ![`Nod ${version}`, `nod ${version}`].includes(feed.name)
+          ![`Linkoo ${version}`, `nod ${version}`].includes(feed.name)
         )
           throw new Error('The desktop update feed does not match.');
         return {
@@ -456,8 +457,8 @@ export function createDesktopUpdater({
       return ready;
     },
     check() {
-      if (disposed) return Promise.reject(new Error('Nod is closing.'));
-      if (restarting) return Promise.reject(new Error('Nod is restarting.'));
+      if (disposed) return Promise.reject(new Error('Linkoo is closing.'));
+      if (restarting) return Promise.reject(new Error('Linkoo is restarting.'));
       if (checking) return checking;
       checking = (async () => {
         onStatus('checking');
@@ -485,13 +486,13 @@ export function createDesktopUpdater({
             const failed = (error) => finish(error);
             const downloaded = (_event, _notes, name) =>
               finish(
-                name === `nod ${candidate.version}` || name === `Nod ${candidate.version}`
+                name === `nod ${candidate.version}` || name === `Linkoo ${candidate.version}`
                   ? undefined
                   : new Error('The downloaded update does not match the selected version.'),
               );
             const unavailable = () =>
               finish(new Error('The selected desktop update is unavailable.'));
-            const aborted = () => finish(new Error('Nod is closing.'));
+            const aborted = () => finish(new Error('Linkoo is closing.'));
             const timeout = setTimeout(
               () => finish(new Error('The desktop update download timed out.')),
               downloadTimeout,
@@ -540,7 +541,7 @@ export function createNoticeUpdater({ source, currentVersion, command, onStatus 
   return {
     ready: undefined,
     check() {
-      if (disposed) return Promise.reject(new Error('Nod is closing.'));
+      if (disposed) return Promise.reject(new Error('Linkoo is closing.'));
       if (!checking) onStatus('checking');
       checking ??= source
         .latest(currentVersion, controller.signal)
@@ -551,7 +552,7 @@ export function createNoticeUpdater({ source, currentVersion, command, onStatus 
         });
       return checking;
     },
-    restart: () => Promise.reject(new Error(`Update Nod with your package manager: ${command}`)),
+    restart: () => Promise.reject(new Error(`Update Linkoo with your package manager: ${command}`)),
     dispose() {
       disposed = true;
       controller.abort();

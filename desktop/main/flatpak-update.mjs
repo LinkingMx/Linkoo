@@ -13,7 +13,7 @@ function refused(error) {
     );
   return /not\s*allowed/i.test(error.message)
     ? new Error(
-        'Your desktop does not let Nod update itself. Allow it in your privacy settings, or run flatpak permission-reset io.n8n.Nod and try again.',
+        'Your desktop does not let Linkoo update itself. Allow it in your privacy settings, or run flatpak permission-reset io.n8n.Nod and try again.',
         { cause: error },
       )
     : error;
@@ -88,7 +88,7 @@ export async function connectFlatpakPortal() {
     },
     close() {
       handlers = {};
-      pendingReject?.(new Error('Nod is closing.'));
+      pendingReject?.(new Error('Linkoo is closing.'));
       pendingReject = undefined;
       call(path, monitorInterface, 'Close', '', [])
         .catch(() => {})
@@ -137,8 +137,8 @@ export function createFlatpakUpdater({
       return ready;
     },
     check() {
-      if (disposed) return Promise.reject(new Error('Nod is closing.'));
-      if (restarting) return Promise.reject(new Error('Nod is restarting.'));
+      if (disposed) return Promise.reject(new Error('Linkoo is closing.'));
+      if (restarting) return Promise.reject(new Error('Linkoo is restarting.'));
       if (checking) return checking;
       checking = (async () => {
         onStatus('checking');
@@ -151,14 +151,14 @@ export function createFlatpakUpdater({
               started,
               new Promise((_, reject) => {
                 connectTimer = setTimeout(
-                  () => reject(new Error('Nod could not reach the Flatpak portal. Try again.')),
+                  () => reject(new Error('Linkoo could not reach the Flatpak portal. Try again.')),
                   installTimeout,
                 );
                 connectTimer.unref?.();
               }),
               new Promise((_, reject) => {
-                if (controller.signal.aborted) return reject(new Error('Nod is closing.'));
-                onAbort = () => reject(new Error('Nod is closing.'));
+                if (controller.signal.aborted) return reject(new Error('Linkoo is closing.'));
+                onAbort = () => reject(new Error('Linkoo is closing.'));
                 controller.signal.addEventListener('abort', onAbort, { once: true });
               }),
             ]);
@@ -182,7 +182,7 @@ export function createFlatpakUpdater({
               timer = setTimeout(() => {
                 reject(
                   new Error(
-                    'The update did not finish. If your desktop asked to allow Nod to update itself, answer it and try again.',
+                    'The update did not finish. If your desktop asked to allow Linkoo to update itself, answer it and try again.',
                   ),
                 );
               }, installTimeout);
