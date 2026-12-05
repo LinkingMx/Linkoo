@@ -88,7 +88,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
             )}
           </Bubble>,
           <Bubble>
-            Use Report bug at the top of the chat for problems, ideas and feature requests.
+            For problems, ideas and feature requests, write to the Linking team directly.
           </Bubble>,
         ]}
       />
