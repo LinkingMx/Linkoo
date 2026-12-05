@@ -1053,7 +1053,9 @@ export async function createApp(dependencies: AppDependencies = {}) {
                 }
               : event.type === 'trace' && event.ownerId === ownerId
                 ? { type: 'trace', turnId: event.turnId }
-                : undefined;
+                : event.type === 'voiceLive' && event.ownerId === ownerId
+                  ? { type: 'voiceLive', event: event.event }
+                  : undefined;
       if (payload && !reply.raw.destroyed) reply.raw.write(`data: ${JSON.stringify(payload)}\n\n`);
     };
     send({ type: 'refresh' });

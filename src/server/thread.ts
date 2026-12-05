@@ -46,7 +46,8 @@ import {
   taskMessageSql,
 } from './turn-chain.ts';
 import { dataRoot, databaseUrl, ownerId } from './config.ts';
-import { delta, refresh, working } from './events.ts';
+import { delta, refresh, turnSettled, working } from './events.ts';
+import { plainSpeechText } from './speech-text.ts';
 import {
   artifactView,
   localArtifacts,
@@ -1585,7 +1586,7 @@ async function finishTurn(
       fields.contextExhausted ?? false,
     ],
   );
-  if (updated.rowCount)
+  if (updated.rowCount) {
     await insertEvent(
       client,
       turnId,
@@ -1596,6 +1597,8 @@ async function finishTurn(
           ? 'Waiting for your input.'
           : (fields.error ?? status),
     );
+    afterCommit(client, () => turnSettled({ ownerId, turnId, status }));
+  }
   return Boolean(updated.rowCount);
 }
 
@@ -2901,9 +2904,11 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     }
     await emit('started', 'Turn started.');
     const checkIn = await dependencies.checkIn?.(turn.session_id, turnId);
+    const voiceCall = String(turn.source_id ?? '').startsWith('voice-live:');
     const speech = {
       mode: (await dependencies.audioReplies?.()) ?? defaultPreferences.speechReply,
       available: Boolean(dependencies.speech.configured),
+      ...(voiceCall ? { voiceCall: true } : {}),
     };
     let scheduleCache: RuntimeContext['scheduleCache'];
     if (turn.source === 'schedule')
@@ -3247,24 +3252,18 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       ? await fetchPresentationAssets(questionPresentation)
       : undefined;
     let questionAudio: GeneratedAudio | undefined;
-    const speechText = (
+    const spokenText =
       questionText && answerChoices
         ? questionWithChoices(questionText, answerChoices)
-        : (questionText ?? finalReply?.text)
-    )
-      ?.replace(/```[\s\S]*?```/g, '')
-      .replace(/!?\[([^\]]+)\]\([^)]+\)/g, '$1')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/:[ \t]*$/gm, '')
-      .replace(/^[ \t]*(?:#{1,6}|>|[-*+]|\d+\.)[ \t]+/gm, '')
-      .replace(/(\*\*|__|`)(.*?)\1/g, '$2')
-      .trim();
+        : (questionText ?? finalReply?.text);
+    const speechText = spokenText === undefined ? undefined : plainSpeechText(spokenText);
     if (
       (result.status === 'succeeded' || questionText) &&
       ownerMessage &&
       speechText &&
       speechText.length <= 4096 &&
       !explicitAudio &&
+      !voiceCall &&
       dependencies.speech.configured
     ) {
       try {
