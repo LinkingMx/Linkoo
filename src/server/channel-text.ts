@@ -45,7 +45,9 @@ export function channelText(text: string) {
         const path = appPagePath(url);
         if (path) {
           const page = appPages[path as keyof typeof appPages];
-          return `${page && label !== page ? `${label} (${page})` : label}: ${appPageUrl(path)}`;
+          const name = page && label !== page ? `${label} (${page})` : label;
+          const url = appPageUrl(path);
+          return url ? `${name}: ${url}` : name;
         }
         return privateUrl(url) ? label : match;
       },

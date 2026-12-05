@@ -46,6 +46,7 @@ import type { InboundMessage } from '../src/ports/messaging.ts';
 import { ChannelMediaFailure } from '../src/server/channel-media.ts';
 import { loadAudioWaveform } from '../src/web/lib/audio-waveform.ts';
 import { contactCards } from '../src/shared/channel-content.ts';
+import { setAppOrigin } from '../src/shared/app-links.ts';
 import { contactAttachment } from '../src/providers/chat-sdk/content.ts';
 import { gzipSync } from 'node:zlib';
 import { decodeSticker } from '../src/web/lib/sticker.ts';
@@ -4903,27 +4904,33 @@ test('channel presentation keeps punctuated local addresses out of delivery word
 });
 
 test('channel presentation isolates private links from the model and rejects unsafe generated output', async () => {
+  setAppOrigin('https://linkoo.example.test');
   const modelsLink = await channelReply('Use [Reconnect](/settings/models).', {
     threadId: 'owned-thread',
   });
   assert.match(
     modelsLink,
-    /Reconnect \(Settings > Models\): https:\/\/nod\.n8n\.io\/docs\/open\/#\/settings\/models/,
+    /Reconnect \(Settings > Models\): https:\/\/linkoo\.example\.test\/settings\/models/,
   );
   assert.doesNotMatch(modelsLink, /localhost|127\.0\.0\.1|nod:\/\//);
   const informationLink = await channelReply('See [Usage](/usage).', { threadId: 'owned-thread' });
-  assert.match(informationLink, /Usage: https:\/\/nod\.n8n\.io\/docs\/open\/#\/usage/);
+  assert.match(informationLink, /Usage: https:\/\/linkoo\.example\.test\/usage/);
   const prepared = `/prepared/${randomUUID()}`;
   const resultLink = await channelReply(`See [Contract \\[reply\\]](${prepared}).`, {
     threadId: 'owned-thread',
   });
-  assert.ok(resultLink.includes(`https://nod.n8n.io/docs/open/#${prepared}`));
+  assert.ok(resultLink.includes(`https://linkoo.example.test${prepared}`));
   assert.doesNotMatch(resultLink, /localhost|127\.0\.0\.1|nod:\/\//);
   const adapted = await channelReply('/credentials/request-id', {
     threadId: 'owned-thread',
     present: async () => 'Open [Settings > Models](/settings/models).',
   });
-  assert.match(adapted, /https:\/\/nod\.n8n\.io\/docs\/open\/#\/settings\/models/);
+  assert.match(adapted, /https:\/\/linkoo\.example\.test\/settings\/models/);
+  setAppOrigin(undefined);
+  assert.equal(
+    await channelReply('Use [Reconnect](/settings/models).', { threadId: 'owned-thread' }),
+    'Use Reconnect (Settings > Models).',
+  );
   const presentation: unknown[] = [];
   const present = async (threadId: string | null, input: unknown) => {
     presentation.push({ threadId, input });

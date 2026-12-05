@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { bugReportWhatsappLink } from '../shared/brand.ts';
 import type { ModelSelection } from '../shared/models.ts';
 import { untrustedBlock } from '../shared/untrusted.ts';
 import type { createActivityLog } from './activity-log.ts';
@@ -79,15 +80,11 @@ export function createTurnManage(options: {
       const { id, state, snoozedUntil, feedback } = await getProactivity().control(args, turn);
       return { id, state, snoozedUntil, feedback };
     }
-    if (action === 'bug_report_draft' || action === 'bug_report_send') {
-      if (!readyDrafts().configured)
-        return 'Bug reports cannot be sent from this Linkoo. Describe the problem in your reply instead.';
-    }
     if (action === 'bug_report_draft') {
       const { summary } = z.object({ summary: z.string().trim().min(1).max(4000) }).parse(args);
       await withTurnLock(turn.turnId, (client) => insertBugReportDraft(client, turn, '', summary));
       refresh();
-      return 'The owner now sees this bug report with a Send report button, or can reply "send" in a chat app. Do not repeat the summary.';
+      return 'The owner now sees this bug report with a button that opens WhatsApp with Linking, or can reply "send" in a chat app to get the link. Do not repeat the summary.';
     }
     if (action === 'bug_report_send') {
       const draft = await readyDrafts().draftFor(turn.threadId, provenance.sourceMessageId);
@@ -95,17 +92,11 @@ export function createTurnManage(options: {
         throw new Error(
           'No unsent bug report is waiting in this conversation. Draft one with bug_report_draft first.',
         );
-      if (draft.sent) return { status: 'already_sent', receipt: draft.sent };
-      const input = { draftId: draft.id, summary: draft.summary };
-      const verdict = await getTrust().check(turn, 'NOD_bug_report_send', input, signal);
-      return getApprovals().request(turn, 'NOD_bug_report_send', input, {
-        ...provenance,
-        signal,
-        allowed: !verdict.confirm,
-        ...(verdict.confirm ? {} : { basis: verdict.basis }),
-        admit,
-        details: verdict.confirm ? { reason: verdict.reason } : {},
-      });
+      return {
+        status: 'whatsapp_link',
+        link: bugReportWhatsappLink(draft.summary),
+        note: 'Give the owner this link to open WhatsApp with Linking and send the report. Nothing was sent.',
+      };
     }
     if (action === 'limits_update') {
       const input = limitsInput.parse(args);

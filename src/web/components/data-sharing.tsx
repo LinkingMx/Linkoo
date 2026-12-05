@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { docsUrl } from '../../shared/brand';
+import { docsUrl, supportEmail, supportUrl } from '../../shared/brand';
 import {
   ArrowUpRight,
   ChartColumn,
@@ -73,12 +73,12 @@ export function DataSharing({
         <ul>
           {usage !== undefined && (
             <Item icon={ChartColumn} title="Usage data" state={state(usage)}>
-              On by default for new owners. Your saved choice stays unchanged. Feature use, task
-              types, failures, fixed About you choices and survey answers. Survey answers are sent
-              as entered and may contain personal details. Chat messages and memory stay out. Usage
-              data also includes browser details, screen sizes, and analytics session and window
-              IDs. It has no screen recordings or session replays. Your email needs separate
-              consent.
+              Not sent unless your operator turns on a usage data service. If they do, it covers
+              feature use, task types, failures, fixed About you choices and survey answers. Survey
+              answers are sent as entered and may contain personal details. Chat messages and memory
+              stay out. Usage data also includes browser details, screen sizes, and analytics
+              session and window IDs. It has no screen recordings or session replays. Your email
+              needs separate consent.
             </Item>
           )}
           {traces !== undefined && (
@@ -94,7 +94,7 @@ export function DataSharing({
           <Item icon={Globe2} title="Your models and connected apps">
             Your model services receive your conversation and what Linkoo reads. By default, managed
             app calls pass through n8n&apos;s connection service and Composio, including email
-            content.
+            content. App connections use Composio through n8n&apos;s connection service.
           </Item>
           <Item icon={LockKeyhole} title="Saved passwords and cards">
             Encrypted in Vault on your Linkoo computer or server. Linkoo fills secret values on
@@ -110,20 +110,22 @@ export function DataSharing({
           rules.
         </p>
         <p>
-          n8n&apos;s default services store usage data and traces in the EU. Custom trace services
-          use their operator&apos;s storage and retention rules.
+          Linkoo has no default usage data or trace service. Services your operator sets up use
+          their own storage and retention rules.
         </p>
         <p>
-          With usage sharing on and your consent to updates, n8n&apos;s default services link your
-          email address and consent record to usage data in EU PostHog. The default signup service
-          also sends the address and signup data to Customer.io in the US. The signup also includes
-          fixed About you choices only if you shared them successfully. A failed signup can leave
-          data in either service.
+          If your operator enables usage sharing and you consent to updates, your email address and
+          consent record can be linked to usage data in the operator&apos;s analytics service. The
+          signup also includes fixed About you choices only if you shared them successfully. A
+          failed signup can leave data in either service.
         </p>
         <p>
           Turning a switch off stops new sends for that setting. A send already in progress can
-          finish. Ask n8n to delete data sent to its services. For a custom trace service, contact
-          its operator.
+          finish. Ask Linking support to delete data sent to an operator service:{' '}
+          <a href={supportUrl} target="_blank" rel="noreferrer">
+            {supportEmail}
+          </a>
+          .
         </p>
         <div className="data-sharing-actions">
           {detailsUrl && (

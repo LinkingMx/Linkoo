@@ -390,6 +390,8 @@ function requestNativeOpening(consented: boolean, distinctId: string | null) {
   return request;
 }
 
+const destination = () => configuration?.destination ?? posthogConfig;
+
 type AnalyticsRequest = Parameters<PostHog['_send_request']>[0];
 
 function dispatchRequest(request: AnalyticsRequest, send: (request: AnalyticsRequest) => void) {
@@ -397,7 +399,7 @@ function dispatchRequest(request: AnalyticsRequest, send: (request: AnalyticsReq
   let url: URL;
   try {
     url = new URL(request.url);
-    if (url.origin !== new URL(posthogConfig.host).origin) return;
+    if (url.origin !== new URL(destination().host).origin) return;
   } catch {
     return;
   }
@@ -413,16 +415,16 @@ function dispatchRequest(request: AnalyticsRequest, send: (request: AnalyticsReq
         url.searchParams.get('only_evaluate_survey_feature_flags') !== 'true' ||
         !data ||
         Array.isArray(data) ||
-        data.token !== posthogConfig.key ||
+        data.token !== destination().key ||
         data.distinct_id !== configuration.distinctId
       )
         return;
-      data = { token: posthogConfig.key, distinct_id: configuration.distinctId };
+      data = { token: destination().key, distinct_id: configuration.distinctId };
       url.search = '?v=2&only_evaluate_survey_feature_flags=true';
     } else {
-      if (request.method !== 'GET' || url.searchParams.get('token') !== posthogConfig.key) return;
+      if (request.method !== 'GET' || url.searchParams.get('token') !== destination().key) return;
       data = undefined;
-      url.search = new URLSearchParams({ token: posthogConfig.key }).toString();
+      url.search = new URLSearchParams({ token: destination().key }).toString();
     }
   } else {
     const events = !data ? [] : Array.isArray(data) ? data : [data];
@@ -677,8 +679,8 @@ function applyConfiguration(
   configuration = next;
   configurationAccount = requestAccountVersion();
   if (!initialized) {
-    posthog.init(posthogConfig.key, {
-      api_host: posthogConfig.host,
+    posthog.init(destination().key, {
+      api_host: destination().host,
       persistence: 'memory',
       autocapture: false,
       capture_pageview: false,
@@ -827,8 +829,8 @@ function flushPending(instant: boolean) {
   }
   if (batch.length)
     navigator.sendBeacon(
-      `${posthogConfig.host}/batch/`,
-      JSON.stringify({ api_key: posthogConfig.key, batch }),
+      `${destination().host}/batch/`,
+      JSON.stringify({ api_key: destination().key, batch }),
     );
 }
 

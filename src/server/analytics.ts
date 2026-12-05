@@ -5,7 +5,12 @@ import { join } from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { ProductAnalytics } from '../ports/analytics.ts';
-import { posthogConfig, type AnalyticsConfiguration } from '../shared/analytics.ts';
+import {
+  analyticsDestination,
+  posthogConfig,
+  type AnalyticsConfiguration,
+  type AnalyticsDestination,
+} from '../shared/analytics.ts';
 import { apiKeyModelProviders } from '../shared/models.ts';
 import {
   legacyOnboardingChoiceProperties,
@@ -45,10 +50,7 @@ export const snapshotAnalytics = (capture?: CaptureAnalytics) => capture?.snapsh
 export type MemoryChange = Extract<AnalyticsEvent, { event: 'memory_changed' }>['properties'];
 
 export function analyticsEnabled(env: Record<string, string | undefined>) {
-  const production = env.NODE_ENV === 'production';
-  return (
-    env.NOD_ANALYTICS_ENABLED === 'true' || (env.NOD_ANALYTICS_ENABLED !== 'false' && production)
-  );
+  return env.NOD_ANALYTICS_ENABLED === 'true' && analyticsDestination(env) !== null;
 }
 
 export function analyticsEnvironment(
@@ -135,6 +137,7 @@ export async function createAnalytics(options: {
   dataRoot: string;
   installationId?: string;
   appVersion?: string;
+  destination?: AnalyticsDestination;
   withTraceContext?: <T>(operation: (ids: TraceIds) => T) => T;
 }) {
   const appVersion = analyticsVersion.safeParse(options.appVersion).data;
@@ -185,6 +188,7 @@ export async function createAnalytics(options: {
     return {
       enabled,
       distinctId: enabled ? `local:${localId}` : null,
+      ...(enabled && options.destination ? { destination: options.destination } : {}),
       environment: options.environment,
       ...(appVersion ? { appVersion } : {}),
     };

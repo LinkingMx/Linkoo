@@ -1,13 +1,8 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import type { FeedbackReceipt, FeedbackReport } from '../../shared/feedback';
-import { api, ApiError, errorMessage } from '../lib/api';
-import { feedbackActivitySnapshot } from '../lib/feedback-activity';
-import { feedbackClientState } from '../lib/feedback-client';
-import { feedbackErrorsAvailable, feedbackErrorsSnapshot } from '../lib/feedback-errors';
-import { sessionStore } from '../lib/session';
-import { readUiPreference, writeUiPreference } from '../lib/ui-preferences';
+import { useEffect, useState } from 'react';
+import type { FeedbackReceipt } from '../../shared/feedback';
+import { bugReportWhatsappLink } from '../../shared/brand';
+import { api, errorMessage } from '../lib/api';
 import { ActionCard } from './action-card';
-import { FeedbackDiagnostics, feedbackReportData } from './feedback-diagnostics';
 import { AlertCircle, Bug, Check, Send } from './icons';
 import { Button } from './ui';
 
@@ -26,22 +21,13 @@ export function BugReportCard({
   title: string;
   summary: string;
 }) {
-  const ownerId = useSyncExternalStore(sessionStore.subscribe, sessionStore.getSnapshot).session
-    ?.user?.id;
-  const reportKey = `nod.feedback.report.${ownerId ?? ''}` as const;
   const [draft, setDraft] = useState<Draft | null>(null);
   const [receipt, setReceipt] = useState<FeedbackReceipt | null>(null);
-  const [included, setIncluded] = useState(() => readUiPreference(reportKey) !== 'false');
-  const [report, setReport] = useState<FeedbackReport | null>(null);
-  const [reportLoading, setReportLoading] = useState(false);
-  const [reportError, setReportError] = useState('');
-  const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const sending = useRef(false);
-  const reportRef = useRef<FeedbackReport | null>(null);
-  const reportRequest = useRef<Promise<FeedbackReport | null> | null>(null);
+  const [handedOff, setHandedOff] = useState(false);
   const sent = receipt && receipt.status !== 'rejected' ? receipt : null;
+  const done = handedOff || !!sent;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -63,77 +49,10 @@ export function BugReportCard({
     );
   }
 
-  function prepareReport() {
-    if (reportRef.current && Date.parse(reportRef.current.expiresAt) > Date.now())
-      return Promise.resolve(reportRef.current);
-    if (reportRequest.current) return reportRequest.current;
-    setReportLoading(true);
-    setReportError('');
-    setReport(null);
-    setPreview(false);
-    reportRef.current = null;
-    reportRequest.current = api<FeedbackReport>('/api/feedback/report', {
-      method: 'POST',
-      body: JSON.stringify({
-        activity: feedbackActivitySnapshot(),
-        errors: feedbackErrorsSnapshot(),
-        errorsAvailable: feedbackErrorsAvailable(),
-        client: feedbackClientState(),
-      }),
-      signal: AbortSignal.timeout(30_000),
-    })
-      .then((snapshot) => {
-        if (!feedbackReportData(snapshot.content))
-          throw new Error(
-            'Update Linkoo to prepare a redacted diagnostic report, or continue without one.',
-          );
-        reportRef.current = snapshot;
-        setReport(snapshot);
-        return snapshot;
-      })
-      .catch((cause) => {
-        setReportError(errorMessage(cause));
-        return null;
-      })
-      .finally(() => {
-        reportRequest.current = null;
-        setReportLoading(false);
-      });
-    return reportRequest.current;
-  }
-
-  async function send() {
-    if (sending.current || sent || !draft?.enabled) return;
-    sending.current = true;
-    setBusy(true);
-    setError('');
-    try {
-      const prepared = included ? await prepareReport() : null;
-      if (included && !prepared) return;
-      applyReceipt(
-        await api<FeedbackReceipt>(`/api/feedback/drafts/${draftId}/send`, {
-          method: 'POST',
-          body: JSON.stringify({ reportId: prepared?.id ?? null }),
-          signal: AbortSignal.timeout(90_000),
-        }),
-      );
-    } catch (cause) {
-      const rejected =
-        cause instanceof ApiError &&
-        ((cause.status >= 400 && cause.status < 500 && ![408, 409].includes(cause.status)) ||
-          cause.status === 503);
-      if (!rejected) applyReceipt({ submissionId: draftId, status: 'unknown' });
-      else {
-        if (cause.status === 410) {
-          reportRef.current = null;
-          setReport(null);
-        }
-        setError(errorMessage(cause));
-      }
-    } finally {
-      sending.current = false;
-      setBusy(false);
-    }
+  function send() {
+    if (handedOff || !draft) return;
+    window.open(bugReportWhatsappLink(draft.summary), '_blank', 'noopener,noreferrer');
+    setHandedOff(true);
   }
 
   return (
@@ -141,7 +60,7 @@ export function BugReportCard({
       label={title}
       title={title}
       logo={<Bug size={20} className="bug-report-card-icon" aria-hidden="true" />}
-      settled={!!sent}
+      settled={done}
       footer={
         sent?.status === 'unknown' ? (
           <div className="action-card-note" role="status">
@@ -180,7 +99,7 @@ export function BugReportCard({
                 {error}
               </p>
             )}
-            {sent.issueUrl && (
+            {sent?.issueUrl && (
               <a
                 className="bug-report-card-link"
                 href={sent.issueUrl}
@@ -216,13 +135,13 @@ export function BugReportCard({
               </button>
             )}
           </div>
-        ) : sent ? (
+        ) : done ? (
           <div className="action-card-footer">
             <span className="action-card-status" data-state="done" role="status">
               <Check size={16} aria-hidden="true" />
-              Report sent
+              {handedOff ? 'Opened WhatsApp with Linking' : 'Report sent'}
             </span>
-            {sent.issueUrl && (
+            {sent?.issueUrl && (
               <a
                 className="bug-report-card-link"
                 href={sent.issueUrl}
@@ -240,38 +159,15 @@ export function BugReportCard({
                 {error}
               </p>
             )}
-            {draft && !draft.enabled && (
-              <p className="bug-report-card-note">Sending isn’t enabled in this build.</p>
-            )}
-            <Button type="button" disabled={busy || !draft?.enabled} onClick={() => void send()}>
+            <Button type="button" disabled={!draft} onClick={send}>
               <Send size={16} aria-hidden="true" />
-              {busy ? 'Sending…' : 'Send report'}
+              Send to Linking on WhatsApp
             </Button>
           </div>
         )
       }
     >
       <p className="bug-report-card-summary">{draft?.summary ?? summary}</p>
-      {!sent && (
-        <FeedbackDiagnostics
-          included={included}
-          report={report}
-          preview={preview}
-          loading={reportLoading}
-          error={reportError}
-          frozen={busy}
-          onToggleIncluded={() => {
-            setIncluded(!included);
-            if (ownerId) writeUiPreference(reportKey, String(!included));
-            setPreview(false);
-          }}
-          onReview={async () => {
-            if (report) setPreview(!preview);
-            else if (!busy && (await prepareReport())) setPreview(true);
-          }}
-          onRefresh={() => void prepareReport()}
-        />
-      )}
     </ActionCard>
   );
 }

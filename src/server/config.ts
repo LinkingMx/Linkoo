@@ -2,9 +2,11 @@ import 'dotenv/config';
 import { isAbsolute, resolve } from 'node:path';
 import type { Configuration } from '../shared/contracts.ts';
 import { z } from 'zod';
+import { setAppOrigin } from '../shared/app-links.ts';
 import { serverNetwork } from './network.ts';
 
 export const { port, host, publicOrigin, authToken, accessOrigin } = serverNetwork(process.env);
+setAppOrigin(accessOrigin);
 export const desktopMode = process.env.NOD_DESKTOP === 'true';
 export const ownerId = desktopMode
   ? z.uuid().parse(process.env.NOD_DESKTOP_OWNER_ID).toLowerCase()

@@ -26,6 +26,7 @@ import {
   requestPublicPreview,
 } from '../src/providers/public-web/link-preview.ts';
 import { previewableUrl, publicMediaUrl } from '../src/shared/link-preview.ts';
+import { setAppOrigin } from '../src/shared/app-links.ts';
 import { MessageQuote, MessageText } from '../src/web/components/message.tsx';
 import { connectionUrl } from '../src/web/lib/connection-url.ts';
 import { messageSetupLinks } from '../src/web/lib/message-links.ts';
@@ -1560,10 +1561,16 @@ test('facts presentations validate references, copyable items, and public HTTPS 
     sources: [],
   });
   assert.equal(appAction.type, 'facts');
+  assert.equal(
+    presentationText(appAction),
+    'Morning standup prep\nActive\nSchedule: Weekdays at 08:30\nOpen Scheduled',
+  );
+  setAppOrigin('https://linkoo.example.test');
   assert.match(
     presentationText(appAction),
-    /Open Scheduled: https:\/\/nod\.n8n\.io\/docs\/open\/#\/tasks/,
+    /Open Scheduled: https:\/\/linkoo\.example\.test\/tasks/,
   );
+  setAppOrigin(undefined);
 
   const hashAndConfirmActions = [
     'https://shop.example.com/#/orders/123',

@@ -1350,7 +1350,8 @@ export function presentationText(value: Presentation) {
     if (value.action) {
       const appPath = appPagePath(value.action.url);
       const href = appPath ? appPageUrl(appPath) : value.action.url;
-      lines.push(value.action.label ? `${value.action.label}: ${href}` : href);
+      if (href) lines.push(value.action.label ? `${value.action.label}: ${href}` : href);
+      else if (value.action.label) lines.push(value.action.label);
     }
   }
   if (value.type === 'compare') {

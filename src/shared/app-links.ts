@@ -21,6 +21,13 @@ export const appPageLinks = Object.entries(appPages)
   .map(([path, label]) => `[${label}](${path})`)
   .join(', ');
 
+let appOrigin: string | undefined;
+
+// The server sets this from NOD_PUBLIC_URL; without it, app links are left out.
+export function setAppOrigin(origin: string | undefined) {
+  appOrigin = origin;
+}
+
 export function appPageUrl(path: NonNullable<ReturnType<typeof appPagePath>>) {
-  return `https://nod.n8n.io/docs/open/#${path}`;
+  return appOrigin ? `${appOrigin}${path}` : null;
 }

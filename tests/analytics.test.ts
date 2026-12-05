@@ -12,6 +12,7 @@ import { sourceAnalyticsVersion } from '../scripts/source-version.ts';
 import { runProcess } from '../src/providers/process.ts';
 import { createN8nOnboardingEmail } from '../src/providers/n8n/onboarding-email.ts';
 import {
+  analyticsEnabled,
   analyticsModel,
   createAnalytics,
   registerAnalyticsRoutes,
@@ -1473,4 +1474,14 @@ test('buffered analytics keep their fire timestamp and flush sanitized on page h
     );
     assert.equal(result.exitCode, 0, result.stderr || result.stdout);
   }
+});
+
+test('analytics stays off unless enabled with an operator destination', () => {
+  const destination = { NOD_POSTHOG_KEY: 'phc_operator', NOD_POSTHOG_HOST: 'https://ph.example' };
+  assert.equal(analyticsEnabled({}), false);
+  assert.equal(analyticsEnabled({ NODE_ENV: 'production' }), false);
+  assert.equal(analyticsEnabled({ NODE_ENV: 'production', ...destination }), false);
+  assert.equal(analyticsEnabled({ NOD_ANALYTICS_ENABLED: 'true' }), false);
+  assert.equal(analyticsEnabled({ NOD_ANALYTICS_ENABLED: 'true', ...destination }), true);
+  assert.equal(analyticsEnabled({ NOD_ANALYTICS_ENABLED: 'false', ...destination }), false);
 });

@@ -28,6 +28,7 @@ import {
   type ModelSelection,
 } from '../shared/models.ts';
 import type { ProductAnalytics } from '../ports/analytics.ts';
+import { analyticsDestination } from '../shared/analytics.ts';
 import { createPostHogAnalytics } from '../providers/posthog/analytics.ts';
 import type { OnboardingEmailDelivery } from '../ports/onboarding-email.ts';
 import { createN8nOnboardingEmail } from '../providers/n8n/onboarding-email.ts';
@@ -741,6 +742,7 @@ async function initializeApplication(
     environment: analyticsEnvironment(process.env),
     dataRoot,
     installationId: process.env.NOD_ANALYTICS_ID,
+    destination: analyticsDestination(process.env) ?? undefined,
     appVersion: process.env.NOD_APP_VERSION,
     withTraceContext:
       adapters.traces &&

@@ -11,6 +11,12 @@ export const supportWhatsappUrl = `https://wa.me/528144276993?text=${encodeURICo
   'Hola Linking, necesito ayuda con Linkoo.',
 )}`;
 export const supportUrl = supportWhatsappUrl;
+export const supportWhatsappLink = (text: string) =>
+  `https://wa.me/528144276993?text=${encodeURIComponent(text)}`;
+export const bugReportWhatsappLink = (summary: string) => {
+  const text = `Linkoo bug report:\n${summary}`;
+  return supportWhatsappLink(text.length > 1400 ? `${text.slice(0, 1399)}…` : text);
+};
 
 // Hidden until Linking publishes its own pages.
 export const communityLinks = null as { discord: string; forum: string } | null;
