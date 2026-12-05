@@ -11,7 +11,9 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
 
 ## Siguiente
-- [ ] Revisar móvil (≤640 px) del header y avatar en emulación de dispositivo; el navegador de pruebas no se achica.
+- [ ] Header móvil (liberado y verificado a ~556 px): falta revisar modo oscuro, 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
+- [ ] Visor Markdown con marca: revisar el modo oscuro en vivo. Ver [[Marca e interfaz]].
+- [ ] Opcional: decidir si quitar los Report bug restantes (onboarding, pantalla de error, menú de escritorio). Ver [[Privacidad, telemetría y soporte]].
 - [ ] Los clips del avatar ya están aprobados por el dueño (2026-12-05, tras verlos en vivo, sin ver todos los estados). Falta comprobar los estados difíciles de provocar (esperando aprobación, error, sin conexión) y el modo oscuro. Ver [[Avatar y header del chat]].
 - [ ] Fondos transparentes o por tema para los cuadros del avatar (el lila horneado se ve como caja en modo oscuro).
 - [ ] Llevar el script de renombre de docs (`Nod` → `Linkoo`) a `scripts/` para repetirlo en cada merge de upstream.

@@ -11,7 +11,7 @@ tags: [linkoo, fork]
 
 | Grupo | Archivos | Riesgo de conflicto |
 |---|---|---|
-| Marca/CSS | 8 (`theme.css`, `styles.css`, `controls.css`, 6 `linking*.css`) | bajo-medio |
+| Marca/CSS | 9 (`theme.css`, `styles.css`, `controls.css`, 7 `linking*.css`) | bajo-medio |
 | Componentes y páginas web | ~75 en `src/web` | alto |
 | `src/shared` | 10 | medio |
 | Server | 42 en `src/server` + `src/ports`, `src/apps` | medio-alto |
@@ -27,12 +27,12 @@ tags: [linkoo, fork]
 ## Detalle
 
 ### Marca y CSS
-- Archivos: `src/web/theme.css` (+45/-33), `src/web/styles.css` (+50/-14), `src/web/components/controls.css` (+20), nuevos `src/web/linking.css` (109), `linking-type.css` (80), `linking-shell.css` (74), `linking-onboarding.css` (75), `linking-mascot.css` (510), `linking-motion.css` (1); importados al final de `src/web/main.tsx`.
+- Archivos: `src/web/theme.css` (+45/-33), `src/web/styles.css` (+50/-14), `src/web/components/controls.css` (+20), nuevos `src/web/linking.css` (109), `linking-type.css` (80), `linking-shell.css` (74), `linking-onboarding.css` (75), `linking-mascot.css` (510), `linking-motion.css` (1), `linking-artifact.css` (visor de archivos); importados al final de `src/web/main.tsx`.
 - Qué y por qué: paleta/radios Linking en tokens, fuentes, sin esquinas redondeadas, papel, mascota, motion. Capas nuevas = cero líneas borradas.
 - Riesgo: **bajo** en capas nuevas; **medio** en `theme.css`/`styles.css` (upstream retoca tokens; solo 1 y 3 commits en 0.10.2 a 0.10.8).
 
 ### Componentes y páginas web (~75 archivos en `src/web`)
-- Nuevos: `components/mascot-header.tsx`, `components/pixel-icon.tsx`, `lib/avatar-state.ts`, `lib/activity-log.ts`, `lib/document-title.ts` (ver [[Avatar y header del chat]]).
+- Nuevos: `components/mascot-header.tsx`, `components/pixel-icon.tsx`, `lib/avatar-state.ts`, `lib/activity-log.ts`, `lib/document-title.ts` (ver [[Avatar y header del chat]]). Borrado: `components/feedback-discovery.tsx` (Report bug del header, ver [[Privacidad, telemetría y soporte]]). Visor de archivos de marca: `components/attachment-frame.tsx` y `src/runtime/skills/artifacts/SKILL.md` (ver [[Marca e interfaz]]).
 - Modificados: `app.tsx`, `main.tsx`, `components/brand.tsx` (`RobotPixels`), `motion.tsx` (`NodGlyph`), `sidebar.tsx`, `message.tsx`, `composer.tsx`, `startup.tsx`, `feedback*.tsx`, `bug-report-card.tsx`, `telegram-setup.tsx`, `whatsapp-setup.tsx`, `pages/chat.tsx`, `pages/onboarding/**` (frame, motion, 7 steps), `pages/{apps,channels,memory,payment,privacy,schedule,tasks,usage,vault}.tsx`, `lib/{analytics,desktop,navigation,browser-notifications,composer-editor}.ts`.
 - Qué: renombre a Linkoo, wordmark, íconos pixel, títulos por página, onboarding Linking, header de chat.
 - Riesgo: **alto**; ediciones de 1 a 25 líneas en componentes que upstream cambia a menudo (`pages/chat.tsx`: 21 commits upstream en 0.10.2 a 0.10.8).

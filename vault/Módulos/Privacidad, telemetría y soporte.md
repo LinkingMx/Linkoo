@@ -14,9 +14,13 @@ Commits: `d12eaf9`, `90d32e8`, `9a885ab`.
 ## Contrato de marca y soporte (`src/shared/brand.ts`)
 - `brandName`, `brandCredit` ("by Nod"), `supportEmail`, `supportWhatsappUrl`, `supportWhatsappLink(text)`.
 - `bugReportWhatsappLink(summary)`: antepone "Linkoo bug report:" y trunca a 1400 caracteres (`…`).
-- `communityLinks`, `docsUrl`, `legalLinks` = `null` (ocultos hasta que Linking publique páginas propias). `showReportBug = true`.
+- `communityLinks`, `docsUrl`, `legalLinks` = `null` (ocultos hasta que Linking publique páginas propias). `showReportBug = true` (solo afecta a las superficies que quedan, no al header).
 - El contacto es el "WhatsApp de soporte de Linking" (el número vive solo en el código).
 - La copia dice "Linking support" en lugar de "Nod team" en bug report, encuesta y privacidad.
+
+## Botón Report bug del header: quitado
+Decisión del dueño: los clientes reportan directo a Linking. Se borró `src/web/components/feedback-discovery.tsx` (`FeedbackLauncher` y la pista "Help shape Linkoo"), sus props/estado en `chat.tsx` y `app.tsx`, el CSS en `feedback.css` y `chat.css` y la preferencia `nod.feedback.discovery.*` (`3f66f065`, `174cdb13`). El texto de `pages/onboarding/join.tsx` ahora dice que escriban al equipo de Linking.
+Siguen presentes (no se quitaron; posible seguimiento en [[Pendientes]]): botón "Report bug" del marco de onboarding (`pages/onboarding/frame.tsx`, `showReportBug`), botón de la pantalla de error (`components/app-boundary.tsx`), `FeedbackDialog` del menú de escritorio y la herramienta del agente `bug_report_send` (abre WhatsApp).
 
 ## Flujo de reporte de bug
 `src/server/turn-manage.ts`, `src/runtime/tools.ts` (`bug_report_send`) y `src/web/components/bug-report-card.tsx` abren el enlace de WhatsApp en vez de enviar a n8n.

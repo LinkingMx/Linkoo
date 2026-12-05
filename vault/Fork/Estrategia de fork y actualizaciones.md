@@ -15,7 +15,7 @@ Cómo traemos releases de Nod (n8n) sin romper lo propio. Contexto: [[Linkoo]], 
 | `upstream` | `github.com/n8n-io/nod` (push deshabilitado: `DISABLED`) |
 | Base fijada | tag `nod-v0.10.8` |
 | `main` | tag estable de upstream + commits Linkoo (`git log nod-v0.10.8..main`: 19 commits) |
-| Ramas en `origin` | solo `main` (default) y ramas propias de trabajo; las ramas heredadas de n8n se borraron (2026-12-05); tags `nod-v*` conservados |
+| Ramas en `origin` | solo `main` (default) y ramas propias de trabajo; las ramas heredadas de n8n se borraron (2026-12-05); tags `nod-v*` conservados; los `desktop-v*` se borraron (2026-12-05) |
 | Ramas propias | `feat/...`, `fix/...`; nunca commits directos a `main` |
 
 - `main` nunca sigue el `main` inestable de upstream: solo tags `nod-vX.Y.Z`.

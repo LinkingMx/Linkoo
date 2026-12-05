@@ -9,13 +9,13 @@ tags: [linkoo, avatar, ui]
 
 Mascota de Linkoo en la cabecera del chat: avatar con estados vivos, pastilla de estado y un mini terminal (`linkoo.log`) con la actividad. Parte de [[Marca e interfaz]]; ver también [[Mapa de cambios vs upstream]] y [[Pruebas y checks]].
 
-Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada), `f0ff3d88` (7 clips de IA: todos los moods animados, incluido `typing`). Pendientes: [[Pendientes]].
+Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada), `f0ff3d88` (7 clips de IA: todos los moods animados, incluido `typing`). Después: `0ac9e025` (recorte de la pastilla), `d82f9615` (header móvil estilo Muse), `3f66f065` + `174cdb13` (se quita Report bug del header). Pendientes: [[Pendientes]].
 
 ## Origen y diseño elegido
 
 - Inspirado **solo en la interacción** de Muse iOS (Mobbin): mascota centrada, nombre y pastilla de estado. El aspecto es propio de Linking.
 - Se eligió la opción **A "cabina con terminal"** del canvas de diseño: https://claude.ai/artifact/BGfx8EjPa6qKkcTEo4MusW
-- Ajustes pedidos tras elegir A: header pegado arriba y alineado con el logo del sidebar (24 px), búsqueda y Report bug dentro de la misma barra, "Linkoo by Nod" en una línea, hueco bajo la barra para que los mensajes no la tapen y columna de tags del terminal alineada.
+- Ajustes pedidos tras elegir A: header pegado arriba y alineado con el logo del sidebar (24 px), búsqueda dentro de la misma barra (el botón Report bug se quitó después), "Linkoo by Nod" en una línea, hueco bajo la barra para que los mensajes no la tapen y columna de tags del terminal alineada.
 
 ## Anatomía
 
@@ -30,12 +30,17 @@ Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animacio
 
 ### Escritorio web (>= 641 px)
 - `header.chat-report-action[data-mascot]` absoluto: `--mascot-bar-top: 24px`, `--mascot-bar-height: 128px`, ancho `min(100% - 48px, 1100px)`, centrado, borde 2 px y sombra dura 4 px.
-- Dentro: avatar 88 px, bloque `mascot-id` (210 px: "Linkoo" 26 px + "by Nod" + pastilla), terminal flexible (min 280 px) y `mascot-actions` (búsqueda + Report bug) tras un divisor.
+- Dentro: avatar 88 px, bloque `mascot-id` (210 px: "Linkoo" 26 px + "by Nod" + pastilla), terminal flexible (min 280 px) y `mascot-actions` (solo búsqueda y demás acciones, **sin Report bug**) tras un divisor.
 - La conversación se desplaza con `margin-top = top + height + 12px` y `padding-top: 16px`, así los mensajes no quedan bajo la barra.
 - `.chat-page .thinking` queda oculto en escritorio (el estado ya se ve en la barra).
 
 ### Móvil (<= 640 px)
-- Avatar de 40 px (36 px bajo 359 px) en la barra superior (`.mobile-top-bar`) más una tira de estado bajo el avatar, visible solo en working, waiting y error.
+Estilo Muse (solo interacción) con el look Linking, en la ruta del chat (`d82f9615`):
+- Avatar grande de **72 px** (60 px bajo 359 px), cuadros @2x, centrado, con marco y sombra dura.
+- Tarjeta de nombre "Linkoo" + pastilla de estado **siempre visible**, solapando el avatar 8 px.
+- `.mobile-top-bar:has(.mascot-mobile)` usa rejilla de 3 columnas: menú cuadrado de 44 px a la izquierda y acciones a la derecha; el link a inicio se oculta ahí.
+- Otras rutas conservan la barra compacta; escritorio sin cambios.
+- Verificado en vivo a ~556 px de ancho. Por revisar (ver [[Pendientes]]): modo oscuro, 320 y 375 px con las 3 acciones (la tercera podría envolver) y orden de tabulación (acciones antes que menú en el DOM).
 - La línea "Working" dentro del chat se **mantiene** en móvil (el ocultado es solo >= 641 px).
 
 ### App de escritorio (Electron)
@@ -44,6 +49,9 @@ Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animacio
 ## Modelo de estado (`avatar-state.ts`)
 
 `AvatarMood`: `idle | thinking | working | typing | waiting | done | error | offline`.
+
+### Recorte de la pastilla (`0ac9e025`)
+`clampPillLabel()` con `PILL_MAX_CHARS = 22` en `src/web/lib/avatar-state.ts`: corta en límite de palabra y agrega "…". Se usa **solo en la pastilla**; el terminal (`linkoo.log`) conserva el texto completo. CSS de respaldo `.mascot-pill-text` (elipsis, con `span` interno para no recortar la antena de la pastilla). Motivo: textos largos de estado desbordaban la caja. Tests: 4 nuevos en `tests/avatar-state.test.ts` (20/20).
 
 Entradas de `deriveAvatarState`: `connected`, `activity` (se ignora `background`), `turns`, `tasks`, `streaming`, `pendingApproval`.
 
