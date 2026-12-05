@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { apiResponse, responseError } from '../lib/api';
 import { shorten } from '../../shared/text.ts';
 import { NodGlyph } from './motion';
+import { brandCredit, docsUrl, supportEmail } from '../../shared/brand.ts';
 import { Button, Field, Input, Notice } from './ui';
 
 export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> }) {
@@ -45,6 +46,9 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
       >
         <header className="server-access-header">
           <NodGlyph size={72} mode="still" />
+          <p className="server-access-eyebrow" aria-hidden="true">
+            ┤ LINKOO ├
+          </p>
           <h1 id="server-access-title">Connect to Linkoo</h1>
           <p>
             This server runs your assistant. Every browser and app you connect to it shares the same
@@ -71,15 +75,14 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         </Button>
         <p className="server-access-note">
           Keep this token private. It gives full access to your assistant.{' '}
-          <a
-            className="ob-link"
-            href="https://nod.n8n.io/docs/deploy/self-host/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Read the self-host guide
-          </a>
+          {docsUrl && (
+            <a className="ob-link" href={docsUrl} target="_blank" rel="noreferrer">
+              Read the self-host guide
+            </a>
+          )}{' '}
+          Need help? <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
         </p>
+        <p className="server-access-credit">{brandCredit}</p>
       </form>
     </main>
   );

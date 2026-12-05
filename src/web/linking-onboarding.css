@@ -1,1 +1,75 @@
 /* Linkoo brand layer — owner: see plan. Loaded after upstream CSS, before linking.css. */
+
+/* Linkoo: login in the Linking editorial style (card with border and hard pixel drop). */
+.server-access {
+  padding: 32px 28px;
+  border: 1px solid var(--ink);
+  background: var(--card, var(--background));
+  box-shadow: 6px 6px 0 var(--pixel-drop);
+}
+.server-access-header .server-access-eyebrow {
+  margin: 0;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+.server-access-header h1 {
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.server-access-note a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.server-access-note a:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.server-access-credit {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* Linkoo: onboarding frame brand and welcome wordmark. */
+.ob-brand {
+  align-items: baseline;
+}
+.ob-brand .ob-glyph {
+  align-self: center;
+}
+.ob-brand-word {
+  font-family: var(--font-wordmark);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.ob-brand-credit {
+  color: var(--muted-foreground);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.ob-welcome-wordmark {
+  font-family: var(--font-wordmark);
+  font-size: 56px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+@media (max-width: 640px) {
+  .ob-welcome-wordmark {
+    font-size: 44px;
+  }
+  .ob-brand-credit {
+    display: none;
+  }
+}

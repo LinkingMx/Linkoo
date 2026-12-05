@@ -3,6 +3,7 @@ import { Bug } from '../../components/icons';
 import { onboardingSteps, type OnboardingStep } from '../../../shared/onboarding';
 import { NodGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
+import { brandCredit, showReportBug, supportUrl } from '../../../shared/brand.ts';
 
 const stepNames: Record<OnboardingStep, string> = {
   welcome: 'Welcome to Linkoo',
@@ -17,7 +18,6 @@ const stepNames: Record<OnboardingStep, string> = {
 export function OnboardingFrame({
   step,
   steps = onboardingSteps,
-  onFeedback,
   mainRef,
   footer,
   children,
@@ -38,7 +38,8 @@ export function OnboardingFrame({
         <header className="ob-header">
           <div className="ob-brand">
             <NodGlyph mode="still" />
-            <span>Linkoo</span>
+            <span className="ob-brand-word">Linkoo</span>
+            <span className="ob-brand-credit">{brandCredit}</span>
           </div>
           <div
             className="ob-dots"
@@ -53,13 +54,14 @@ export function OnboardingFrame({
             ))}
           </div>
           <div className="ob-header-end">
-            {onFeedback && (
+            {showReportBug && (
               <Button
                 id="feedback-launcher"
                 variant="ghost"
                 size="sm"
                 className="ob-feedback"
-                onClick={onFeedback}
+                // Linkoo: report bug opens Linking support, not the n8n feedback dialog.
+                onClick={() => window.open(supportUrl, '_blank', 'noopener,noreferrer')}
                 aria-label="Report bug"
               >
                 <Bug size={16} aria-hidden="true" />

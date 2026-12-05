@@ -5,7 +5,7 @@ import { NodGlyph } from '../../../components/motion';
 import { Button } from '../../../components/ui';
 import { appPages } from '../../../../shared/app-links';
 import { desktopRuntimeAvailable } from '../../../lib/desktop';
-import { legalLinks } from '../../../../shared/onboarding';
+import { brandCredit, legalLinks } from '../../../../shared/brand.ts';
 import type { StepProps } from '..';
 
 function differentiators(local: boolean) {
@@ -13,22 +13,22 @@ function differentiators(local: boolean) {
     {
       icon: MousePointerClick,
       title: 'Gets tasks done',
-      text: 'Linkoo uses your apps and its own browser to complete tasks.',
+      text: 'Uses your apps and a browser to finish tasks.',
     },
     {
       icon: Sparkles,
       title: 'Works proactively',
-      text: `Turn on automatic preparation in ${appPages['/settings/notifications']} to get useful work from app changes, within a monthly allowance.`,
+      text: `Turn on automatic prep in ${appPages['/settings/notifications']}.`,
     },
     {
       icon: LockKeyhole,
       title: `Runs on your ${local ? 'computer' : 'server'}`,
-      text: 'Linkoo works in a private workspace. Sign in with your AI provider or use your own key.',
+      text: 'Private workspace. Your AI provider, your key.',
     },
     {
       icon: ShieldCheck,
       title: 'Keeps you in control',
-      text: 'Linkoo asks you before taking potentially dangerous actions.',
+      text: 'Asks before any risky action.',
     },
   ];
 }
@@ -60,7 +60,7 @@ export function Welcome({
           <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
           <span aria-hidden="true">Linkoo</span>
         </h1>
-        <p className="ob-welcome-copy">An assistant that takes work off your plate.</p>
+        <p className="ob-welcome-copy">Less busywork. More done.</p>
         <ul className="ob-welcome-points">
           {differentiators(local).map(({ icon: Icon, title, text }, index) => (
             <li
@@ -80,7 +80,7 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Please keep usage data on so the Nod team can see where I get stuck.
+            Please keep usage data on so I can improve where I get stuck.
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
@@ -93,17 +93,22 @@ export function Welcome({
 }
 
 export function WelcomeNote() {
+  // Linkoo: credit Nod; show legal links only once Linking publishes its own.
   return (
     <p className="ob-welcome-note">
-      This is a preview version of Linkoo, developed by n8n
-      <br />
-      <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-        Terms of Use
-      </a>
-      {' · '}
-      <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-        Privacy policy
-      </a>
+      Linkoo {brandCredit}, the open-source agent from n8n.
+      {legalLinks && (
+        <>
+          <br />
+          <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
+            Terms of Use
+          </a>
+          {' · '}
+          <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
+            Privacy policy
+          </a>
+        </>
+      )}
     </p>
   );
 }
