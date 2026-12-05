@@ -11,6 +11,7 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
 
 ## Siguiente
+- [ ] Voz en vivo como Becky: empezar por la Fase 0 (probar si el token de 'Sign in with ChatGPT' sirve para OpenAI Realtime). Ver [[Voz en vivo (plan)]].
 - [ ] Opcional: decidir si quitar los Report bug restantes (onboarding, pantalla de error, menú de escritorio). Ver [[Privacidad, telemetría y soporte]].
 - [ ] Los clips del avatar ya están aprobados por el dueño (2026-12-05, tras verlos en vivo, sin ver todos los estados). Falta comprobar los estados difíciles de provocar (esperando aprobación, error, sin conexión). Ver [[Avatar y header del chat]].
 - [ ] Llevar el script de renombre de docs (`Nod` → `Linkoo`) a `scripts/` para repetirlo en cada merge de upstream.

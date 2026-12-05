@@ -27,6 +27,7 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 - [[Avatar y header del chat]]
 - [[Documentación del agente]]
 - [[Escritorio (en pausa)]]
+- [[Voz en vivo (plan)]]: voz en tiempo real con Linkoo (planeado, no iniciado).
 
 ## Protocolo (agentes y humanos)
 1. Al empezar una sesión: leer [[Pendientes]] y [[Decisiones]].
