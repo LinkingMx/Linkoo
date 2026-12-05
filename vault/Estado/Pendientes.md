@@ -23,6 +23,11 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 ## Después
 - [ ] Interfaz en español (hoy inglés).
 - [ ] Integración privada con el MCP del ERP.
+- [ ] Base de conocimiento del negocio (patrón "LLM Wiki" de Karpathy: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Guardado como pendiente por el dueño, no iniciado.
+  - Idea: en vez de buscar en documentos crudos cada vez (RAG), Linkoo compila y mantiene una wiki en markdown enlazada por cliente: procesos, productos, clientes, políticas, minutas, después datos del ERP. Al recibir una fuente: la lee, actualiza páginas de temas/entidades, marca contradicciones y mantiene el índice.
+  - Diferente de la memoria actual (solo lo que dijo el dueño sobre sí mismo, 256 KB) y del Vault (contraseñas). Va separada de ambas.
+  - Riesgos: (1) seguridad: lo que viene de fuentes es dato no confiable; las páginas de la wiki nunca autorizan acciones ni entran a la memoria del dueño; (2) precisión: conservar fuentes originales, citar página y fuente, verificar contra el original en cifras y fechas; (3) privacidad: vive en el VPS del cliente, nunca en el repo.
+  - Arranque propuesto sin código: una skill nueva "base de conocimiento" (en `src/runtime/skills/`) + carpeta `conocimiento/` con `fuentes/`, `wiki/`, `index.md` y `registro.md`, usando las herramientas de archivos existentes; probar con un cliente interno. Después: pantalla para navegarla, búsqueda cuando el índice no alcance, conexión con el MCP del ERP (pendiente de arriba).
 - [ ] Avatar: lip-sync con voz, outfits diarios, tocar el avatar para abrir un menú.
 - [ ] Escritorio: ver pendientes en [[Escritorio (en pausa)]].
 
