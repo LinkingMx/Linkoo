@@ -12,9 +12,8 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
 
 ## Siguiente
-- [ ] Rebuild Docker y revisar en vivo los 7 clips nuevos del avatar (incluido `typing`). Ver [[Avatar y header del chat]].
 - [ ] Revisar móvil (≤640 px) del header y avatar en emulación de dispositivo; el navegador de pruebas no se achica.
-- [ ] Revisar todos los estados del avatar en vivo (trabajando con herramienta, esperando aprobación, sin conexión) y en modo oscuro.
+- [ ] Los clips del avatar ya están aprobados por el dueño (2026-12-05, tras verlos en vivo, sin ver todos los estados). Falta comprobar los estados difíciles de provocar (esperando aprobación, error, sin conexión) y el modo oscuro. Ver [[Avatar y header del chat]].
 - [ ] Fondos transparentes o por tema para los cuadros del avatar (el lila horneado se ve como caja en modo oscuro).
 - [ ] Llevar el script de renombre de docs (`Nod` → `Linkoo`) a `scripts/` para repetirlo en cada merge de upstream.
 - [ ] Cada VPS debe definir `NOD_PUBLIC_URL` para que haya links a la app en Telegram/WhatsApp. Ver [[Privacidad, telemetría y soporte]].
