@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { supportUrl } from '../../shared/brand';
 import { Bug, X } from './icons';
 import { BrandMark } from './brand';
 import { Button } from './ui';
@@ -83,7 +84,8 @@ export function FeedbackLauncher({
         className="chat-report-button"
         aria-describedby={shown ? description : undefined}
         data-discovery={shown || undefined}
-        onClick={onFeedback}
+        // Linkoo: Report bug opens Linking support instead of the n8n feedback intake.
+        onClick={() => window.open(supportUrl, '_blank', 'noopener,noreferrer')}
       >
         <Bug size={16} aria-hidden="true" />
         Report bug

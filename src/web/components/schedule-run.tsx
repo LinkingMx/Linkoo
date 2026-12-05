@@ -12,6 +12,7 @@ import { ModelFailureInline } from './model-failure';
 import { api, errorMessage } from '../lib/api';
 import { formatDateTime, formatTime, useDateFormat } from '../lib/date-format';
 import { schedulesPath, uncertainScheduleMutation } from '../lib/schedule-reconciliation';
+import { docsUrl } from '../../shared/brand';
 import { Check, CircleAlert, Play, Server } from './icons';
 import { Button } from './ui';
 
@@ -172,10 +173,11 @@ export function ScheduleRunTrack({ run }: { run: ScheduleRunPresentation }) {
       ) : (
         <div className="schedule-run-track-actions">
           {run.link !== 'usage' && <RunNow run={run} onStarted={() => setRestarted(true)} />}
-          {run.link === 'server' && (
+          {/* Linkoo: the self-host docs live on nod.n8n.io; hidden until docsUrl is set. */}
+          {run.link === 'server' && docsUrl && (
             <a
               className="schedule-run-hint"
-              href="https://nod.n8n.io/docs/deploy/self-host/"
+              href={`${docsUrl}deploy/self-host/`}
               target="_blank"
               rel="noreferrer"
               onClick={followed('server')}

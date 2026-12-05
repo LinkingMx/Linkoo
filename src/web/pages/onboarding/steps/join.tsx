@@ -24,7 +24,8 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
     message: string;
   } | null>(null);
   const submitting = useRef(false);
-  const canSubscribe = Boolean(updatesEmail && usageShared);
+  // Linkoo: the updates email goes to n8n, so the form stays off.
+  const canSubscribe: boolean = Boolean(updatesEmail && usageShared) && false;
 
   async function advance(retry = false) {
     if (submitting.current) return;
@@ -80,11 +81,10 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
           <Bubble>
             {canSubscribe ? (
               <>
-                <strong>Stay up to date.</strong> Leave your email for updates about Linkoo and other
-                n8n products.
+                <strong>Stay up to date.</strong> Leave your email for updates about Linkoo.
               </>
             ) : (
-              <>Join the Linkoo community on Discord or the forum.</>
+              <>Linkoo is built by Linking, and we are here to help.</>
             )}
           </Bubble>,
           <Bubble>
@@ -137,10 +137,7 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
                 }}
               />
               <span>
-                {updatesEmailConsent.text}{' '}
-                <a href={updatesEmailConsent.privacyUrl} target="_blank" rel="noreferrer">
-                  Privacy policy
-                </a>
+                {updatesEmailConsent.text}
               </span>
             </label>
             {error && (
@@ -162,34 +159,35 @@ export function Join({ onNext, onBack, nextLabel, updatesEmail, usageShared }: S
       )}
       {canSubscribe && (
         <p className="ob-join-consent-note">
-          Unsubscribe via the link in every email. Unlink your email from usage data at
-          privacy@n8n.io.
+          Unsubscribe via the link in every email. Ask Linking to unlink your email from usage data.
         </p>
       )}
-      <div className="ob-join-community" data-analytics-public>
-        <div className="ob-join-links">
-          <a
-            href={communityLinks.discord}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
-          >
-            <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
-            <span>Chat with the Nod team and community on Discord</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
-          <a
-            href={communityLinks.forum}
-            target="_blank"
-            rel="noreferrer"
-            onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'forum' })}
-          >
-            <ServiceLogo slug="n8n" logoUrl="/logos/n8n.svg" size={18} />
-            <span>Share ideas and help shape Linkoo on the forum</span>
-            <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
+      {communityLinks && (
+        <div className="ob-join-community" data-analytics-public>
+          <div className="ob-join-links">
+            <a
+              href={communityLinks.discord}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'discord' })}
+            >
+              <ServiceLogo slug="discord" logoUrl="/logos/discord.svg" size={18} />
+              <span>Chat with the Linkoo team and community on Discord</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <a
+              href={communityLinks.forum}
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => captureAnalytics('onboarding_community_opened', { channel: 'forum' })}
+            >
+              <ServiceLogo slug="n8n" logoUrl="/logos/n8n.svg" size={18} />
+              <span>Share ideas and help shape Linkoo on the forum</span>
+              <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </div>
         </div>
-      </div>
+      )}
       <Footer
         onBack={onBack}
         onNext={() => void advance()}

@@ -72,18 +72,14 @@ export function profileAsksWhoFor(
 ) {
   return scope !== 'personal' && profileBusinessRoles.some((role) => roles.includes(role));
 }
-export const communityLinks = {
-  discord: 'https://discord.gg/n8n',
-  forum: 'https://community.n8n.io/c/n8n-labs/48',
-} as const;
-export const legalLinks = {
-  terms: 'https://n8n.io/legal/nod-terms-of-use/',
-  privacy: 'https://n8n.io/legal/privacy/',
-} as const;
+// Linkoo: community and legal links to n8n are hidden (null) until Linking publishes its own.
+export const communityLinks: { discord: string; forum: string } | null = null;
+export const legalLinks: { terms: string; privacy: string } | null = null;
 export const updatesEmailConsent = {
   version: 2,
-  text: 'I agree that n8n GmbH links my email to my Linkoo usage data and emails me about Linkoo and other n8n products.',
-  privacyUrl: legalLinks.privacy,
+  // Linkoo: no n8n GmbH in the consent text. The onboarding email form is hidden in the web app.
+  text: 'I agree that Linking links my email to my Linkoo usage data and emails me about Linkoo.',
+  privacyUrl: legalLinks?.privacy ?? '',
 } as const;
 export function connectedGmail(connection: Connection) {
   return (

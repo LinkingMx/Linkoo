@@ -1617,7 +1617,7 @@ function interruption(paused: boolean, desktop: boolean | undefined) {
 
 const offlineCause =
   /\(transport cause: (ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ENETDOWN)\)\s*\[request phase: [^\]]*\]$/;
-const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, [run Linkoo on a server](https://nod.n8n.io/docs/deploy/self-host/).`;
+const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, run Linkoo on a server.`; // Linkoo: docs link removed (nod.n8n.io)
 
 function offlineFailure(error: unknown, provider: string | undefined) {
   if (

@@ -6,6 +6,9 @@ import { captureAnalytics } from '../lib/analytics';
 import { useAnalyticsView } from '../hooks/use-analytics-view';
 import { errorMessage } from '../lib/api';
 
+// Linkoo: the "More assistants" teaser is a Nod roadmap promo; hidden.
+const hideTeamBots = true;
+
 type Location = 'sidebar' | 'sidebar_popover' | 'mobile_menu';
 
 function MoreNodsMark({ className }: { className?: string }) {
@@ -52,6 +55,7 @@ export function TeamBotsCard({
     { location },
     `team-bots-card:${location}`,
   );
+  if (hideTeamBots) return null;
   return (
     <section className="team-bots-card" aria-label="More assistants coming soon" ref={viewRef}>
       <div className="team-bots-head">
@@ -164,7 +168,7 @@ export function SidebarTeamBots({
       window.removeEventListener('resize', resize);
     };
   }, [open]);
-  if (dismissed) return null;
+  if (dismissed || hideTeamBots) return null;
   const dismiss = async () => {
     await onDismiss();
     setOpen(false);

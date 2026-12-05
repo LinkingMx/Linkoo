@@ -1,16 +1,15 @@
-import { Component, createRef, type ReactNode } from 'react';
+import { Component, type ReactNode } from 'react';
 import { useSession } from '../hooks/use-session';
 import { desktopRendererReady } from '../lib/desktop';
 import { captureAnalytics } from '../lib/analytics';
 import { recordFeedbackError } from '../lib/feedback-errors';
-import { FeedbackDialog } from './feedback';
+import { supportUrl } from '../../shared/brand';
 
 class AppBoundary extends Component<
   { children: ReactNode; ownerId: string | null },
-  { failed: boolean; feedbackOpen: boolean }
+  { failed: boolean }
 > {
-  state = { failed: false, feedbackOpen: false };
-  feedbackTrigger = createRef<HTMLButtonElement>();
+  state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
   }
@@ -31,23 +30,15 @@ class AppBoundary extends Component<
           >
             Reload Linkoo
           </button>
-          {this.props.ownerId && (
-            <>
-              <button
-                ref={this.feedbackTrigger}
-                className="button button-outline button-default"
-                onClick={() => this.setState({ feedbackOpen: true })}
-              >
-                Report bug
-              </button>
-              <FeedbackDialog
-                ownerId={this.props.ownerId}
-                open={this.state.feedbackOpen}
-                onOpenChange={(feedbackOpen) => this.setState({ feedbackOpen })}
-                returnFocus={() => this.feedbackTrigger.current}
-              />
-            </>
-          )}
+          {/* Linkoo: Report bug opens Linking support instead of the n8n feedback intake. */}
+          <a
+            className="button button-outline button-default"
+            href={supportUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Report bug
+          </a>
         </main>
       );
     return this.props.children;

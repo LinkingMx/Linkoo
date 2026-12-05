@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { docsUrl } from '../../shared/brand';
 import {
   ArrowUpRight,
   ChartColumn,
@@ -17,7 +18,8 @@ import {
   DialogTrigger,
 } from './ui';
 
-const detailsUrl = 'https://nod.n8n.io/docs/trust/privacy/';
+// Linkoo: the details page lives on nod.n8n.io; hidden until docsUrl is set.
+const detailsUrl = docsUrl ? `${docsUrl}trust/privacy/` : null;
 
 function Item({
   icon: Icon,
@@ -125,9 +127,11 @@ export function DataSharing({
           its operator.
         </p>
         <div className="data-sharing-actions">
-          <a href={detailsUrl} target="_blank" rel="noreferrer">
-            Full details <ArrowUpRight size={14} aria-hidden="true" />
-          </a>
+          {detailsUrl && (
+            <a href={detailsUrl} target="_blank" rel="noreferrer">
+              Full details <ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          )}
           <DialogClose asChild>
             <Button>Got it</Button>
           </DialogClose>
