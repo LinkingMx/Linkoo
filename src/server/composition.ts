@@ -71,6 +71,7 @@ import type { SpeechProvider, LocalSpeechControls } from '../ports/speech.ts';
 import { createSpeechRouter } from './speech-router.ts';
 import { createLocalSpeechProvider } from '../providers/local-speech/index.ts';
 import type { MessagingTransport } from '../ports/messaging.ts';
+import type { PushProvider } from '../ports/push.ts';
 import type { ChannelSetupVerifier } from '../ports/channel-settings.ts';
 import type { LinkPreviewProvider } from '../ports/link-preview.ts';
 import type { FeedbackDelivery } from '../ports/feedback.ts';
@@ -110,6 +111,7 @@ import {
   createOpenRouterSpeechProvider,
 } from '../providers/openrouter/speech.ts';
 import { createPreferencesStore, isQuietTime } from './preferences.ts';
+import { registerPush } from './push.ts';
 import { registerSpeechSettings } from './speech-settings.ts';
 import { registerVoiceLive } from './voice-live.ts';
 import { createTurnAwaiter, readTurnFromDatabase } from './turn-wait.ts';
@@ -128,6 +130,7 @@ import { withFailureLog, type FailureLogSink } from './failure-log.ts';
 import { createPiMemoryCurator } from '../providers/pi/memory-curator.ts';
 import { createPublicLinkPreviewProvider } from '../providers/public-web/link-preview.ts';
 import { createGoogleFlights } from '../providers/google-flights.ts';
+import { createApnsPush } from '../providers/apns/push.ts';
 import type { FlightSearch } from '../ports/flights.ts';
 import { createAgentRuntime } from '../runtime/index.ts';
 import { coreSkills } from '../runtime/prompt.ts';
@@ -275,6 +278,7 @@ export interface ApplicationAdapters {
   trustDecisions?: DecisionModel;
   trustCurator?: MemoryCurator;
   messaging?: MessagingTransport;
+  push?: PushProvider;
   linkPreviews?: LinkPreviewProvider;
   flights?: FlightSearch;
   feedback?: FeedbackDelivery;
@@ -649,6 +653,7 @@ export function createDefaultAdapters(
     },
     linkPreviews: createPublicLinkPreviewProvider(),
     flights: createGoogleFlights(),
+    push: createApnsPush(env),
     onboardingEmail: createN8nOnboardingEmail({
       url: env.NOD_ONBOARDING_EMAIL_URL || undefined,
     }),
@@ -2893,6 +2898,7 @@ async function initializeApplication(
   onboardingProfile.registerRoutes(app);
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
+  await registerPush(app, { pool, ownerId, provider: adapters.push });
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;
   let lastChannelObservation: { consentVersion: number; signature: string } | undefined;
   if (options.channels !== false && (adapters.messaging || adapters.messagingSetup)) {
