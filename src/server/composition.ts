@@ -177,6 +177,7 @@ import {
   ownerId,
   publicOrigin,
 } from './config.ts';
+import { t } from '../shared/i18n.ts';
 import { createAccountStore } from './account-store.ts';
 import { createModelTraces, type ModelTraceGate } from './traces.ts';
 import { createTurnTraces } from './turn-traces.ts';
@@ -2745,6 +2746,7 @@ async function initializeApplication(
     admission,
     artifacts,
     submitMessage: userMessages.submit,
+    aiConsent: async () => (await localAccounts.read(ownerId)).aiConsent,
     reactToMessage,
     speech,
     attributeAudioUsage: ledger.attributeMediaUsage,
@@ -2787,7 +2789,12 @@ async function initializeApplication(
         })
       : undefined,
     preferences: speechPreferences,
-    submit: (text, submission) => {
+    submit: async (text, submission) => {
+      if (!(await localAccounts.read(ownerId)).aiConsent)
+        throw Object.assign(
+          new Error(t('Accept how Linkoo uses your data before sending a message.')),
+          { statusCode: 409, code: 'ai_consent_required' },
+        );
       onboardingSuggestions.cancel();
       return submitUserMessage(text, [], submission, undefined, undefined, ownerMessageAccepted());
     },

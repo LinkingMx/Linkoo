@@ -471,6 +471,32 @@ export function AccountSettings({
                     <h2 id={`${id}-privacy`} tabIndex={-1}>
                       {t('Privacy & data')}
                     </h2>
+                    <section className="account-region">
+                      <div className="account-preference-row">
+                        <span>{t('AI provider data sharing')}</span>
+                        <Button
+                          variant="outline"
+                          disabled={account.saving}
+                          onClick={() => {
+                            setPrivacyError('');
+                            void account.onAiConsent(!account.aiConsent).catch((cause) => {
+                              if (active.current) setPrivacyError(errorMessage(cause));
+                            });
+                          }}
+                        >
+                          {account.aiConsent ? t('Withdraw permission') : t('Give permission')}
+                        </Button>
+                      </div>
+                      <p className="field-hint">
+                        {account.aiConsent
+                          ? t(
+                              'You allowed Linkoo to send your messages, files and what it reads from connected apps to your AI model provider. Withdrawing stops chat until you allow it again.',
+                            )
+                          : t(
+                              'Linkoo sends nothing to an AI provider and chat is off until you give permission.',
+                            )}
+                      </p>
+                    </section>
                     <DataSharing
                       className="settings-data-sharing"
                       usage={account.usageData}

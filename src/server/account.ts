@@ -155,6 +155,7 @@ export function createAccountSession(options: {
           traces: account.traces,
           teamBotsNotified: account.teamBotsNotified,
           teamBotsDismissed: account.teamBotsDismissed,
+          aiConsent: account.aiConsent,
         },
         capabilities: {
           developer: Boolean(options.developerIds?.has(owner)),
@@ -303,6 +304,13 @@ export function createAccountSession(options: {
           event: 'settings_updated',
           properties: { section: 'account', operation: 'update' },
         });
+      reply.header('cache-control', 'no-store');
+      return response();
+    });
+    app.post('/api/account/ai-consent', async (request, reply) => {
+      if (!guard(request, reply)) return;
+      const { accepted } = z.object({ accepted: z.boolean() }).strict().parse(request.body);
+      await options.accounts.setAiConsent(owner, accepted);
       reply.header('cache-control', 'no-store');
       return response();
     });

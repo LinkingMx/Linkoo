@@ -1,0 +1,29 @@
+.dialog-content.ai-consent {
+  display: grid;
+  gap: 16px;
+  width: min(520px, calc(100vw - 32px));
+}
+.ai-consent p {
+  color: var(--muted-foreground);
+  font-size: var(--text-control);
+  line-height: 1.6;
+}
+.ai-consent-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.ai-consent-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--foreground);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ai-consent-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

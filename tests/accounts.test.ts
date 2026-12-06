@@ -2047,6 +2047,7 @@ describe('account routes', () => {
       traces: false,
       teamBotsNotified: false,
       teamBotsDismissed: false,
+      aiConsent: false,
     };
     let usageRevision = 0;
     const calls = { writes: 0, started: 0 };
@@ -2067,6 +2068,9 @@ describe('account routes', () => {
         return [];
       },
       async markSurveySeen() {},
+      async setAiConsent(_owner, accepted) {
+        record = { ...record, aiConsent: accepted };
+      },
       async update(_owner, input) {
         calls.writes++;
         const saved = record;
@@ -2078,6 +2082,7 @@ describe('account routes', () => {
           traces: input.traces ?? saved.traces,
           teamBotsNotified: input.teamBotsNotified ?? saved.teamBotsNotified,
           teamBotsDismissed: input.teamBotsDismissed ?? saved.teamBotsDismissed,
+          aiConsent: saved.aiConsent,
         };
         return {
           ...record,
@@ -2657,6 +2662,34 @@ describe('account routes', () => {
     traces.record(trace('After opting out'));
     await settle(4);
     assert.equal(delivered.length, 3);
+  });
+
+  test('AI consent route stores the answer and reports it in the session', async (t) => {
+    const f = await fixture();
+    t.after(() => f.app.close());
+    const session = async () =>
+      (await f.app.inject({ method: 'GET', url: '/api/session' })).json().settings.aiConsent;
+    assert.equal(await session(), false);
+    const accepted = await f.app.inject({
+      method: 'POST',
+      url: '/api/account/ai-consent',
+      payload: { accepted: true },
+    });
+    assert.equal(accepted.statusCode, 200);
+    assert.equal(accepted.json().settings.aiConsent, true);
+    assert.equal(await session(), true);
+    const withdrawn = await f.app.inject({
+      method: 'POST',
+      url: '/api/account/ai-consent',
+      payload: { accepted: false },
+    });
+    assert.equal(withdrawn.json().settings.aiConsent, false);
+    const invalid = await f.app.inject({
+      method: 'POST',
+      url: '/api/account/ai-consent',
+      payload: { accepted: 'yes' },
+    });
+    assert.equal(invalid.statusCode, 400);
   });
 
   test('team bots notify and dismiss preferences persist through account updates', async (t) => {
@@ -8234,6 +8267,23 @@ describe('persisted setting analytics privacy', { skip: !process.env.TEST_DATABA
         }));
     return { database, captured, analytics, owner, changes };
   }
+
+  test('AI consent persists per owner, defaults off and can be withdrawn', async (t) => {
+    const { createAccountStore } = await import('../src/server/account-store.ts');
+    const f = await fixture(t, 'America/Los_Angeles');
+    const accounts = createAccountStore(f.database);
+    await accounts.initialize();
+    assert.equal((await accounts.read(f.owner)).aiConsent, false);
+    await accounts.setAiConsent(f.owner, true);
+    const granted = await accounts.read(f.owner);
+    assert.equal(granted.aiConsent, true);
+    assert.equal(granted.usageData, true);
+    assert.equal((await accounts.read('foreign-consent-owner')).aiConsent, false);
+    await accounts.update(f.owner, { theme: 'dark' });
+    assert.equal((await accounts.read(f.owner)).aiConsent, true);
+    await accounts.setAiConsent(f.owner, false);
+    assert.equal((await accounts.read(f.owner)).aiConsent, false);
+  });
 
   test("survey eligibility counts the owner's distinct UTC message days across conversations", async (t) => {
     const { createAccountStore } = await import('../src/server/account-store.ts');

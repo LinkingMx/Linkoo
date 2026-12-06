@@ -1004,6 +1004,41 @@ test(
         }
       });
 
+      await t.test('web messages need the owner AI data consent', async () => {
+        let consent = false;
+        const submitted: string[] = [];
+        const isolated = await createApp({
+          configuration: () => ({ ...configuration(), llmReady: true }),
+          aiConsent: async () => consent,
+          submitMessage: async (text) => {
+            submitted.push(text);
+            throw new Error('submit reached');
+          },
+        });
+        try {
+          const send = () =>
+            isolated.inject({
+              method: 'POST',
+              url: '/api/messages',
+              headers,
+              payload: { text: 'hello', threadId, clientMessageId: randomUUID() },
+            });
+          const blocked = await send();
+          assert.equal(blocked.statusCode, 409);
+          assert.equal(blocked.json().code, 'ai_consent_required');
+          assert.deepEqual(submitted, []);
+          assert.equal(
+            (await isolated.inject({ url: '/api/configuration', headers })).statusCode,
+            200,
+          );
+          consent = true;
+          assert.equal((await send()).statusCode, 500);
+          assert.deepEqual(submitted, ['hello']);
+        } finally {
+          await isolated.close();
+        }
+      });
+
       await t.test('large literal messages pass web transport limits', async () => {
         const isolated = await createApp();
         const text = '\t\n'.repeat(49_999) + 'x\n';

@@ -294,6 +294,7 @@ export interface AppDependencies {
   phoneOffer?: () => Promise<PhoneOffer | undefined>;
   sleepNotice?: () => Promise<boolean>;
   rateLimit?: boolean;
+  aiConsent?: () => Promise<boolean>;
 }
 
 export async function createApp(dependencies: AppDependencies = {}) {
@@ -435,6 +436,23 @@ export async function createApp(dependencies: AppDependencies = {}) {
           bearer: authToken !== undefined,
         },
   );
+  const aiConsentRoutes = new Set([
+    '/api/messages',
+    '/api/messages/audio',
+    '/api/interactions/:id/select',
+  ]);
+  app.addHook('preValidation', async (request, reply) => {
+    if (
+      dependencies.aiConsent &&
+      request.method === 'POST' &&
+      aiConsentRoutes.has(request.routeOptions.url ?? '') &&
+      !(await dependencies.aiConsent())
+    )
+      return reply.code(409).send({
+        error: t('Accept how Linkoo uses your data before sending a message.'),
+        code: 'ai_consent_required',
+      });
+  });
   app.addHook('preValidation', async (request) => {
     validateRequestText([request.body, request.query, request.params]);
   });
