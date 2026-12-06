@@ -1,4 +1,5 @@
 export const pushWeb: Record<string, string> = {
+  'App settings': 'Ajustes de la app',
   'Notifications on this iPhone': 'Notificaciones en este iPhone',
   'Notifications aren’t set up on this server.':
     'Las notificaciones no están configuradas en este servidor.',

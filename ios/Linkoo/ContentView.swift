@@ -37,6 +37,9 @@ struct ContentView: View {
                 }
             }
         }
+        .sheet(isPresented: $controller.showingSettings, onDismiss: controller.settingsClosed) {
+            SettingsSheet(controller: controller)
+        }
     }
 }
 

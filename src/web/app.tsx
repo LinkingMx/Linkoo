@@ -11,6 +11,8 @@ import {
 import { ArrowLeft } from './components/icons';
 import { Chat } from './pages/chat';
 import { useAppState } from './hooks/use-app-state';
+import { isNativeApp } from './lib/native-app';
+import { sessionStore } from './lib/session';
 import { useChatUnread } from './hooks/use-chat-unread';
 import { useBrowserNotifications } from './hooks/use-browser-notifications';
 import { prefetchPageData } from './hooks/use-page-data';
@@ -149,6 +151,18 @@ function Workspace({
   const unread = useChatUnread(session.user!.id, state);
   useBrowserNotifications(session.user!.id, state);
   useNativePush(session.user!.id);
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    const bridge = window as unknown as { linkooRefresh?: () => void };
+    const reload = () => {
+      void sessionStore.refresh();
+      void refresh();
+    };
+    bridge.linkooRefresh = reload;
+    return () => {
+      if (bridge.linkooRefresh === reload) delete bridge.linkooRefresh;
+    };
+  }, [refresh]);
   useSleepNotice(Boolean(state?.sleepNotice));
   useSavedDateFormat();
   useBrowserTimeZone();

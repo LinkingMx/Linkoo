@@ -43,4 +43,10 @@ enum Brand {
             ? UIColor(red: 0x14 / 255, green: 0x14 / 255, blue: 0x1C / 255, alpha: 1)
             : UIColor(red: 0xFA / 255, green: 0xF3 / 255, blue: 0xF3 / 255, alpha: 1)
     }
+
+    static let ink = UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0xE9 / 255, green: 0xDD / 255, blue: 0xEB / 255, alpha: 1)
+            : UIColor(red: 0x31 / 255, green: 0x26 / 255, blue: 0x3B / 255, alpha: 1)
+    }
 }

@@ -32,6 +32,8 @@ interface PushWindow {
   linkooPush?: (result: unknown) => void;
   linkooOpenNotification?: (target: unknown) => void;
   linkooPushForget?: () => Promise<void>;
+  linkooPushState?: () => { deviceId: string | null };
+  linkooPushSet?: (enabled: boolean) => Promise<void>;
   localStorage?: Storage;
 }
 
@@ -211,10 +213,17 @@ export function useNativePush(ownerId: string) {
     const onForget = () => forgetPushDevice(ownerId).catch(() => writePushDevice(ownerId, null));
     bridge.linkooPush = onPush;
     bridge.linkooPushForget = onForget;
+    bridge.linkooPushState = () => ({ deviceId: readPushDevice(ownerId)?.id ?? null });
+    bridge.linkooPushSet = async (enabled) => {
+      if (enabled) requestNativePush(ownerId);
+      else await disableNativePush(ownerId);
+    };
     nativePushStatus();
     return () => {
       if (bridge.linkooPush === onPush) delete bridge.linkooPush;
       if (bridge.linkooPushForget === onForget) delete bridge.linkooPushForget;
+      delete bridge.linkooPushState;
+      delete bridge.linkooPushSet;
       if (owner === ownerId) owner = null;
     };
   }, [ownerId]);

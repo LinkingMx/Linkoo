@@ -8,6 +8,7 @@ final class WebController: NSObject, ObservableObject {
     private var webReady = false
     private var pendingActions: [() -> Void] = []
     @Published var hasFailed = false
+    @Published var showingSettings = false
     static var pendingURL: URL?
 
     let webView: WKWebView
@@ -164,6 +165,8 @@ final class WebController: NSObject, ObservableObject {
         switch action {
         case "ask", "voice", "call":
             whenReady { [weak self] in self?.deliver("linkooAction", ["action": action]) }
+        case "settings":
+            showingSettings = true
         case "camera":
             MediaPicker.shared.presentCamera { [weak self] files in self?.attach(files) }
         case "photos":
@@ -210,6 +213,38 @@ final class WebController: NSObject, ObservableObject {
                     SharedStore.clearCredential()
                 }
             }
+        }
+    }
+
+    func pushDeviceId() async -> String? {
+        let value = try? await webView.callAsyncJavaScript(
+            "return window.linkooPushState ? window.linkooPushState().deviceId : null;",
+            arguments: [:],
+            in: nil,
+            contentWorld: .page
+        )
+        return value as? String
+    }
+
+    func setPush(_ enabled: Bool) async throws {
+        _ = try await webView.callAsyncJavaScript(
+            "if (!window.linkooPushSet) throw new Error('web'); await window.linkooPushSet(enabled); return null;",
+            arguments: ["enabled": enabled],
+            in: nil,
+            contentWorld: .page
+        )
+    }
+
+    func settingsClosed() {
+        webView.evaluateJavaScript("window.linkooRefresh && window.linkooRefresh()", completionHandler: nil)
+    }
+
+    func afterDataDeleted() {
+        showingSettings = false
+        SharedStore.clearCredential()
+        let script = "try { Object.keys(localStorage).filter(function (k) { return k.indexOf('nod.') === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} true;"
+        webView.evaluateJavaScript(script) { [weak self] _, _ in
+            DispatchQueue.main.async { self?.load() }
         }
     }
 
@@ -374,6 +409,8 @@ extension WebController: WKScriptMessageHandler {
             Task { @MainActor in NativeCall.shared.handle(body) }
         case "haptic":
             Haptics.play(body["style"] as? String, in: webView)
+        case "settings":
+            showingSettings = true
         case "server":
             if body["action"] as? String == "change" { resetServer() }
         case "push":

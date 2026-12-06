@@ -1,6 +1,6 @@
 import { t, tn } from '../../shared/i18n';
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Ellipsis } from './icons';
+import { ArrowLeft, ArrowUpRight, Ellipsis, Settings } from './icons';
 import type { AccountControls, AccountTab } from './account-menu';
 import {
   Button,
@@ -31,6 +31,7 @@ import {
 import { guardNavigation } from '../lib/navigation';
 import { captureAnalytics, type AnalyticsProperties } from '../lib/analytics';
 import { errorMessage } from '../lib/api';
+import { isNativeApp, postNative } from '../lib/native-app';
 
 import { isSettingsPage, settingsSections } from '../lib/settings-sections';
 export { isSettingsPage, settingsSections };
@@ -372,6 +373,22 @@ export function AccountSettings({
             <div className="settings-main">
               <div className="settings-scroll" ref={content} onScroll={trackScroll}>
                 <div className="account-settings-body">
+                  {isNativeApp() && (
+                    <section className="account-region">
+                      <div className="account-preference-row">
+                        <span>{t('App settings')}</span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          title={t('App settings')}
+                          aria-label={t('App settings')}
+                          onClick={() => postNative({ type: 'settings' })}
+                        >
+                          <Settings size={18} aria-hidden="true" />
+                        </Button>
+                      </div>
+                    </section>
+                  )}
                   {native.error && (
                     <Notice>
                       {native.error}

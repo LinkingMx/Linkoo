@@ -67,7 +67,7 @@ final class PushRelay {
         }
     }
 
-    private static func permission() async -> String {
+    static func permission() async -> String {
         let settings = await UNUserNotificationCenter.current().notificationSettings()
         switch settings.authorizationStatus {
         case .authorized, .provisional, .ephemeral: return "granted"
