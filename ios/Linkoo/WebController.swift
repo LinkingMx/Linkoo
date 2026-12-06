@@ -35,7 +35,22 @@ final class WebController: NSObject, ObservableObject {
         if #available(iOS 16.4, *) {
             webView.isInspectable = true
         }
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
         load()
+    }
+
+    deinit {
+        NotificationCenter.default.removeObserver(self)
+    }
+
+    @objc private func keyboardWillChange(_ note: Notification) {
+        guard let info = note.userInfo,
+              let duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
+              duration > 0 else { return }
+        let ms = Int((duration * 1000).rounded())
+        webView.evaluateJavaScript("window.linkooKeyboardHint&&window.linkooKeyboardHint(\(ms))", completionHandler: nil)
     }
 
     func load() {
