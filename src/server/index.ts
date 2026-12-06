@@ -90,6 +90,12 @@ if (!desktopMode && process.env.NODE_ENV !== 'production') {
     await vite.close();
   });
 } else {
+  app.get('/locale.js', (_request, reply) =>
+    reply
+      .type('text/javascript')
+      .header('cache-control', 'no-cache')
+      .send(`document.documentElement.lang=${JSON.stringify(process.env.NOD_LOCALE || 'en')};`),
+  );
   await app.register((await import('@fastify/static')).default, {
     root: webRoot,
     index: 'index.html',
