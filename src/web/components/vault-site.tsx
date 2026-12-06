@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { useEffect, useState } from 'react';
 import type { VaultActivity } from '../../shared/contracts';
 import { api, errorMessage } from '../lib/api';
@@ -26,13 +27,13 @@ export function VaultSiteAccess({ origin }: { origin: string }) {
   return (
     <>
       {error && <Notice>{error}</Notice>}
-      <section className="vault-site-activity" aria-label="Activity">
+      <section className="vault-site-activity" aria-label={t('Activity')}>
         {!activity ? null : activity.entries.length ? (
           <div className="statement">
             <VaultActivityPages activity={activity} origin={origin} />
           </div>
         ) : (
-          <p className="statement-empty">Linkoo hasn’t used this yet.</p>
+          <p className="statement-empty">{t('Linkoo hasn’t used this yet.')}</p>
         )}
       </section>
     </>

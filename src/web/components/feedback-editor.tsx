@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Extension } from '@tiptap/core';
 import { EditorContent, useEditor } from '@tiptap/react';
@@ -66,7 +67,7 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, FeedbackEditorPro
       editorProps: {
         attributes: {
           role: 'textbox',
-          'aria-label': 'Your feedback',
+          'aria-label': t('Your feedback'),
           'aria-multiline': 'true',
           'aria-required': 'true',
           class: 'composer-editor feedback-editor message-text',
@@ -119,8 +120,9 @@ export const FeedbackEditor = forwardRef<FeedbackEditorHandle, FeedbackEditorPro
         <EditorFormatting editor={editor} active={!disabled} />
         {limitReached && (
           <p className="feedback-length-error" role="alert">
-            Feedback can contain up to 12,000 characters, including formatting. Shorten it before
-            adding more.
+            {t(
+              'Feedback can contain up to 12,000 characters, including formatting. Shorten it before adding more.',
+            )}
           </p>
         )}
       </>

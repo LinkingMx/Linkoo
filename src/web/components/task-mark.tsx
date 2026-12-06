@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 export function TaskMark({
   status,
   size = 19,
@@ -13,7 +14,9 @@ export function TaskMark({
       width={size}
       height={size}
       role="img"
-      aria-label={status === 'needs_you' ? 'Needs you' : status === 'done' ? 'Done' : 'Working'}
+      aria-label={
+        status === 'needs_you' ? t('Needs you') : status === 'done' ? t('Done') : t('Working')
+      }
     >
       {status === 'needs_you' ? (
         <>

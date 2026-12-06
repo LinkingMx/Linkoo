@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Maximize2, Monitor } from './icons';
 import { Button, Dialog, DialogContent, DialogTitle, Notice } from './ui';
@@ -21,7 +22,7 @@ export function BrowserScreen({
   const [screen, setScreen] = useState('');
   const [screenThread, setScreenThread] = useState<string>();
   const currentScreen = screenThread === browserId ? screen : '';
-  const [screenState, setScreenState] = useState('Waiting for a browser session.');
+  const [screenState, setScreenState] = useState(t('Waiting for a browser session.'));
   const [updated, setUpdated] = useState<Date | null>(null);
   const [enlarged, setEnlarged] = useState(false);
   const [captureAttempt, setCaptureAttempt] = useState(0);
@@ -41,7 +42,7 @@ export function BrowserScreen({
     if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
     imageUrl.current = '';
     setScreenState(
-      browserId ? 'Opening the browser view…' : 'The browser appears when Linkoo uses it.',
+      browserId ? t('Opening the browser view…') : t('The browser appears when Linkoo uses it.'),
     );
     async function frame() {
       if (
@@ -80,8 +81,8 @@ export function BrowserScreen({
               : response.status === 423
                 ? ''
                 : response.status === 404
-                  ? 'No browser view is available yet.'
-                  : 'The browser view is temporarily unavailable.',
+                  ? t('No browser view is available yet.')
+                  : t('The browser view is temporarily unavailable.'),
           );
         } else {
           const bytes = await response.blob();
@@ -101,7 +102,7 @@ export function BrowserScreen({
           setUpdated(null);
           if (imageUrl.current) URL.revokeObjectURL(imageUrl.current);
           imageUrl.current = '';
-          setScreenState('Reconnecting to the browser…');
+          setScreenState(t('Reconnecting to the browser…'));
         }
       } finally {
         if (!stopped) timer = setTimeout(() => void frame(), 1000);
@@ -121,13 +122,13 @@ export function BrowserScreen({
       {error && <Notice>{error}</Notice>}
       <section className="live-screen">
         <div className="browser-control">
-          <div className="browser-control-heading" role="group" aria-label="Browser view">
+          <div className="browser-control-heading" role="group" aria-label={t('Browser view')}>
             {screen && (
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Enlarge browser screen"
-                title="Enlarge browser screen"
+                aria-label={t('Enlarge browser screen')}
+                title={t('Enlarge browser screen')}
                 onClick={() => setEnlarged(true)}
               >
                 <Maximize2 size={16} />
@@ -139,7 +140,7 @@ export function BrowserScreen({
                 size="sm"
                 onClick={() => setCaptureAttempt((value) => value + 1)}
               >
-                Retry view
+                {t('Retry view')}
               </Button>
             )}
             {browserId &&
@@ -149,7 +150,7 @@ export function BrowserScreen({
                   variant="ghost"
                   size="sm"
                   disabled={stoppingBrowser === browserId}
-                  aria-label="Stop Linkoo"
+                  aria-label={t('Stop Linkoo')}
                   onClick={() => {
                     const id = browserId;
                     setStoppingBrowser(id);
@@ -162,17 +163,17 @@ export function BrowserScreen({
                       .finally(() => setStoppingBrowser(undefined));
                   }}
                 >
-                  Stop
+                  {t('Stop')}
                 </Button>
               )}
           </div>
           {currentScreen ? (
             <button
               className="screen-preview"
-              aria-label="Enlarge browser screen"
+              aria-label={t('Enlarge browser screen')}
               onClick={() => setEnlarged(true)}
             >
-              <img src={currentScreen} alt="Browser screen" draggable={false} />
+              <img src={currentScreen} alt={t('Browser screen')} draggable={false} />
             </button>
           ) : (
             <div className="screen-empty">
@@ -183,17 +184,18 @@ export function BrowserScreen({
         </div>
         {updated && (
           <div className="screen-caption">
-            Updated {formatTime(updated, undefined, { seconds: true })}
+            {t('Updated {time}', { time: formatTime(updated, undefined, { seconds: true }) })}
           </div>
         )}
       </section>
 
       <Dialog open={enlarged && Boolean(currentScreen)} onOpenChange={setEnlarged}>
         <DialogContent className="screen-dialog">
-          <DialogTitle>Browser screen</DialogTitle>
-          <img src={currentScreen} alt="Enlarged browser screen" />
+          <DialogTitle>{t('Browser screen')}</DialogTitle>
+          <img src={currentScreen} alt={t('Enlarged browser screen')} />
           <p className="field-hint">
-            {updated && `Captured ${formatTime(updated, undefined, { seconds: true })}`}
+            {updated &&
+              t('Captured {time}', { time: formatTime(updated, undefined, { seconds: true }) })}
           </p>
         </DialogContent>
       </Dialog>

@@ -18,16 +18,18 @@ import {
 import { formatSelectedText } from '../lib/editor-formatting';
 import { safeMessageLink } from '../lib/message-links';
 import { Tooltip } from './tooltip';
+import { t } from '../../shared/i18n';
 import { isPrimaryModifier, shortcutLabel } from '../lib/navigation';
 
-const styles = [
-  ['paragraph', 'Text', 'T'],
-  ['heading1', 'Heading 1', 'H₁'],
-  ['heading2', 'Heading 2', 'H₂'],
-  ['heading3', 'Heading 3', 'H₃'],
-  ['orderedList', 'Numbered list', ListOrdered],
-  ['bulletList', 'Bulleted list', List],
-] as const;
+const styles = () =>
+  [
+    ['paragraph', t('Text'), 'T'],
+    ['heading1', t('Heading 1'), 'H₁'],
+    ['heading2', t('Heading 2'), 'H₂'],
+    ['heading3', t('Heading 3'), 'H₃'],
+    ['orderedList', t('Numbered list'), ListOrdered],
+    ['bulletList', t('Bulleted list'), List],
+  ] as const;
 
 function activeBlock(editor: Editor) {
   if (editor.isActive('bulletList')) return 'bulletList';
@@ -155,7 +157,7 @@ function FormattingMenu({
     editor.chain().focus().extendMarkRange('link').unsetMark('rawPaste').setLink({ href }).run();
     closePanel();
   }
-  function applyStyle(value: (typeof styles)[number][0]) {
+  function applyStyle(value: ReturnType<typeof styles>[number][0]) {
     if (state.block !== value) {
       let chain = editor.chain().focus();
       if (value === 'bulletList') chain.toggleBulletList().run();
@@ -360,12 +362,12 @@ function FormattingMenu({
       {panel === 'styles' && (
         <div
           role="menu"
-          aria-label="Text style"
+          aria-label={t('Text style')}
           className="editor-style-menu"
           data-keyboard-focus={keyboardFocus}
           onPointerMove={() => setKeyboardFocus(false)}
         >
-          {styles.map(([value, label, Icon]) => (
+          {styles().map(([value, label, Icon]) => (
             <button
               type="button"
               key={value}
@@ -389,8 +391,8 @@ function FormattingMenu({
           <input
             ref={urlInput}
             type="text"
-            aria-label="Link URL"
-            placeholder="Type or paste a link"
+            aria-label={t('Link URL')}
+            placeholder={t('Type or paste a link')}
             value={url}
             onChange={(event) => {
               setUrl(event.target.value);
@@ -403,7 +405,7 @@ function FormattingMenu({
             <button
               type="button"
               className="editor-format-tool"
-              aria-label="Remove link"
+              aria-label={t('Remove link')}
               onClick={() => {
                 editor.chain().focus().extendMarkRange('link').unsetLink().run();
                 closePanel();
@@ -415,7 +417,7 @@ function FormattingMenu({
           <button
             type="button"
             className="editor-apply-link"
-            aria-label="Apply link"
+            aria-label={t('Apply link')}
             disabled={!url.trim()}
             onClick={applyLink}
           >
@@ -424,24 +426,24 @@ function FormattingMenu({
           <button
             type="button"
             className="editor-format-tool"
-            aria-label="Cancel link"
+            aria-label={t('Cancel link')}
             onClick={closePanel}
           >
             <X size={15} />
           </button>
           {linkError && (
             <div id={`${id}-link-error`} className="editor-link-error" role="alert">
-              Enter a valid website link.
+              {t('Enter a valid website link.')}
             </div>
           )}
         </div>
       ) : (
-        <div className="editor-format-bar" role="toolbar" aria-label="Text formatting">
-          <Tooltip content="Link" shortcut={shortcutLabel('k', mac)}>
+        <div className="editor-format-bar" role="toolbar" aria-label={t('Text formatting')}>
+          <Tooltip content={t('Link')} shortcut={shortcutLabel('k', mac)}>
             <button
               type="button"
               className="editor-format-tool"
-              aria-label="Link"
+              aria-label={t('Link')}
               aria-pressed={state.link}
               onMouseDown={(event) => event.preventDefault()}
               onClick={openLink}
@@ -451,9 +453,9 @@ function FormattingMenu({
           </Tooltip>
           {(
             [
-              ['bold', 'Bold', 'B', Bold, 'toggleBold'],
-              ['italic', 'Italic', 'I', Italic, 'toggleItalic'],
-              ['underline', 'Underline', 'U', Underline, 'toggleUnderline'],
+              ['bold', t('Bold'), 'B', Bold, 'toggleBold'],
+              ['italic', t('Italic'), 'I', Italic, 'toggleItalic'],
+              ['underline', t('Underline'), 'U', Underline, 'toggleUnderline'],
             ] as const
           ).map(([mark, label, key, Icon, command]) => (
             <Tooltip
@@ -479,7 +481,7 @@ function FormattingMenu({
           <button
             type="button"
             className="editor-style-trigger"
-            aria-label="Text style"
+            aria-label={t('Text style')}
             aria-haspopup="menu"
             aria-expanded={panel === 'styles'}
             onMouseDown={(event) => event.preventDefault()}
@@ -488,7 +490,7 @@ function FormattingMenu({
               setPanel(panel === 'styles' ? null : 'styles');
             }}
           >
-            {styles.find(([value]) => value === state.block)?.[1] ?? 'Text'}
+            {styles().find(([value]) => value === state.block)?.[1] ?? t('Text')}
             <ChevronDown size={13} />
           </button>
         </div>

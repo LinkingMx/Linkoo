@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Trash2 } from './icons';
 import {
@@ -58,8 +59,10 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
     setRetryable(canRetry);
     setError(
       canRetry
-        ? 'The deletion may still finish. The schedule is still present. Check again or try deleting it again.'
-        : 'The deletion may still finish. Check schedule status before trying again.',
+        ? t(
+            'The deletion may still finish. The schedule is still present. Check again or try deleting it again.',
+          )
+        : t('The deletion may still finish. Check schedule status before trying again.'),
     );
   }
   async function remove(retrying = false) {
@@ -125,8 +128,8 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Delete schedule ${title}`}
-          title="Delete"
+          aria-label={t('Delete schedule {title}', { title })}
+          title={t('Delete')}
           onClick={() => !uncertain && setError('')}
         >
           <Trash2 size={16} aria-hidden="true" />
@@ -139,30 +142,30 @@ export function DeletePlan({ id, title }: { id: string; title: string }) {
           document.querySelector<HTMLButtonElement>('[data-keep-plan]')?.focus();
         }}
       >
-        <DialogTitle>Delete schedule?</DialogTitle>
+        <DialogTitle>{t('Delete schedule?')}</DialogTitle>
         <DialogDescription>
           {title}
-          <span>Future runs will stop. Past activity stays in Usage.</span>
+          <span>{t('Future runs will stop. Past activity stays in Usage.')}</span>
         </DialogDescription>
         {error && <Notice kind={uncertain ? 'info' : 'error'}>{error}</Notice>}
         <div className="delete-plan-actions">
           <Button variant="ghost" data-keep-plan disabled={busy} onClick={close}>
-            {uncertain ? 'Close' : 'Keep schedule'}
+            {uncertain ? t('Close') : t('Keep schedule')}
           </Button>
           {uncertain && (
             <>
               <Button variant="outline" disabled={busy} onClick={() => void check()}>
-                Check status
+                {t('Check status')}
               </Button>
               {retryable && (
                 <Button variant="destructive" disabled={busy} onClick={retry}>
-                  Try deleting again
+                  {t('Try deleting again')}
                 </Button>
               )}
             </>
           )}
           <Button variant="destructive" disabled={busy || uncertain} onClick={() => void remove()}>
-            {busy ? 'Deleting…' : 'Delete schedule'}
+            {busy ? t('Deleting…') : t('Delete schedule')}
           </Button>
         </div>
       </DialogContent>

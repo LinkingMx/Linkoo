@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { useRef } from 'react';
 import { ChevronRight, LoaderCircle } from './icons';
 import type { WorkspaceCommand } from '../../shared/contracts';
@@ -8,10 +9,10 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, Loading, Notice 
 type Command = NonNullable<TrustStep['command']>;
 
 function commandStatus(command: Command) {
-  if (command.state === 'running') return 'Running';
-  if (command.state === 'interrupted') return 'Interrupted';
-  if (command.state === 'failed') return 'Failed';
-  return command.exitCode === null ? 'Finished' : `Exit ${command.exitCode}`;
+  if (command.state === 'running') return t('Running');
+  if (command.state === 'interrupted') return t('Interrupted');
+  if (command.state === 'failed') return t('Failed');
+  return command.exitCode === null ? t('Finished') : t('Exit {code}', { code: command.exitCode });
 }
 
 export function WorkspaceCommandLine({ command, onOpen }: { command: Command; onOpen(): void }) {
@@ -38,7 +39,7 @@ export function WorkspaceCommandLine({ command, onOpen }: { command: Command; on
 function CommandOutput({ id }: { id: string }) {
   const data = usePageData<{ command: WorkspaceCommand }>(`/api/trust/commands/${id}`);
   if (data.error) return <Notice>{data.error}</Notice>;
-  if (!data.data) return <Loading label="Loading output…" />;
+  if (!data.data) return <Loading label={t('Loading output…')} />;
   const { command } = data.data;
   return (
     <>
@@ -48,12 +49,12 @@ function CommandOutput({ id }: { id: string }) {
         data-exit={command.exitCode ?? ''}
       >
         {commandStatus(command)}
-        {command.helper && <span>Helper</span>}
+        {command.helper && <span>{t('Helper')}</span>}
       </p>
-      <pre className="workspace-command-code" tabIndex={0} aria-label="Command">
+      <pre className="workspace-command-code" tabIndex={0} aria-label={t('Command')}>
         <code>{command.command}</code>
       </pre>
-      <h3 className="workspace-command-output-title">Saved output</h3>
+      <h3 className="workspace-command-output-title">{t('Saved output')}</h3>
       {command.output ? (
         <pre className="workspace-command-output" tabIndex={0}>
           {command.output}
@@ -61,8 +62,8 @@ function CommandOutput({ id }: { id: string }) {
       ) : (
         <p className="workspace-command-empty">
           {command.state === 'running'
-            ? 'Output is saved when the command ends.'
-            : 'No output was recorded.'}
+            ? t('Output is saved when the command ends.')
+            : t('No output was recorded.')}
         </p>
       )}
     </>
@@ -83,8 +84,8 @@ export function WorkspaceCommandDialog({ id, onClose }: { id: string; onClose():
           }
         }}
       >
-        <DialogTitle>Workspace command</DialogTitle>
-        <DialogDescription>Commands run in Linkoo's isolated workspace.</DialogDescription>
+        <DialogTitle>{t('Workspace command')}</DialogTitle>
+        <DialogDescription>{t("Commands run in Linkoo's isolated workspace.")}</DialogDescription>
         <CommandOutput id={id} />
       </DialogContent>
     </Dialog>
