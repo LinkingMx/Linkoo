@@ -19,6 +19,7 @@ import {
   type WhatsAppSetupStep,
 } from '../components/whatsapp-setup';
 import type { ChannelProvider, ChannelSetupSummary } from '../../shared/contracts';
+import { rich } from '../lib/rich-text';
 import { telegramState, useChannelSettings } from '../hooks/use-channel-settings';
 import { channelSetupBody, telegramBotUrl } from '../lib/secondary-pages';
 import { formatDateTime } from '../lib/date-format';
@@ -65,17 +66,6 @@ const whatsappSteps = [
   () => t('Verify your business app'),
   () => t('Set up message delivery'),
 ];
-
-function withNode(text: string, marker: string, node: React.ReactNode) {
-  const [before, after] = text.split(`{${marker}}`);
-  return (
-    <>
-      {before}
-      {node}
-      {after}
-    </>
-  );
-}
 
 function ExternalLinkText({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -167,13 +157,13 @@ function ChannelSetupStep({
             onChange={(event) => onPolicy(event.target.checked)}
           />
           <span>
-            {withNode(
-              t('I have checked that my use is allowed under the {terms}.'),
-              'terms',
-              <ExternalLinkText href="https://www.whatsapp.com/legal/business-solution-terms">
-                {t('current WhatsApp terms')}
-              </ExternalLinkText>,
-            )}
+            {rich(t('I have checked that my use is allowed under the {terms}.'), {
+              terms: (
+                <ExternalLinkText href="https://www.whatsapp.com/legal/business-solution-terms">
+                  {t('current WhatsApp terms')}
+                </ExternalLinkText>
+              ),
+            })}
           </span>
         </label>
       </>
@@ -800,12 +790,11 @@ export function Channels() {
                 !telegramSetup?.managed &&
                 (telegramStatus.waiting && pairingUrl ? (
                   <TelegramLink url={pairingUrl} title={t('Scan to link another Telegram account')}>
-                    {withNode(
+                    {rich(
                       t(
                         'Open the bot from the account you want to use and press {start}. It replaces the current account. The code works for 15 minutes.',
                       ),
-                      'start',
-                      <strong>{tc('telegram', 'Start')}</strong>,
+                      { start: <strong>{tc('telegram', 'Start')}</strong> },
                     )}
                   </TelegramLink>
                 ) : (

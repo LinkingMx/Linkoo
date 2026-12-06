@@ -569,7 +569,7 @@ function ScheduleEditorForm({
                 value={draft.day}
                 options={[1, 2, 3, 4, 5, 6, 0].map((day) => ({
                   value: String(day),
-                  label: scheduleWeekDays[day],
+                  label: t(scheduleWeekDays[day]!),
                 }))}
                 disabled={locked}
                 onChange={(day) => update({ day })}
@@ -867,7 +867,7 @@ function TaskScheduleForm({
                   frequency === 'weekly'
                     ? [1, 2, 3, 4, 5, 6, 0].map((day) => ({
                         value: String(day),
-                        label: scheduleWeekDays[day],
+                        label: t(scheduleWeekDays[day]!),
                       }))
                     : Array.from({ length: 31 }, (_, index) => ({
                         value: String(index + 1),

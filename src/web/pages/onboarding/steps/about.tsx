@@ -87,7 +87,8 @@ function trimmed(profile: OnboardingProfile): OnboardingProfile {
 }
 
 function label(list: readonly { id: string; label: string }[], id?: string) {
-  return list.find((item) => item.id === id)?.label;
+  const found = list.find((item) => item.id === id)?.label;
+  return found && t(found);
 }
 
 function answer(question: Question, profile: OnboardingProfile) {
@@ -382,7 +383,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           on={profile.scope === option.id}
           onClick={() => settle('scope', { ...profile, scope: option.id })}
         >
-          {option.label}
+          {t(option.label)}
         </Chip>
       ));
     if (question === 'size')
@@ -392,7 +393,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           on={profile.companySize === option.id}
           onClick={() => settle('size', { ...profile, companySize: option.id })}
         >
-          {option.label}
+          {t(option.label)}
         </Chip>
       ));
     if (question === 'whoFor')
@@ -402,7 +403,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
           on={profile.whoFor === option.id}
           onClick={() => settle('whoFor', { ...profile, whoFor: option.id })}
         >
-          {option.label}
+          {t(option.label)}
         </Chip>
       ));
     if (question === 'roles')
@@ -416,7 +417,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
               on={profile.roles.includes(option.id)}
               onClick={() => toggleRole(option.id)}
             >
-              {option.label}
+              {t(option.label)}
             </Chip>
           )),
         <Other
@@ -440,7 +441,7 @@ export function About({ arrived, quiet, onNext, onBack, usageShared }: StepProps
     return [
       ...profileJobs.map((option) => (
         <Chip key={option.id} check on={has(option.id)} onClick={() => toggleJob(option.id)}>
-          {option.label}
+          {t(option.label)}
         </Chip>
       )),
       <Other

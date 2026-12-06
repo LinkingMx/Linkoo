@@ -165,4 +165,22 @@ export const webShell: Record<string, string> = {
   'Updating Linkoo…': 'Actualizando Linkoo…',
   'Linkoo reopens when it’s done.': 'Linkoo se volverá a abrir cuando termine.',
   'nav\u0004Scheduled': 'Programadas',
+  'Security code sent securely.': 'Código de seguridad enviado de forma segura.',
+  'This message is over the {limit}-character limit. Shorten it or attach the content as a file.':
+    'Este mensaje supera el límite de {limit} caracteres. Acórtalo o adjunta el contenido como archivo.',
+  'Model for schedules': 'Modelo para programaciones',
+  'Model for work Linkoo starts on its own':
+    'Modelo para el trabajo que Linkoo inicia por su cuenta',
+  'The same model': 'El mismo modelo',
+  'The light model': 'El modelo ligero',
+  'Backup model {number}': 'Modelo de respaldo {number}',
+  'No backup': 'Sin respaldo',
+  'Model for {title}': 'Modelo para {title}',
+  'Same as schedules': 'Igual que las programaciones',
+  'Same as its schedule': 'Igual que su programación',
+  'Same as {kind}': 'Igual que {kind}',
+  chat: 'el chat',
+  schedules: 'las programaciones',
+  'Linkoo’s own work': 'el trabajo propio de Linkoo',
+  'an unavailable model': 'un modelo no disponible',
 };

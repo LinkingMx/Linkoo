@@ -116,7 +116,7 @@ export function CardPickSend({
               {action && !written && !pick.multiple && !pick.chosen.length ? (
                 <>
                   {action.icon}
-                  {action.label}
+                  {t(action.label)}
                 </>
               ) : pick.multiple && selectedCount > 0 ? (
                 t('Send ({count})', { count: selectedCount })

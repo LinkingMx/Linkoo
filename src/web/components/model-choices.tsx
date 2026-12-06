@@ -22,8 +22,8 @@ export function WorkModel({ task }: { task: Task }) {
       : current.follows === 'schedule'
         ? t('same as its schedule')
         : current.follows === 'light'
-          ? t('same as {kind}, the light model', { kind: kindNames[kind] })
-          : t('same as {kind}', { kind: kindNames[kind] });
+          ? t('same as {kind}, the light model', { kind: t(kindNames[kind]) })
+          : t('same as {kind}', { kind: t(kindNames[kind]) });
   return (
     <div className="work-model">
       <span className="work-model-label">{t('Model')}</span>

@@ -56,7 +56,7 @@ export function ConnectApps({
               key={slug}
               logo={<ServiceLogo slug={slug} logoUrl={connection?.logoUrl} size={28} />}
               name={name(slug)}
-              details={[integrationMetadata(slug, connection).description]}
+              details={[t(integrationMetadata(slug, connection).description)]}
               error={mine ? signInIssue(signIn) || signIn.error : ''}
               actions={
                 linked(slug) ? (

@@ -3,7 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleHelp, CreditCard, Hash, KeyRound, Pause } from './icons';
 import type { VaultActivity, VaultActivityEntry } from '../../shared/contracts';
 import { api, errorMessage } from '../lib/api';
-import { formatDayLabel, formatTime, useDateFormat, type DateFormat } from '../lib/date-format';
+import {
+  displayLocale,
+  formatDayLabel,
+  formatTime,
+  useDateFormat,
+  type DateFormat,
+} from '../lib/date-format';
 import { Button, Notice } from './ui';
 import { becauseText } from '../../shared/trust';
 import { vaultActivityTitle, vaultReasons as reasons } from '../../shared/vault-activity';
@@ -24,11 +30,11 @@ const icons = {
 function pill(entry: VaultActivityEntry): [string, string] {
   if (entry.action === 'asked') return [t('Not used'), 'is-held'];
   if (entry.action === 'held')
-    return [t('Held: {reason}', { reason: reasons[entry.reason].toLowerCase() }), 'is-held'];
+    return [t('Held: {reason}', { reason: t(reasons[entry.reason]).toLowerCase() }), 'is-held'];
   if (['always', 'allowed', 'code_typed', 'said_yes'].includes(entry.reason))
-    return [reasons[entry.reason], 'is-approved'];
-  if (entry.reason === 'schedule') return [reasons.schedule, 'is-schedule'];
-  return [reasons[entry.reason], ''];
+    return [t(reasons[entry.reason]), 'is-approved'];
+  if (entry.reason === 'schedule') return [t(reasons.schedule), 'is-schedule'];
+  return [t(reasons[entry.reason]), ''];
 }
 
 export function VaultUse({
@@ -50,7 +56,7 @@ export function VaultUse({
         <Icon size={14} />
       </span>
       <span className="vault-use-text">
-        <b>{vaultActivityTitle(entry, displayFormat.locale)}</b>
+        <b>{vaultActivityTitle(entry, displayLocale(displayFormat.locale))}</b>
         <span>{[formatTime(entry.at, displayFormat), entry.task].filter(Boolean).join(' · ')}</span>
         {entry.because && entry.because.kind !== 'approved' && (
           <Tooltip content={becauseText(entry.because)}>

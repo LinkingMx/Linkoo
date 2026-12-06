@@ -91,18 +91,8 @@ import {
   Notice,
   SearchField,
 } from './ui';
+import { rich } from '../lib/rich-text';
 import { t, tn } from '../../shared/i18n';
-
-function slotted(text: string, slots: Record<string, ReactNode>) {
-  return text.split(/(\{\w+\})/).map((part, index) => {
-    const name = part.slice(1, -1);
-    return part.startsWith('{') && name in slots ? (
-      <Fragment key={index}>{slots[name]}</Fragment>
-    ) : (
-      part
-    );
-  });
-}
 
 const listsPrices = (provider: ModelProvider) =>
   provider === 'openrouter' || provider === 'hostinger' || provider === 'bifrost';
@@ -197,7 +187,7 @@ export function ModelKeyHelp({
       </p>
       {provider === 'google' && (
         <p className={className}>
-          {slotted(
+          {rich(
             t(
               'Gemini 4 Argon requires paid API access. Gemini 3.8 Flash is a lower-cost option with {link}. Google sign-in and AI app plans are separate from API access.',
             ),
@@ -339,7 +329,7 @@ export function CloudKeyFields({
         >
           {Object.entries(openAIRegions).map(([region, name]) => (
             <option key={region} value={region}>
-              {name}
+              {t(name)}
             </option>
           ))}
         </select>
@@ -530,7 +520,7 @@ function ModelSentences() {
             light
               ? t('the light model')
               : own
-                ? (modelOf(data, own)?.name ?? unavailableLabel)
+                ? (modelOf(data, own)?.name ?? t(unavailableLabel))
                 : t('the same model')
           }
         />
@@ -571,7 +561,7 @@ function ModelSentences() {
     <section className="model-current-section" aria-label={t('Your models')}>
       <div className="statement-summary model-sentences">
         <p>
-          {slotted(t('When you talk to Linkoo, it uses {model}.'), {
+          {rich(t('When you talk to Linkoo, it uses {model}.'), {
             model: (
               <ModelPicker
                 appearance="statement"
@@ -584,10 +574,10 @@ function ModelSentences() {
         </p>
         {chat && (
           <p>
-            {slotted(t('If it’s busy or unavailable, Linkoo tries {models}.'), {
+            {rich(t('If it’s busy or unavailable, Linkoo tries {models}.'), {
               models: backups.length
                 ? backups.map((choice, index) => {
-                    const name = modelOf(data, choice)?.name ?? unavailableLabel;
+                    const name = modelOf(data, choice)?.name ?? t(unavailableLabel);
                     return (
                       <Fragment key={index}>
                         {index ? t(', then ') : ''}
@@ -609,21 +599,21 @@ function ModelSentences() {
             })}
           </p>
         )}
-        <p>{slotted(t('Schedules use {model}.'), { model: lane('schedule') })}</p>
+        <p>{rich(t('Schedules use {model}.'), { model: lane('schedule') })}</p>
         <p>
-          {slotted(t('Work Linkoo starts on its own uses {model}.'), {
+          {rich(t('Work Linkoo starts on its own uses {model}.'), {
             model: lane('background'),
           })}
         </p>
         {ownSchedules.map((schedule) => (
           <p key={schedule.id}>
-            {slotted(t('{title} uses {model}.', { title: schedule.title }), {
+            {rich(t('{title} uses {model}.', { title: schedule.title }), {
               model: (
                 <ModelPicker
                   appearance="statement"
                   manageConnections={false}
                   target={scheduleTarget(data, schedule, work?.schedules[schedule.id])}
-                  label={modelOf(data, schedule.model)?.name ?? unavailableLabel}
+                  label={modelOf(data, schedule.model)?.name ?? t(unavailableLabel)}
                 />
               ),
             })}
@@ -631,13 +621,13 @@ function ModelSentences() {
         ))}
         {ownTasks.map((task) => (
           <p key={task.id}>
-            {slotted(t('{title} uses {model}.', { title: task.title }), {
+            {rich(t('{title} uses {model}.', { title: task.title }), {
               model: (
                 <ModelPicker
                   appearance="statement"
                   manageConnections={false}
                   target={taskTarget(data, task, work?.tasks[task.id])}
-                  label={modelOf(data, task.model)?.name ?? unavailableLabel}
+                  label={modelOf(data, task.model)?.name ?? t(unavailableLabel)}
                 />
               ),
             })}

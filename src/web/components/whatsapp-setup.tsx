@@ -4,19 +4,10 @@ import type { ChannelLinkStatus, ChannelSetupSummary } from '../../shared/contra
 import { api, errorMessage } from '../lib/api';
 import { Check, LoaderCircle } from './icons';
 import { Button, Checkbox, Notice } from './ui';
+import { rich } from '../lib/rich-text';
 import { t } from '../../shared/i18n';
 
 export type WhatsAppSetupStep = 'start' | 'link' | 'linked' | 'hello' | 'done' | 'reconnect';
-
-function rich(text: string, slots: Record<string, ReactNode> = {}) {
-  return text.split(/(<b>.*?<\/b>|\{\w+\})/).map((part, index) => {
-    const bold = /^<b>(.*)<\/b>$/.exec(part);
-    if (bold) return <strong key={index}>{bold[1]}</strong>;
-    const slot = /^\{(\w+)\}$/.exec(part);
-    if (slot && slot[1] in slots) return <Fragment key={index}>{slots[slot[1]]}</Fragment>;
-    return part;
-  });
-}
 
 const linking = {
   get title() {

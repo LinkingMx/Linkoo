@@ -439,10 +439,14 @@ export const MessageBubble = memo(function MessageBubble({
     message.role === 'assistant' && message.presentation?.type === 'schedule-run'
       ? message.presentation
       : null;
-  const visibleText =
+  const rawText =
     (message.role === 'user' ? message.displayText : undefined) ??
     message.audioCaption ??
     message.text;
+  const visibleText =
+    message.role === 'user' && rawText === 'Security code sent securely.'
+      ? t('Security code sent securely.')
+      : rawText;
   const hasCardChoices = Boolean(
     message.role === 'assistant' &&
     !streaming &&

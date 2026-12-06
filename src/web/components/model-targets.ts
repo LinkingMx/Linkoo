@@ -1,4 +1,5 @@
 import type { Schedule, Task } from '../../shared/contracts';
+import { t } from '../../shared/i18n';
 import {
   canReuseWorkCost,
   repriceUsd,
@@ -59,12 +60,13 @@ export function laneTarget(
 ): ModelTarget {
   const value = data.routes?.[lane] ?? null;
   return {
-    title: lane === 'schedule' ? 'Model for schedules' : 'Model for work Linkoo starts on its own',
+    title:
+      lane === 'schedule' ? t('Model for schedules') : t('Model for work Linkoo starts on its own'),
     value: value === 'light' ? value : kept(data, value),
     defaults: [
-      { value: null, label: 'The same model', model: data.selection },
+      { value: null, label: t('The same model'), model: data.selection },
       ...(data.light
-        ? [{ value: 'light' as const, label: 'The light model', model: data.light }]
+        ? [{ value: 'light' as const, label: t('The light model'), model: data.light }]
         : []),
     ],
     usage,
@@ -78,9 +80,12 @@ export function laneTarget(
 export function backupTarget(data: ModelsResponse, index: number): ModelTarget {
   const list = data.backups ?? [];
   return {
-    title: index < list.length ? `Backup model ${index + 1}` : 'Add a backup model',
+    title:
+      index < list.length
+        ? t('Backup model {number}', { number: index + 1 })
+        : t('Add a backup model'),
     value: list[index] ?? null,
-    defaults: index < list.length ? [{ value: null, label: 'No backup', model: null }] : [],
+    defaults: index < list.length ? [{ value: null, label: t('No backup'), model: null }] : [],
     save: (choice) => {
       const next = [...list];
       if (choice && choice !== 'light') next[index] = choice;
@@ -98,12 +103,12 @@ export function scheduleTarget(
   usage: WorkUsage | undefined,
 ): ModelTarget {
   return {
-    title: `Model for ${schedule.title}`,
+    title: t('Model for {title}', { title: schedule.title }),
     value: kept(data, schedule.model),
     defaults: [
       {
         value: null,
-        label: 'Same as schedules',
+        label: t('Same as schedules'),
         model: routeModel(data, 'schedule')?.selection ?? null,
       },
     ],
@@ -127,12 +132,14 @@ export function taskTarget(
   usage: WorkUsage | undefined,
 ): ModelTarget {
   return {
-    title: `Model for ${task.title}`,
+    title: t('Model for {title}', { title: task.title }),
     value: kept(data, task.model),
     defaults: [
       {
         value: null,
-        label: task.scheduleModel ? 'Same as its schedule' : `Same as ${kindNames[task.work]}`,
+        label: task.scheduleModel
+          ? t('Same as its schedule')
+          : t('Same as {kind}', { kind: t(kindNames[task.work]) }),
         model: routeModel(data, task.work, { schedule: task.scheduleModel })?.selection ?? null,
       },
     ],
@@ -164,7 +171,7 @@ export function estimateModelChoices(
       continue;
     }
     const value = choice && repriceUsd(usage, choice.pricing, choice.audio);
-    if (value === null || value === undefined) unpriced.add(choice?.name ?? unavailableLabel);
+    if (value === null || value === undefined) unpriced.add(choice?.name ?? t(unavailableLabel));
     else projected += value;
   }
   return { recorded, projected, unpriced: [...unpriced] };

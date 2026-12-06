@@ -60,6 +60,7 @@ import {
 } from '../lib/date-format';
 import { cn } from '../lib/utils';
 import { isPrimaryModifier } from '../lib/navigation';
+import { rich } from '../lib/rich-text';
 import { t, tn } from '../../shared/i18n';
 
 type Stage = MemoryStatus | 'archive' | 'skills';
@@ -137,17 +138,6 @@ const channels: Record<string, () => string> = {
   telegram: () => 'Telegram',
   whatsapp: () => 'WhatsApp',
 };
-
-function withNode(text: string, marker: string, node: React.ReactNode) {
-  const [before, after] = text.split(`{${marker}}`);
-  return (
-    <>
-      {before}
-      {node}
-      {after}
-    </>
-  );
-}
 
 const archivedKey = (item: MemoryArchived) => `${item.path}@${item.archived}`;
 const noteCount = (count: number) =>
@@ -1028,7 +1018,7 @@ function AddNote({
               >
                 {memoryAreas.map((value) => (
                   <option key={value} value={value}>
-                    {areaLabels[value]}
+                    {t(areaLabels[value])}
                   </option>
                 ))}
               </select>
@@ -1182,7 +1172,7 @@ function ImportNotes({
                   );
                   return group.length ? (
                     <section key={area} className="memory-group">
-                      <h3>{areaLabels[area]}</h3>
+                      <h3>{t(areaLabels[area])}</h3>
                       <ul>
                         {group.map((note) => {
                           const gone = removed.has(note.index);
@@ -1512,7 +1502,7 @@ export function Memory({
         const group = notes.filter((n) => n.area === area);
         return group.length ? (
           <div key={area} className="memory-group">
-            <h4>{areaLabels[area]}</h4>
+            <h4>{t(areaLabels[area])}</h4>
             {group.map(row)}
           </div>
         ) : null;
@@ -1521,13 +1511,13 @@ export function Memory({
       <p className="memory-empty">
         {search || stage
           ? t('Nothing here.')
-          : withNode(
-              t('Nothing yet. Tell Linkoo something to remember, add a note or {import}.'),
-              'import',
-              <button type="button" onClick={() => setImporting(true)}>
-                {t('import from another assistant')}
-              </button>,
-            )}
+          : rich(t('Nothing yet. Tell Linkoo something to remember, add a note or {import}.'), {
+              import: (
+                <button type="button" onClick={() => setImporting(true)}>
+                  {t('import from another assistant')}
+                </button>
+              ),
+            })}
       </p>
     );
 

@@ -35,6 +35,7 @@ import { api, errorMessage } from '../lib/api';
 import { navigate } from '../lib/navigation';
 import {
   dayKey,
+  displayLocale,
   formatDayLabel,
   formatNumber,
   formatTime,
@@ -48,6 +49,7 @@ import { Button, Input, Loading, Notice } from '../components/ui';
 import { VaultUse } from '../components/vault-activity';
 import { money } from '../lib/money';
 import { WorkspaceCommandDialog, WorkspaceCommandLine } from '../components/workspace-command';
+import { rich } from '../lib/rich-text';
 import { t } from '../../shared/i18n';
 
 const day = 86_400_000;
@@ -89,14 +91,8 @@ const outsideNames: Record<TrustOutside['kind'], () => string> = {
   other: () => t('other work'),
 };
 
-function withNodes(text: string, nodes: Record<string, ReactNode>) {
-  return text
-    .split(/\{(\w+)\}/)
-    .map((part, index) => (index % 2 ? <Fragment key={index}>{nodes[part]}</Fragment> : part));
-}
-
 function date(ms: number, format: DateFormat) {
-  return new Date(ms).toLocaleDateString(format.locale, {
+  return new Date(ms).toLocaleDateString(displayLocale(format.locale), {
     day: 'numeric',
     month: 'long',
     timeZone: format.timeZone,
@@ -362,7 +358,7 @@ function UsageSummary({
 }) {
   const format = useDateFormat();
   const { month, limit } = view;
-  const name = new Date(month.start).toLocaleDateString(format.locale, {
+  const name = new Date(month.start).toLocaleDateString(displayLocale(format.locale), {
     month: 'long',
     timeZone: format.timeZone,
   });
@@ -379,7 +375,7 @@ function UsageSummary({
   );
   const preparationLimit = view.preparation && (
     <p className="usage-sentence">
-      {withNodes(
+      {rich(
         view.preparation.reached
           ? t('Automatic preparation has used {spent} of {limit} this month and is paused.', {
               spent: money(view.preparation.spentUsd),
@@ -416,7 +412,7 @@ function UsageSummary({
     return (
       <div className="usage-overview">
         <p className="statement-summary usage-sentence">
-          {withNodes(t('Your usage comes from your {plan}.'), { plan: <strong>{plan}</strong> })}
+          {rich(t('Your usage comes from your {plan}.'), { plan: <strong>{plan}</strong> })}
         </p>
         {preparationLimit}
         {limit?.reached && (
@@ -432,7 +428,7 @@ function UsageSummary({
     <div className="usage-overview">
       {preparationLimit}
       <p className="statement-summary usage-sentence">
-        {withNodes(
+        {rich(
           limit
             ? month.planUsd > 0
               ? t('Your usage is {spent} of {limit} beyond your ChatGPT plan in {name}.', { name })

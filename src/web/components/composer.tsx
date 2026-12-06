@@ -24,7 +24,7 @@ import {
 } from './icons';
 import type { Artifact, Message } from '../../shared/contracts';
 import { fileBytes } from '../../shared/files';
-import { messageTextLimit, messageTooLongError } from '../../shared/message-limits';
+import { messageTextLimit } from '../../shared/message-limits';
 import { api, errorMessage } from '../lib/api';
 import { isEditingTarget, shortcutLabel } from '../lib/navigation';
 import { Tooltip } from './tooltip';
@@ -53,7 +53,7 @@ import { usePageData } from '../hooks/use-page-data';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
 import { MicrophonePicker, VoiceRecorder, VoiceSetup } from './voice-recorder';
 import { MessageQuote } from './message';
-import { t } from '../../shared/i18n';
+import { locale, t } from '../../shared/i18n';
 
 interface DraftAttachment {
   id: string;
@@ -818,7 +818,15 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   );
   const { setDrafts } = drawer;
   const hasRecording = recorder.phase !== 'idle';
-  const lengthError = text.length > messageTextLimit ? messageTooLongError : '';
+  const lengthError =
+    text.length > messageTextLimit
+      ? t(
+          'This message is over the {limit}-character limit. Shorten it or attach the content as a file.',
+          {
+            limit: messageTextLimit.toLocaleString(locale()),
+          },
+        )
+      : '';
   const showStop = Boolean(onStop && !text.trim() && !attachments.length && !hasRecording);
   function releaseRecording() {
     const press = recordingPress.current;

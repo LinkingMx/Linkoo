@@ -549,7 +549,7 @@ export function Apps({
               className="app-card"
               name={service.name}
               logo={<ServiceLogo {...service} />}
-              description={service.description}
+              description={t(service.description)}
               badge={
                 service.status === 'not_configured' && (
                   <Tooltip content={t('Sign-in unavailable')}>

@@ -60,8 +60,14 @@ export function VoiceSample({
 }) {
   const label = voice
     ? loading || playing
-      ? t('Stop {name} sample, {description}', { name: voice.name, description: voice.description })
-      : t('Play {name} sample, {description}', { name: voice.name, description: voice.description })
+      ? t('Stop {name} sample, {description}', {
+          name: voice.name,
+          description: t(voice.description),
+        })
+      : t('Play {name} sample, {description}', {
+          name: voice.name,
+          description: t(voice.description),
+        })
     : t('Preview voice');
   return (
     <Button
@@ -317,7 +323,7 @@ export function VoicePicker({
                         textValue={voice.name}
                         aria-label={t('Choose {name}, {description}, {source}', {
                           name: voice.name,
-                          description: voice.description,
+                          description: t(voice.description),
                           source: sourceLabel(voice),
                         })}
                         checked={voice.id === value}
@@ -326,7 +332,7 @@ export function VoicePicker({
                       >
                         <span className="voice-picker-label">
                           <span>{voice.name}</span>
-                          <small>{voice.description}</small>
+                          <small>{t(voice.description)}</small>
                         </span>
                         {voice.id === value && <Check size={16} />}
                       </ActionMenuItem>
