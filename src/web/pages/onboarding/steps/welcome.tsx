@@ -3,32 +3,32 @@ import { DataSharing } from '../../../components/data-sharing';
 import { LockKeyhole, MousePointerClick, ShieldCheck, Sparkles } from '../../../components/icons';
 import { NodGlyph } from '../../../components/motion';
 import { Button } from '../../../components/ui';
-import { appPages } from '../../../../shared/app-links';
 import { desktopRuntimeAvailable } from '../../../lib/desktop';
 import { brandCredit, legalLinks } from '../../../../shared/brand.ts';
 import type { StepProps } from '..';
+import { t } from '../../../../shared/i18n';
 
 function differentiators(local: boolean) {
   return [
     {
       icon: MousePointerClick,
-      title: 'Gets tasks done',
-      text: 'Uses your apps and a browser to finish tasks.',
+      title: t('Gets tasks done'),
+      text: t('Uses your apps and a browser to finish tasks.'),
     },
     {
       icon: Sparkles,
-      title: 'Works proactively',
-      text: `Turn on automatic prep in ${appPages['/settings/notifications']}.`,
+      title: t('Works proactively'),
+      text: t('Turn on automatic prep in {page}.', { page: t('Settings > Notifications') }),
     },
     {
       icon: LockKeyhole,
-      title: `Runs on your ${local ? 'computer' : 'server'}`,
-      text: 'Private workspace. Your AI provider, your key.',
+      title: local ? t('Runs on your computer') : t('Runs on your server'),
+      text: t('Private workspace. Your AI provider, your key.'),
     },
     {
       icon: ShieldCheck,
-      title: 'Keeps you in control',
-      text: 'Asks before any risky action.',
+      title: t('Keeps you in control'),
+      text: t('Asks before any risky action.'),
     },
   ];
 }
@@ -37,7 +37,7 @@ export function Welcome({
   onNext,
   usageShared,
   traces,
-  actionLabel = 'Get started',
+  actionLabel = t('Get started'),
   local = desktopRuntimeAvailable() ||
     ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname),
   note = true,
@@ -60,7 +60,7 @@ export function Welcome({
           <NodGlyph size={48} mode="bounce" className="ob-welcome-mark" />
           <span aria-hidden="true">Linkoo</span>
         </h1>
-        <p className="ob-welcome-copy">Less busywork. More done.</p>
+        <p className="ob-welcome-copy">{t('Less busywork. More done.')}</p>
         <ul className="ob-welcome-points">
           {differentiators(local).map(({ icon: Icon, title, text }, index) => (
             <li
@@ -80,7 +80,7 @@ export function Welcome({
         </ul>
         {usageShared && (
           <p className="ob-welcome-usage">
-            Please keep usage data on so I can improve where I get stuck.
+            {t('Please keep usage data on so I can improve where I get stuck.')}
             <br />
             <DataSharing className="ob-link" usage traces={traces?.enabled} />
           </p>
@@ -101,11 +101,11 @@ export function WelcomeNote() {
         <>
           <br />
           <a className="ob-link" href={legalLinks.terms} target="_blank" rel="noreferrer">
-            Terms of Use
+            {t('Terms of Use')}
           </a>
           {' · '}
           <a className="ob-link" href={legalLinks.privacy} target="_blank" rel="noreferrer">
-            Privacy policy
+            {t('Privacy policy')}
           </a>
         </>
       )}

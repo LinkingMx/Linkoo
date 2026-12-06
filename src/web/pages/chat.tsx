@@ -31,10 +31,9 @@ import type {
 import type { SuggestedTask, TaskSuggestions } from '../../shared/onboarding';
 import type { TrustView } from '../../shared/trust';
 import { describeModelFailure } from '../../shared/model-quota';
-import { appPages } from '../../shared/app-links';
 import { choiceAnswerText, type QuestionAnswer } from '../../shared/answer-choices';
 import { integrationMetadata, integrationServices } from '../../shared/integrations';
-import { moreIdeasLead, senderApps, senderOfferClose } from '../../shared/sender-apps';
+import { senderApps } from '../../shared/sender-apps';
 import { reconnectable } from '../../shared/onboarding';
 import { SignInActions, signInIssue } from '../components/connect-row';
 import { useAppSignIn } from '../hooks/use-app-sign-in';
@@ -86,6 +85,7 @@ import {
 } from '../lib/chat-unread';
 import { isNewMessage } from '../lib/smooth-replies';
 import { haptic } from '../lib/native-app';
+import { locale, t, tn } from '../../shared/i18n';
 
 type ComposerReply = NonNullable<Message['replyTo']> & { answerQuestion?: true };
 type UnreadVisit = {
@@ -103,10 +103,12 @@ function verificationFailure(
   ambiguous: boolean,
 ) {
   if (ambiguous)
-    return 'More than one payment needs a security code. Reply to the payment request you want to complete.';
+    return t(
+      'More than one payment needs a security code. Reply to the payment request you want to complete.',
+    );
   if (status === 'unavailable')
-    return 'The result could not be confirmed. Check the payment before trying again.';
-  return 'The security code could not be confirmed. Check the payment request and try again.';
+    return t('The result could not be confirmed. Check the payment before trying again.');
+  return t('The security code could not be confirmed. Check the payment request and try again.');
 }
 function scrollBehavior(): ScrollBehavior {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
@@ -140,13 +142,21 @@ function atOrBefore(
   const difference = Date.parse(message.createdAt) - Date.parse(boundary.createdAt);
   return difference < 0 || (difference === 0 && message.id <= boundary.id);
 }
+function moreIdeas() {
+  return t('If you want more ideas, just ask me.');
+}
+function senderClose(count: number) {
+  return count === 1
+    ? t('Connect it and I can help with what happens there too.')
+    : t('Connect them and I can help with what happens there too.');
+}
 function Welcome() {
   return (
     <div className="welcome">
       <BrandMark />
       <p className="welcome-eyebrow">┤ LINKOO ├</p>
-      <h2>Ask. Link. Done.</h2>
-      <p className="welcome-lede">Your agent is ready.</p>
+      <h2>{t('Ask. Link. Done.')}</h2>
+      <p className="welcome-lede">{t('Your agent is ready.')}</p>
     </div>
   );
 }
@@ -169,7 +179,7 @@ function Working({
   const chat = found?.doing === 'queued' ? undefined : found;
   const thinking = !writing && (Boolean(found) || sending);
   const receipt = items.some((item) => !item.background && !item.taskId && item.received)
-    ? 'Got your message. I’ll read it after this step.'
+    ? t('Got your message. I’ll read it after this step.')
     : null;
   if (!thinking && !label && !receipt && routed)
     return (
@@ -227,7 +237,7 @@ function SenderOffer({ apps, standalone }: { apps: string[]; standalone?: boolea
         )
         .slice(0, 3)
     : [];
-  if (!offered.length) return standalone ? null : <p className="task-bubble">{moreIdeasLead}</p>;
+  if (!offered.length) return standalone ? null : <p className="task-bubble">{moreIdeas()}</p>;
   const start = (slug: string) =>
     void signIn.connect({
       service: slug,
@@ -238,27 +248,32 @@ function SenderOffer({ apps, standalone }: { apps: string[]; standalone?: boolea
   const content = (
     <>
       <p className="task-bubble">
-        {!standalone && `${moreIdeasLead} `}You also get email from{' '}
-        {offered.map((slug, index) => (
-          <Fragment key={slug}>
-            {index > 0 && (index === offered.length - 1 ? ' and ' : ', ')}
-            <button
-              type="button"
-              className="sender-app"
-              aria-label={`Connect ${senderApps[slug]!.name}`}
-              disabled={Boolean(signIn.pending)}
-              onClick={() => start(slug)}
-            >
-              <ServiceLogo
-                slug={slug}
-                logoUrl={catalog.data?.find((entry) => entry.slug === slug)?.logoUrl}
-                size={14}
-              />
-              {senderApps[slug]!.name}
-            </button>
-          </Fragment>
-        ))}
-        . {senderOfferClose(offered.length)}
+        {!standalone && `${moreIdeas()} `}
+        {t('You also get email from')}{' '}
+        {new Intl.ListFormat(locale(), { style: 'long', type: 'conjunction' })
+          .formatToParts(offered)
+          .map((part, index) =>
+            part.type === 'literal' ? (
+              part.value
+            ) : (
+              <button
+                key={index}
+                type="button"
+                className="sender-app"
+                aria-label={t('Connect {name}', { name: senderApps[part.value]!.name })}
+                disabled={Boolean(signIn.pending)}
+                onClick={() => start(part.value)}
+              >
+                <ServiceLogo
+                  slug={part.value}
+                  logoUrl={catalog.data?.find((entry) => entry.slug === part.value)?.logoUrl}
+                  size={14}
+                />
+                {senderApps[part.value]!.name}
+              </button>
+            ),
+          )}
+        . {senderClose(offered.length)}
       </p>
       {signIn.pending && signIn.service && (
         <SignInActions signIn={signIn} onRestart={() => start(signIn.service!)} />
@@ -306,16 +321,16 @@ function TaskCards({
     const connection = connections.find((entry) => entry.slug === task.source);
     const label =
       state === 'working'
-        ? 'On it…'
+        ? t('On it…')
         : state === 'needs_you'
-          ? 'Waiting for you'
+          ? t('Waiting for you')
           : state === 'waiting'
-            ? 'Waiting'
+            ? t('Waiting')
             : state === 'sent'
-              ? 'Request sent'
+              ? t('Request sent')
               : task.kind === 'ongoing'
-                ? 'Set up'
-                : 'Done';
+                ? t('Set up')
+                : t('Done');
     return (
       <Rise key={task.id} show={shown} index={index} className="task-card-rise">
         <button
@@ -359,7 +374,7 @@ function TaskCards({
               {task.kind === 'ongoing' && (
                 <>
                   <Repeat size={12} aria-hidden="true" />
-                  Repeats
+                  {t('Repeats')}
                 </>
               )}
               {state !== 'idle' && (
@@ -381,7 +396,7 @@ function TaskCards({
           )}
         </button>
         <span className="sr-only" aria-live="polite">
-          {state === 'idle' ? '' : `${task.title}: ${label}`}
+          {state === 'idle' ? '' : t('{title}: {label}', { title: task.title, label })}
         </span>
       </Rise>
     );
@@ -400,7 +415,7 @@ function TaskCards({
           {suggestions.apps?.length ? (
             <SenderOffer apps={suggestions.apps} />
           ) : (
-            <p className="task-bubble">{moreIdeasLead}</p>
+            <p className="task-bubble">{moreIdeas()}</p>
           )}
         </Rise>
       </div>
@@ -482,11 +497,11 @@ export function Chat({
       <p className="welcome-eyebrow">┤ LINKOO ├</p>
       <h2>
         {state.configuration.modelReconnect
-          ? 'Reconnect your model to keep chatting'
-          : 'Choose a model to start chatting'}
+          ? t('Reconnect your model to keep chatting')
+          : t('Choose a model to start chatting')}
       </h2>
       <Button variant="outline" asChild>
-        <a href="/settings/models">Open {appPages['/settings/models']}</a>
+        <a href="/settings/models">{t('Open Settings > Models')}</a>
       </Button>
     </div>
   );
@@ -1321,17 +1336,17 @@ export function Chat({
     const name =
       slug && Object.hasOwn(integrationServices, slug)
         ? integrationServices[slug as keyof typeof integrationServices].name
-        : 'App';
+        : t('App');
     setConnectionNotice(
       outcome === 'continued'
         ? null
         : {
             text:
               outcome === 'connected'
-                ? `${name} connected.`
+                ? t('{name} connected.', { name })
                 : outcome === 'cancelled'
-                  ? `${name} connection cancelled. Try again in chat.`
-                  : `${name} could not connect. Try again in chat.`,
+                  ? t('{name} connection cancelled. Try again in chat.', { name })
+                  : t('{name} could not connect. Try again in chat.', { name }),
             kind: outcome === 'connected' ? 'success' : 'error',
           },
     );
@@ -1445,7 +1460,7 @@ export function Chat({
       return;
     }
     setFocusTarget(null);
-    setError('Could not find that message in this chat.');
+    setError(t('Could not find that message in this chat.'));
   }, [focusTarget, loadingHistory, historyPage, hasEarlier, historyError, visible]);
   async function recover(selection?: ModelSelection) {
     setRecovering(true);
@@ -1486,7 +1501,7 @@ export function Chat({
   ): Promise<ComposerSendResult & { error?: string; questionUnavailable?: true }> {
     if (welcoming) return { sent: false, restoreText: true };
     if (value.trim().toLowerCase() === '/clear' && (attachments.length || recording)) {
-      setError('Send /clear as a text message without attachments or a recording.');
+      setError(t('Send /clear as a text message without attachments or a recording.'));
       return { sent: false, restoreText: true, restoreRecording: true };
     }
     unreadPositioned.current = currentUnreadVisit.current;
@@ -1559,7 +1574,7 @@ export function Chat({
       else {
         retry.current = { ...unresolvedReply, warned: true };
         setError(
-          'The previous reply may have been sent. Check this chat before sending a new message.',
+          t('The previous reply may have been sent. Check this chat before sending a new message.'),
         );
         return { sent: false, restoreText: true, restoreRecording: true };
       }
@@ -1654,7 +1669,7 @@ export function Chat({
         retry.current = null;
         if (recordingKey) recordingIds.current.delete(recordingKey);
         setOptimistic((current) => current.filter((item) => item.message.id !== id));
-        setError('This message was cancelled when the chat was cleared.');
+        setError(t('This message was cancelled when the chat was cleared.'));
         return { sent: false, restoreText: true, restoreRecording: true };
       }
       if (replyId && (hiddenMessageIds.current.has(replyId) || replyRetired())) {
@@ -1663,7 +1678,7 @@ export function Chat({
           ? { ...previousAttempt, replyId: undefined, body: undefined, retired: true }
           : null;
         setOptimistic((current) => current.filter((item) => item.message.id !== id));
-        setError('The reply is unavailable in this conversation.');
+        setError(t('The reply is unavailable in this conversation.'));
         return {
           sent: false,
           restoreText: !privateVerification || !explicitVerification,
@@ -1681,7 +1696,7 @@ export function Chat({
           if (hiddenHistory.current.epoch !== expectedEpoch) {
             failed = true;
             setOptimistic((current) => current.filter((item) => item.message.id !== id));
-            setError('The reply changed while sending. Try again.');
+            setError(t('The reply changed while sending. Try again.'));
             return { sent: false, restoreText: true, restoreRecording: true };
           }
           if (!nearby.some((message) => message.id === replyId)) {
@@ -1696,13 +1711,13 @@ export function Chat({
           } else setError(errorMessage(cause));
           failed = true;
           setOptimistic((current) => current.filter((item) => item.message.id !== id));
-          if (replyUnavailable) setError('The reply is unavailable in this conversation.');
+          if (replyUnavailable) setError(t('The reply is unavailable in this conversation.'));
           return { sent: false, restoreText: true, restoreRecording: true };
         }
         if (replyUnavailable) {
           failed = true;
           setOptimistic((current) => current.filter((item) => item.message.id !== id));
-          setError('The reply is unavailable in this conversation.');
+          setError(t('The reply is unavailable in this conversation.'));
           return { sent: false, restoreText: true, restoreRecording: true };
         }
       }
@@ -1770,7 +1785,7 @@ export function Chat({
       }
       if (threadRef.current !== sentThread) return { sent: true };
       if (result.messageId !== id || typeof result.turnId !== 'string')
-        throw new Error('The message could not be confirmed. Try sending it again.');
+        throw new Error(t('The message could not be confirmed. Try sending it again.'));
       const turnId = result.turnId;
       if (!privateVerification)
         captureAnalytics('chat_message_sent', {
@@ -1884,7 +1899,7 @@ export function Chat({
       setOptimistic((current) => current.filter((item) => item.message.id !== id));
       const failure = privateVerification
         ? attachments.length
-          ? 'Send the security code by itself, without attachments.'
+          ? t('Send the security code by itself, without attachments.')
           : verificationFailure(verificationStatus, verificationRequests.length > 1)
         : errorMessage(cause);
       if (!directAnswer) setError(failure);
@@ -2449,9 +2464,9 @@ export function Chat({
               className="unread-divider"
               ref={unreadDivider}
               role="separator"
-              aria-label="New messages"
+              aria-label={t('New messages')}
             >
-              <span aria-hidden="true">New messages</span>
+              <span aria-hidden="true">{t('New messages')}</span>
             </div>
           )}
           {message.suggestions && !message.suggestions.offer ? (
@@ -2527,7 +2542,7 @@ export function Chat({
                       if (replying(replyTo?.id) && composer.current?.hasDraft()) {
                         composer.current.focus();
                         throw new Error(
-                          'Send your answer from the composer to include your edits.',
+                          t('Send your answer from the composer to include your edits.'),
                         );
                       }
                       const result = await send(
@@ -2547,7 +2562,7 @@ export function Chat({
                 const replying = (id?: string) => id === message.id;
                 if (replying(replyTo?.id) && composer.current?.hasDraft()) {
                   composer.current.focus();
-                  throw new Error('Send your answer from the composer to include your edits.');
+                  throw new Error(t('Send your answer from the composer to include your edits.'));
                 }
                 if (
                   message.interaction?.id &&
@@ -2745,11 +2760,11 @@ export function Chat({
     <>
       <ChatTools files={files} tasks={state.tasks} />
       {turnTraces && (
-        <Tooltip content={tracing ? 'Hide trace' : 'Show trace'}>
+        <Tooltip content={tracing ? t('Hide trace') : t('Show trace')}>
           <Button
             variant="ghost"
             size="icon"
-            aria-label={tracing ? 'Hide trace' : 'Show trace'}
+            aria-label={tracing ? t('Hide trace') : t('Show trace')}
             aria-pressed={tracing}
             onClick={() => toggleTrace(!tracing)}
           >
@@ -2787,13 +2802,13 @@ export function Chat({
       >
         {toolbarActions || desktopSettingsAvailable() ? (
           <>
-            <h1 className="sr-only">Chat</h1>
+            <h1 className="sr-only">{t('Chat')}</h1>
             {toolbarActions && createPortal(chatActions, toolbarActions)}
             <div className="mascot-dock">{mascot}</div>
           </>
         ) : (
           <header className="chat-report-action" data-mascot="">
-            <h1 className="sr-only">Chat</h1>
+            <h1 className="sr-only">{t('Chat')}</h1>
             {mascot}
             <div className="mascot-actions">{chatActions}</div>
           </header>
@@ -2844,7 +2859,7 @@ export function Chat({
               <div className="history-control">
                 <Tooltip content={unreadError}>
                   <span className="history-error" role="alert">
-                    Could not find the first unread message.
+                    {t('Could not find the first unread message.')}
                   </span>
                 </Tooltip>
                 <Button
@@ -2855,14 +2870,14 @@ export function Chat({
                     setUnreadAttempt((value) => value + 1);
                   }}
                 >
-                  Retry
+                  {t('Retry')}
                 </Button>
               </div>
             )}
             {unreadPending && !unreadError && readCursor && (
               <div className="history-control" role="status">
                 <LoaderCircle size={16} className="spin" aria-hidden="true" />
-                Finding new messages
+                {t('Finding new messages')}
               </div>
             )}
             {persistedMessages.length > 0 && (hasEarlier || loadingHistory || historyError) && (
@@ -2875,13 +2890,13 @@ export function Chat({
                       </span>
                     </Tooltip>
                     <Button variant="ghost" size="sm" onClick={() => void history(true)}>
-                      Retry
+                      {t('Retry')}
                     </Button>
                   </>
                 ) : loadingHistory ? (
                   <span className="history-loading" role="status">
                     <LoaderCircle size={16} className="spin" aria-hidden="true" />
-                    Loading earlier messages
+                    {t('Loading earlier messages')}
                   </span>
                 ) : null}
               </div>
@@ -2894,7 +2909,7 @@ export function Chat({
             <div
               className="messages"
               role="log"
-              aria-label="Conversation"
+              aria-label={t('Conversation')}
               aria-live="polite"
               aria-relevant="additions"
             >
@@ -2933,7 +2948,7 @@ export function Chat({
                 <Working
                   label={
                     connected
-                      ? state.planningStep || 'Pulling together a few ideas to get started'
+                      ? state.planningStep || t('Pulling together a few ideas to get started')
                       : undefined
                   }
                 />
@@ -2994,7 +3009,7 @@ export function Chat({
                   }}
                 >
                   <CornerUpLeft size={16} />
-                  Back to Memory
+                  {t('Back to Memory')}
                 </Button>
               )}
               {canReturn && !onReturnToMemory && (
@@ -3011,7 +3026,7 @@ export function Chat({
                   }}
                 >
                   <CornerUpLeft size={16} />
-                  Return to previous position
+                  {t('Return to previous position')}
                 </Button>
               )}
               {away && (
@@ -3021,15 +3036,21 @@ export function Chat({
                   size="sm"
                   aria-label={
                     unseen
-                      ? `Back to latest, ${unseen} new ${unseen === 1 ? 'reply' : 'replies'}`
-                      : 'Back to latest'
+                      ? tn(
+                          'Back to latest, {count} new reply',
+                          'Back to latest, {count} new replies',
+                          unseen,
+                        )
+                      : t('Back to latest')
                   }
                   onClick={jumpToLatest}
                 >
                   <ArrowDown size={16} />
                   {unseen
-                    ? `${unseen > 99 ? '99+' : unseen} new ${unseen === 1 ? 'reply' : 'replies'}`
-                    : 'Back to latest'}
+                    ? tn('{count} new reply', '{count} new replies', unseen, {
+                        count: unseen > 99 ? '99+' : unseen,
+                      })
+                    : t('Back to latest')}
                 </Button>
               )}
             </div>
@@ -3047,7 +3068,7 @@ export function Chat({
           {state.chatRecovery && (
             <Notice kind="info">
               <div className="chat-recovery">
-                <span>This chat needs a restart. Your messages, files and tasks stay.</span>
+                <span>{t('This chat needs a restart. Your messages, files and tasks stay.')}</span>
                 <Button
                   variant="outline"
                   size="sm"
@@ -3064,7 +3085,7 @@ export function Chat({
                       await refresh();
                       if (threadRef.current === expectedThread) {
                         setReplyTo(null);
-                        setReplyNotice('Chat restarted. Send your request again.');
+                        setReplyNotice(t('Chat restarted. Send your request again.'));
                         composer.current?.focus();
                       }
                     } catch (cause) {
@@ -3074,7 +3095,7 @@ export function Chat({
                     }
                   }}
                 >
-                  {recovering ? 'Restarting…' : 'Restart chat'}
+                  {recovering ? t('Restarting…') : t('Restart chat')}
                 </Button>
               </div>
             </Notice>
@@ -3090,7 +3111,7 @@ export function Chat({
             !state.configuration.modelIssue && (
               <div className="chat-model-check" role="status">
                 <LoaderCircle size={14} className="spin" aria-hidden="true" />
-                Checking your model connection…
+                {t('Checking your model connection…')}
               </div>
             )}
           {state.configuration.llmReady &&
@@ -3106,9 +3127,13 @@ export function Chat({
                 <Notice kind="info">
                   {state.configuration.modelIssue
                     ? issueSummary
-                      ? `Your model connection needs attention: ${issueSummary.title}.`
-                      : `Your model connection needs attention: ${state.configuration.modelIssue.reason.replace(/(?<![.!?])$/, '.')}`
-                    : 'Your model’s last request failed.'}
+                      ? t('Your model connection needs attention: {reason}.', {
+                          reason: issueSummary.title,
+                        })
+                      : t('Your model connection needs attention: {reason}', {
+                          reason: state.configuration.modelIssue.reason.replace(/(?<![.!?])$/, '.'),
+                        })
+                    : t('Your model’s last request failed.')}
                   <span className="notice-actions">
                     {modelAdvice && state.configuration.modelAlternative && (
                       <Button
@@ -3118,7 +3143,7 @@ export function Chat({
                         disabled={recovering || working || sending}
                         onClick={() => void recover(state.configuration.modelAlternative)}
                       >
-                        Use {state.configuration.modelAlternative.label}
+                        {t('Use {label}', { label: state.configuration.modelAlternative.label })}
                       </Button>
                     )}
                     {failedRequest && (
@@ -3129,18 +3154,30 @@ export function Chat({
                         disabled={recovering || working || sending}
                         onClick={() => void recover()}
                       >
-                        Try again
+                        {t('Try again')}
                       </Button>
                     )}
-                    {modelAdvice && <a href="/settings/models">{appPages['/settings/models']}</a>}
+                    {modelAdvice && <a href="/settings/models">{t('Settings > Models')}</a>}
                   </span>
                 </Notice>
               );
             })()}
           {spendingPaused && trust?.limit && (
             <Notice kind="info">
-              You reached your {money(trust.limit.monthlyUsd)} monthly spending limit. Raise or
-              remove it in <a href="/usage">Usage</a>, or ask Linkoo here.
+              {t(
+                'You reached your {amount} monthly spending limit. Raise or remove it in <a>Usage</a>, or ask Linkoo here.',
+                { amount: money(trust.limit.monthlyUsd) },
+              )
+                .split(/<\/?a>/)
+                .map((part, index) =>
+                  index % 2 ? (
+                    <a key={index} href="/usage">
+                      {part}
+                    </a>
+                  ) : (
+                    part
+                  ),
+                )}
             </Notice>
           )}
           {callOn && <LiveCallBar call={liveCall} />}

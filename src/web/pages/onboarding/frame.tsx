@@ -4,16 +4,20 @@ import { onboardingSteps, type OnboardingStep } from '../../../shared/onboarding
 import { NodGlyph } from '../../components/motion';
 import { Button } from '../../components/ui';
 import { brandCredit, showReportBug, supportUrl } from '../../../shared/brand.ts';
+import { t } from '../../../shared/i18n';
 
-const stepNames: Record<OnboardingStep, string> = {
-  welcome: 'Welcome to Linkoo',
-  about: 'About you',
-  email: 'Connect your email',
-  brain: 'Connect an AI provider',
-  notifications: 'Notifications',
-  privacy: 'Help improve Linkoo',
-  join: 'Stay up to date',
-};
+function stepName(step: OnboardingStep) {
+  const names: Record<OnboardingStep, string> = {
+    welcome: t('Welcome to Linkoo'),
+    about: t('About you'),
+    email: t('Connect your email'),
+    brain: t('Connect an AI provider'),
+    notifications: t('Notifications'),
+    privacy: t('Help improve Linkoo'),
+    join: t('Stay up to date'),
+  };
+  return names[step];
+}
 
 export function OnboardingFrame({
   step,
@@ -44,7 +48,10 @@ export function OnboardingFrame({
           <div
             className="ob-dots"
             role="img"
-            aria-label={`Step ${index + 1} of ${progressSteps.length}`}
+            aria-label={t('Step {current} of {total}', {
+              current: index + 1,
+              total: progressSteps.length,
+            })}
           >
             {progressSteps.map((dot, at) => (
               <span
@@ -62,16 +69,16 @@ export function OnboardingFrame({
                 className="ob-feedback"
                 // Linkoo: report bug opens Linking support, not the n8n feedback dialog.
                 onClick={() => window.open(supportUrl, '_blank', 'noopener,noreferrer')}
-                aria-label="Report bug"
+                aria-label={t('Report bug')}
               >
                 <Bug size={16} aria-hidden="true" />
-                <span className="ob-header-label">Report bug</span>
+                <span className="ob-header-label">{t('Report bug')}</span>
               </Button>
             )}
           </div>
         </header>
       )}
-      <main className="ob-main" ref={mainRef} tabIndex={-1} aria-label={stepNames[step]}>
+      <main className="ob-main" ref={mainRef} tabIndex={-1} aria-label={stepName(step)}>
         {children}
       </main>
       {footer && <footer className="ob-frame-footer">{footer}</footer>}
