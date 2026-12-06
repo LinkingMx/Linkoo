@@ -5,7 +5,7 @@ import { actionText, becauseText } from '../shared/trust.ts';
 import type { VaultActivityEntry } from '../shared/contracts.ts';
 import { vaultActivityTitle, vaultReasons } from '../shared/vault-activity.ts';
 import { activityRange, type ActivityRange } from './ledger.ts';
-import { t } from '../shared/i18n.ts';
+import { t, tc } from '../shared/i18n.ts';
 
 const sources: Record<TrustSource, string> = {
   chat: t('Chat'),
@@ -22,7 +22,7 @@ const kinds: Record<TrustStep['kind'], string> = {
   action: t('Action'),
   tool: t('Tool'),
   note: t('Note'),
-  reply: t('Reply'),
+  reply: tc('activity', 'Reply'),
 };
 
 const chunkSize = 200;

@@ -35,7 +35,7 @@ export const webComponents0: Record<string, string> = {
   Download: 'Descargar',
   'Loading preview': 'Cargando vista previa',
   'Can’t check sign-in right now.': 'No podemos revisar el inicio de sesión en este momento.',
-  'Opening sign-in…': 'Abriendo inicio de sesión…',
+  'Opening sign-in…': 'Abriendo el inicio de sesión…',
   'Waiting for sign-in…': 'Esperando inicio de sesión…',
   Cancel: 'Cancelar',
   'Open sign-in': 'Abrir inicio de sesión',

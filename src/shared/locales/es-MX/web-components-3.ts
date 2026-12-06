@@ -411,7 +411,7 @@ export const webComponents3: Record<string, string> = {
   'Sign in with OpenRouter': 'Iniciar sesión con OpenRouter',
   'Slide {n}': 'Diapositiva {n}',
   'Smileys and people': 'Caritas y personas',
-  Source: 'Fuente',
+  Source: 'Origen',
   'Source for {name}': 'Fuente de {name}',
   Sources: 'Fuentes',
   Sticker: 'Sticker',

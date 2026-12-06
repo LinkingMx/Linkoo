@@ -312,7 +312,7 @@ export const server: Record<string, string> = {
   'Remove the username and password from the website address. Enter them in the login fields.':
     'Quita el usuario y la contraseña de la dirección del sitio. Escríbelos en los campos de acceso.',
   Replied: 'Respondió',
-  Reply: 'Respuesta',
+  Reply: 'Responder',
   'Reply to the verification request you want to complete and record the code again.':
     'Responde a la solicitud de verificación que quieras completar y vuelve a grabar el código.',
   Request: 'Solicitud',
@@ -363,7 +363,7 @@ export const server: Record<string, string> = {
   State: 'Estado',
   Step: 'Paso',
   Task: 'Tarea',
-  'Task Linkoo started': 'Tarea que Linkoo inició',
+  'Task Linkoo started': 'Tarea que inició Linkoo',
   'Task work': 'Trabajo de tarea',
   'Telegram did not confirm the webhook registration. Check the public URL and try again.':
     'Telegram no confirmó el registro del webhook. Revisa la URL pública e inténtalo de nuevo.',
@@ -520,7 +520,7 @@ export const server: Record<string, string> = {
   'This message ID was already used for another request.':
     'Este ID de mensaje ya se usó en otra solicitud.',
   'This message was cancelled when the chat was cleared.':
-    'Este mensaje se canceló cuando se limpió el chat.',
+    'Este mensaje se canceló cuando se borró el chat.',
   'This model connection changed. Refresh its models again.':
     'Esta conexión de modelo cambió. Actualiza sus modelos de nuevo.',
   'This model connection is unavailable.': 'Esta conexión de modelo no está disponible.',
@@ -613,9 +613,9 @@ export const server: Record<string, string> = {
   'You see what Linkoo can access first': 'Primero ves a qué puede acceder Linkoo',
   'You stay in control.': 'Tú tienes el control.',
   'Your ChatGPT plan covered about {amount} at API prices.':
-    'Tu plan de ChatGPT cubrió cerca de {amount} a precios de API.',
+    'Tu plan de ChatGPT cubrió unos {amount} a precios de API.',
   'Your ChatGPT plan covered about {amount} more at API prices.':
-    'Tu plan de ChatGPT cubrió cerca de {amount} más a precios de API.',
+    'Tu plan de ChatGPT cubrió unos {amount} más a precios de API.',
   'Your app connection changed while this was starting. Try again.':
     'Tu conexión de la app cambió mientras se iniciaba. Inténtalo de nuevo.',
   'Your message': 'Tu mensaje',
@@ -632,4 +632,5 @@ export const server: Record<string, string> = {
     '{name} no respondió en {host}. Revisa la dirección y activa el acceso MCP en {name}, en Settings, Instance-level MCP.',
   '{spent} of a {limit} limit': '{spent} de un límite de {limit}',
   '{title} (failed)': '{title} (falló)',
+  'activity\u0004Reply': 'Respuesta',
 };

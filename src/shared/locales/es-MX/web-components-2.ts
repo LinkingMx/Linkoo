@@ -466,7 +466,7 @@ export const webComponents2: Record<string, string> = {
   '{count} unsaved changes': '{count} cambios sin guardar',
   '{count} word': '{count} palabra',
   '{count} words': '{count} palabras',
-  '{input} in · {output} out': '{input} entrada · {output} salida',
+  '{input} in · {output} out': '{input} de entrada · {output} de salida',
   '{minutes} min': '{minutes} min',
   '{name} connected.': '{name} conectado.',
   '{service} accounts': 'Cuentas de {service}',
