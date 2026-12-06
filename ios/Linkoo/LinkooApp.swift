@@ -13,6 +13,7 @@ struct LinkooApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .onOpenURL { WebController.open($0) }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {

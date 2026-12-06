@@ -12,6 +12,19 @@
 	<string>$(LINKOO_APP_GROUP)</string>
 	<key>LinkooKeychainGroup</key>
 	<string>$(AppIdentifierPrefix)$(LINKOO_BUNDLE_ID).shared</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>$(LINKOO_BUNDLE_ID)</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>linkoo</string>
+			</array>
+		</dict>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Linkoo usa la cámara para tomar fotos que quieras enviarle.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Linkoo usa el micrófono para tus notas de voz y llamadas.</string>
 	<key>NSAppTransportSecurity</key>

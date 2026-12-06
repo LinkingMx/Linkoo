@@ -5,7 +5,10 @@ import WebKit
 final class WebController: NSObject, ObservableObject {
     @Published var isLoaded = false
     private var readyFallback: DispatchWorkItem?
+    private var webReady = false
+    private var pendingActions: [() -> Void] = []
     @Published var hasFailed = false
+    static var pendingURL: URL?
 
     let webView: WKWebView
     private var downloadDestination: URL?
@@ -47,6 +50,10 @@ final class WebController: NSObject, ObservableObject {
         }
         PushRelay.shared.controller = self
         load()
+        if let url = Self.pendingURL {
+            Self.pendingURL = nil
+            handleDeepLink(url)
+        }
     }
 
     deinit {
@@ -73,6 +80,7 @@ final class WebController: NSObject, ObservableObject {
     }
 
     func load() {
+        webReady = false
         hasFailed = false
         isLoaded = false
         guard let url = AppConfig.serverURL else { return }
@@ -115,7 +123,7 @@ final class WebController: NSObject, ObservableObject {
         }
     }
 
-    func deliver(_ function: String, _ payload: [String: String], attempt: Int = 0) {
+    func deliver(_ function: String, _ payload: [String: Any], attempt: Int = 0) {
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
               let json = String(data: data, encoding: .utf8) else { return }
         let script = "(function(){if(typeof window.\(function)!=='function')return false;window.\(function)(\(json));return true;})()"
@@ -125,6 +133,47 @@ final class WebController: NSObject, ObservableObject {
                 self?.deliver(function, payload, attempt: attempt + 1)
             }
         }
+    }
+
+    static func open(_ url: URL) {
+        if let controller = PushRelay.shared.controller {
+            controller.handleDeepLink(url)
+        } else {
+            pendingURL = url
+        }
+    }
+
+    func handleDeepLink(_ url: URL) {
+        guard url.scheme?.lowercased() == "linkoo", let action = url.host?.lowercased() else { return }
+        switch action {
+        case "ask", "voice", "call":
+            whenReady { [weak self] in self?.deliver("linkooAction", ["action": action]) }
+        case "camera":
+            MediaPicker.shared.presentCamera { [weak self] files in self?.attach(files) }
+        case "photos":
+            MediaPicker.shared.presentPhotos { [weak self] files in self?.attach(files) }
+        default:
+            break
+        }
+    }
+
+    private func attach(_ files: [PickedFile]) {
+        let payload = files.map { ["name": $0.name, "type": $0.type, "data": $0.data] }
+        whenReady { [weak self] in self?.deliver("linkooAttach", ["files": payload]) }
+    }
+
+    private func whenReady(_ action: @escaping () -> Void) {
+        if webReady {
+            action()
+        } else {
+            pendingActions.append(action)
+        }
+    }
+
+    private func flushPending() {
+        let actions = pendingActions
+        pendingActions = []
+        actions.forEach { $0() }
     }
 
     func syncCredential() {
@@ -302,6 +351,8 @@ extension WebController: WKScriptMessageHandler {
         case "ready":
             reveal()
             syncCredential()
+            webReady = true
+            flushPending()
         case "haptic":
             Haptics.play(body["style"] as? String, in: webView)
         case "server":
