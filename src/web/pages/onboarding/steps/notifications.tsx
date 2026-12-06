@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui';
 import { desktopSettingsAvailable } from '../../../lib/desktop';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages, useReveal, type RevealStep } from '../motion';
+import { t } from '../../../../shared/i18n';
 
 type Choice = {
   on: boolean;
@@ -18,7 +19,9 @@ type Choice = {
 };
 
 const sequence: RevealStep[] = [{ typing: 450 }, { wait: 200 }];
-const sample = 'Your morning brief is ready: 3 calls today, the first at 9:30 with Maya.';
+function sample() {
+  return t('Your morning brief is ready: 3 calls today, the first at 9:30 with Maya.');
+}
 
 function SampleBanner() {
   if (/Win/.test(navigator.platform))
@@ -34,7 +37,7 @@ function SampleBanner() {
           <img src="/nod-logo.png" alt="" />
           <span className="ob-notify-text">
             <strong>Linkoo</strong>
-            <span>{sample}</span>
+            <span>{sample()}</span>
           </span>
         </span>
       </div>
@@ -45,9 +48,9 @@ function SampleBanner() {
       <div className="ob-notify-text">
         <span className="ob-notify-head">
           <strong>Linkoo</strong>
-          <span>now</span>
+          <span>{t('now')}</span>
         </span>
-        <span>{sample}</span>
+        <span>{sample()}</span>
       </div>
     </div>
   );
@@ -113,8 +116,9 @@ function NotificationsStep({
         typing={typing}
         items={[
           <Bubble>
-            I keep working when you step away, on longer tasks and the jobs you schedule. Can I let
-            you know when something’s ready?
+            {t(
+              'I keep working when you step away, on longer tasks and the jobs you schedule. Can I let you know when something’s ready?',
+            )}
           </Bubble>,
         ]}
       />
@@ -124,7 +128,7 @@ function NotificationsStep({
       <Rise show={done} className="ob-choices">
         {choice.on ? (
           <Button autoFocus onClick={onNext}>
-            Continue
+            {t('Continue')}
           </Button>
         ) : (
           <>
@@ -137,14 +141,14 @@ function NotificationsStep({
                 onNext();
               }}
             >
-              Not now
+              {t('Not now')}
             </Button>
             <Button
               disabled={choice.busy}
               aria-busy={choice.busy}
               onClick={() => void choice.enable()}
             >
-              {choice.retry ? 'Try again' : 'Turn on notifications'}
+              {choice.retry ? t('Try again') : t('Turn on notifications')}
             </Button>
           </>
         )}
@@ -154,8 +158,8 @@ function NotificationsStep({
           </p>
         ) : (
           <p className="ob-notify-note">
-            {choice.on ? 'Notifications are on.' : 'No sound.'}
-            {choice.tab && ' Keep this tab open.'} Change it anytime in Settings.
+            {choice.on ? t('Notifications are on.') : t('No sound.')}
+            {choice.tab && <> {t('Keep this tab open.')}</>} {t('Change it anytime in Settings.')}
           </p>
         )}
       </Rise>
