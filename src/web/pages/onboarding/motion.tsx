@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from
 import { NodGlyph, prefersReducedMotion } from '../../components/motion';
 import { Button } from '../../components/ui';
 import { cn } from '../../lib/utils';
+import { t } from '../../../shared/i18n';
 
 export type RevealStep = { wait?: number; typing?: number };
 
@@ -76,7 +77,7 @@ function Typing({ on = true }: { on?: boolean }) {
       className="ob-bubble ob-typing"
       data-on={on}
       role={on ? 'status' : undefined}
-      aria-label={on ? 'Linkoo is typing' : undefined}
+      aria-label={on ? t('Linkoo is typing') : undefined}
       aria-hidden={!on}
     >
       <span />
@@ -171,11 +172,11 @@ export function Messages({
 export function Footer({
   show = true,
   onBack,
-  backLabel = 'Back',
+  backLabel = t('Back'),
   onSkip,
-  skipLabel = 'Skip for now',
+  skipLabel = t('Skip for now'),
   onNext,
-  nextLabel = 'Continue',
+  nextLabel = t('Continue'),
   nextDisabled = false,
   busy = false,
   summary,

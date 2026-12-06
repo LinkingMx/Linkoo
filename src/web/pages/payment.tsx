@@ -6,6 +6,7 @@ import { returnToChat } from '../lib/navigation';
 import { subscribeAppEvents } from '../lib/app-events';
 import { Button, Field, Input, Loading, Notice } from '../components/ui';
 import { BrandMark } from '../components/brand';
+import { locale, t } from '../../shared/i18n';
 
 type PrivateFormProps = {
   id: string;
@@ -24,7 +25,12 @@ function PrivateFormFrame({
   return (
     <Element className={embedded ? 'credential-embedded' : 'credential-page'}>
       {!embedded && (
-        <a href="/" onClick={returnToChat} className="credential-brand" aria-label="Linkoo home">
+        <a
+          href="/"
+          onClick={returnToChat}
+          className="credential-brand"
+          aria-label={t('Linkoo home')}
+        >
           <BrandMark />
           <span>Linkoo</span>
         </a>
@@ -46,7 +52,7 @@ function BackToChat({ onClose }: { onClose?(): void }) {
           } else returnToChat(event);
         }}
       >
-        Back to chat
+        {t('Back to chat')}
       </a>
     </Button>
   );
@@ -94,7 +100,7 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
         }
       } catch {
         if (!controller.signal.aborted && version === updates.current)
-          setError('This payment request is unavailable. Ask Linkoo to check the checkout.');
+          setError(t('This payment request is unavailable. Ask Linkoo to check the checkout.'));
       }
     };
     void refresh();
@@ -138,7 +144,9 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
     } catch {
       if (!controller.signal.aborted) {
         setStatus('uncertain');
-        setError('The result is not confirmed. Ask Linkoo to check the order before another attempt.');
+        setError(
+          t('The result is not confirmed. Ask Linkoo to check the order before another attempt.'),
+        );
         try {
           const result = await api<{ status: PaymentStatus; notEntered?: boolean }>(
             `${path}/status`,
@@ -171,37 +179,53 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
       >
         <h1>
           {notEntered
-            ? 'Stopped before entry'
+            ? t('Stopped before entry')
             : status === 'submitted'
-              ? 'Card submitted'
+              ? t('Card submitted')
               : status === 'uncertain'
-                ? 'The result is unknown.'
+                ? t('The result is unknown.')
                 : status === 'expired'
-                  ? 'This payment request has expired.'
-                  : 'Approve payment'}
+                  ? t('This payment request has expired.')
+                  : t('Approve payment')}
         </h1>
         {saving || status === 'entering' ? (
-          <Loading label="Submitting your card…" />
+          <Loading label={t('Submitting your card…')} />
         ) : status === 'submitted' ? (
-          <p>Linkoo will check the result and continue your task in the same conversation.</p>
+          <p>
+            {t('Linkoo will check the result and continue your task in the same conversation.')}
+          </p>
         ) : notEntered ? (
           <p>
-            No values were entered in this step. Return to chat if you want to start a new payment.
+            {t(
+              'No values were entered in this step. Return to chat if you want to start a new payment.',
+            )}
           </p>
         ) : status === 'uncertain' ? (
           <p>
-            The card may have reached the website. Ask Linkoo to check the order before another
-            attempt.
+            {t(
+              'The card may have reached the website. Ask Linkoo to check the order before another attempt.',
+            )}
           </p>
         ) : status === 'expired' ? (
-          <p>Return to chat to check the checkout and request a new approval.</p>
+          <p>{t('Return to chat to check the checkout and request a new approval.')}</p>
         ) : request && status === 'pending' ? (
           <form className="form-stack" autoComplete="off" onSubmit={(event) => void submit(event)}>
             <p>
-              {request.amount} at {originLabel(request.origin)} with {request.card}
+              {t('{amount} at {origin} with {card}', {
+                amount: request.amount,
+                origin: originLabel(request.origin),
+                card: request.card,
+              })}
             </p>
-            <p>Card details go to {request.destinations.map(originLabel).join(' and ')}.</p>
-            <Field label="Security code">
+            <p>
+              {t('Card details go to {destinations}.', {
+                destinations: new Intl.ListFormat(locale(), {
+                  style: 'long',
+                  type: 'conjunction',
+                }).format(request.destinations.map(originLabel)),
+              })}
+            </p>
+            <Field label={t('Security code')}>
               <Input
                 name="code"
                 type="password"
@@ -216,11 +240,11 @@ function PaymentForm({ id, embedded, onClose }: PrivateFormProps) {
               />
             </Field>
             <Button type="submit" disabled={saving}>
-              Pay {request.amount}
+              {t('Pay {amount}', { amount: request.amount })}
             </Button>
           </form>
         ) : (
-          !error && <Loading label="Opening secure payment…" />
+          !error && <Loading label={t('Opening secure payment…')} />
         )}
         {error && <Notice>{error}</Notice>}
         <BackToChat onClose={onClose} />

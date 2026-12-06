@@ -6,6 +6,7 @@ import { analyticsForCurrentSession } from '../../../lib/analytics';
 import { errorMessage } from '../../../lib/api';
 import { desktopSetup, completeDesktopPreferences } from '../../../lib/desktop';
 import { Messages } from '../motion';
+import { t } from '../../../../shared/i18n';
 
 export function DesktopPreferencesSetup({
   onReady,
@@ -35,7 +36,7 @@ export function DesktopPreferencesSetup({
       .then((value) => {
         if (!current) return;
         if (value.preferenceStep !== 'complete')
-          throw new Error('Linkoo couldn’t finish setup. Try again.');
+          throw new Error(t('Linkoo couldn’t finish setup. Try again.'));
         ready.current();
       })
       .catch((cause) => {
@@ -60,7 +61,7 @@ export function DesktopPreferencesSetup({
                 setRetry((value) => value + 1);
               }}
             >
-              Try again
+              {t('Try again')}
             </Button>
           </Notice>
         )}
