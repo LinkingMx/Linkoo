@@ -72,3 +72,12 @@ La app registra el dispositivo en APNs y entrega el token a la web por el puente
 4. Los builds desde Xcode usan el entorno sandbox y los de TestFlight o App Store, production; el servidor usa el `environment` que reporta cada dispositivo.
 
 No subas el `.p8` ni los valores de `.env` al repositorio.
+
+## Compartir con Linkoo (App Group y llavero compartido)
+
+La extensión "Compartir con Linkoo" (target `LinkooShare`) envía archivos, fotos o texto desde la hoja de compartir al servidor. Comparte con la app:
+
+- La dirección del servidor, en `UserDefaults` del App Group `LINKOO_APP_GROUP` (por defecto `group.$(LINKOO_BUNDLE_ID)`). La app migra la clave anterior de `UserDefaults.standard` la primera vez.
+- La cookie de acceso `nod-access-*`, en el llavero compartido (grupo `$(AppIdentifierPrefix)$(LINKOO_BUNDLE_ID).shared`). La app la copia de la web tras cargar y la borra al cambiar de servidor o si la sesión desaparece.
+
+Ambos targets declaran `com.apple.security.application-groups` y `keychain-access-groups` en sus entitlements, y las claves `LinkooAppGroup` y `LinkooKeychainGroup` en su `Info.plist`. Con firma automática y `-allowProvisioningUpdates`, Xcode registra el App Group y el grupo de llavero en tu cuenta. Si la sesión caduca, vuelve a abrir Linkoo para renovar la credencial.

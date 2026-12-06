@@ -2,3 +2,6 @@ LINKOO_APP_NAME = Linkoo
 LINKOO_BUNDLE_ID = mx.linking.linkoo
 LINKOO_SERVER_URL = https:/$()/example.invalid
 DEVELOPMENT_TEAM =
+
+// Grupo de apps compartido con la extension "Compartir con Linkoo". Por defecto group.$(LINKOO_BUNDLE_ID) (se define en Base.xcconfig); solo sobrescribelo si lo necesitas.
+// LINKOO_APP_GROUP = group.mx.linking.linkoo

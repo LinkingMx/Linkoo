@@ -8,6 +8,10 @@
 	<string>$(LINKOO_APP_NAME)</string>
 	<key>LinkooServerURL</key>
 	<string>$(LINKOO_SERVER_URL)</string>
+	<key>LinkooAppGroup</key>
+	<string>$(LINKOO_APP_GROUP)</string>
+	<key>LinkooKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(LINKOO_BUNDLE_ID).shared</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Linkoo usa el micrófono para tus notas de voz y llamadas.</string>
 	<key>NSAppTransportSecurity</key>

@@ -7,12 +7,21 @@ final class ServerStore: ObservableObject {
     @Published private(set) var url: URL?
 
     private init() {
+        Self.migrateLegacy()
         url = Self.stored
     }
 
+    private static func migrateLegacy() {
+        let legacy = UserDefaults.standard
+        guard let raw = legacy.string(forKey: key) else { return }
+        if SharedStore.serverURL() == nil, let url = URL(string: raw) {
+            SharedStore.setServerURL(url)
+        }
+        legacy.removeObject(forKey: key)
+    }
+
     static var stored: URL? {
-        guard let raw = UserDefaults.standard.string(forKey: key) else { return nil }
-        return URL(string: raw)
+        SharedStore.serverURL()
     }
 
     static var prefill: String {
@@ -27,12 +36,12 @@ final class ServerStore: ObservableObject {
     }
 
     func save(_ url: URL) {
-        UserDefaults.standard.set(url.absoluteString, forKey: Self.key)
+        SharedStore.setServerURL(url)
         self.url = url
     }
 
     func clear() {
-        UserDefaults.standard.removeObject(forKey: Self.key)
+        SharedStore.setServerURL(nil)
         url = nil
     }
 }

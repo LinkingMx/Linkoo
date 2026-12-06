@@ -85,6 +85,7 @@ final class WebController: NSObject, ObservableObject {
             hasFailed = false
             isLoaded = false
             webView.load(URLRequest(url: URL(string: "about:blank")!))
+            SharedStore.clearCredential()
             ServerStore.shared.clear()
         }
     }
@@ -122,6 +123,27 @@ final class WebController: NSObject, ObservableObject {
             guard result as? Bool != true, attempt < 33 else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 self?.deliver(function, payload, attempt: attempt + 1)
+            }
+        }
+    }
+
+    func syncCredential() {
+        guard let host = AppConfig.serverURL?.host?.lowercased() else { return }
+        webView.configuration.websiteDataStore.httpCookieStore.getAllCookies { [weak self] cookies in
+            let match = cookies.first { cookie in
+                guard cookie.name.hasPrefix("nod-access-") else { return false }
+                let domain = cookie.domain.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "."))
+                return domain == host || host.hasSuffix("." + domain)
+            }
+            DispatchQueue.main.async {
+                if let match {
+                    let credential = SharedCredential(name: match.name, value: match.value, host: host)
+                    if SharedStore.credential() != credential {
+                        SharedStore.setCredential(credential)
+                    }
+                } else if self?.isLoaded == true {
+                    SharedStore.clearCredential()
+                }
             }
         }
     }
@@ -208,6 +230,7 @@ extension WebController: WKNavigationDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         hasFailed = false
+        syncCredential()
         readyFallback?.cancel()
         let fallback = DispatchWorkItem { [weak self] in self?.reveal() }
         readyFallback = fallback
@@ -278,6 +301,7 @@ extension WebController: WKScriptMessageHandler {
         switch type {
         case "ready":
             reveal()
+            syncCredential()
         case "haptic":
             Haptics.play(body["style"] as? String, in: webView)
         case "server":

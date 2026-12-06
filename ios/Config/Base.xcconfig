@@ -1,2 +1,3 @@
 #include "Client.example.xcconfig"
 #include? "Client.xcconfig"
+LINKOO_APP_GROUP = group.$(LINKOO_BUNDLE_ID)
