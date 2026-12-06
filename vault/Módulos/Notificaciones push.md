@@ -23,8 +23,12 @@ Push nativo en iPhone por APNs, liberado el 2026-12-06 (en `main`, `f97b695d`) y
 
 ## Reglas
 - Texto genérico por defecto; la vista previa es opt-in por dispositivo (el contenido pasa por Apple).
-- Sin botones de acción: las aprobaciones se resuelven solo con el botón dentro de la app.
+- Las aprobaciones no tienen botones de acción: se resuelven solo con el botón dentro de la app (decisión reafirmada 2026-12-06).
+- Única acción: "Responder" (texto), solo en respuesta, pregunta, falla, recordatorio (`nudge`) y programación con `threadId`.
 - Ver [[Decisiones]] (2026-12-06).
+
+## Responder (2026-12-06)
+El servidor añade `aps.category = "LINKOO_REPLY"` solo a los tipos reply, question, failed, nudge y schedule que traen `threadId`; las aprobaciones y las pruebas nunca llevan categoría. En iOS la acción "Responder" (`UNTextInputNotificationAction`, `.authenticationRequired`) envía en segundo plano `POST /api/messages` con `{text, threadId, clientMessageId}`; si falla, notificación local "No se pudo enviar tu respuesta. Abre Linkoo para reintentar.". Commit `68dac897`, en `main`, desplegado y validado por el dueño en el iPhone. Ver [[App iOS nativa]].
 
 ## Pendiente
 - **Antes del primer VPS de cliente**: relay central de Linking que guarde la llave APNs (una llave sirve para todas las apps; si se filtra hay que rotarla en todos los servidores).

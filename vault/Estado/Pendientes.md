@@ -48,12 +48,11 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] El dueño: borrar el archivo .p8 de Descargas de la Mac y guardarlo en su gestor de contraseñas.
 
 ## App iOS y español
-- [ ] **Pasar `feat/ios-share` a `main`** (incluye el splash `feat/ios-splash`, compartir, widget, recuperación automática y llamada nativa; ya desplegada en el VPS del dueño e instalada en su iPhone). Ver [[App iOS nativa]].
 - [ ] Validar en el iPhone el widget "Pregúntale a Linkoo" (pequeño, mediano, pantalla de bloqueo; accesos cámara, fotos, voz, llamar) y la recuperación automática de conexión (volver a primer plano, banner "Sin conexión · Reintentar", recarga si muere el proceso web). Ver [[App iOS nativa]].
 - [ ] Llamada nativa: configurar servidores STUN/TURN (hoy no hay ICE servers; funciona, pero puede fallar en redes restrictivas). Ver [[Voz en vivo]].
 - [ ] Llamada nativa: el mensaje de error en la barra de llamada se trunca con "…"; mostrar el texto completo (envolver o tooltip). Ver [[Voz en vivo]].
 - [ ] Siguiente función nativa: atajo de Siri. Ver [[App iOS nativa]].
-- [ ] Ramas remotas por borrar (requiere aprobación del dueño): `feat/ios-splash`, `docs/cierre-2026-12-06`, `docs/splash`.
+- [ ] Ramas remotas por borrar (requiere aprobación del dueño): `feat/ios-splash`, `docs/cierre-2026-12-06`, `docs/splash`, `feat/ios-share`, `feat/notif-reply`, `docs/ios-nativo-plus` (`feat/ios-share` y `feat/notif-reply` ya están en `main`).
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].
