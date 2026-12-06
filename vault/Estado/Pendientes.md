@@ -43,9 +43,11 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] Opcional para reforzar la guía 4.2: widget o atajo de Siri.
 - [ ] Revisar tras usar: posible doble push cuando un turno pasa a tarea; no se envía push al esperar credenciales (`waiting_reason='credentials'`); "Eliminar mis datos" deja `dataRoot/codex` (puede tener el acceso de ChatGPT): verificar y borrar; se recomienda reiniciar el servidor tras borrar datos.
 - [ ] Los fallos de envío de push (`logFailure`) no se ven desde el listener de `turnSettled`: agregar log visible si hace falta depurar.
+- [ ] Verificar push real: pedir algo a Linkoo, salir de la app y confirmar que llega 'Linkoo te respondió' y que al tocarlo abre ese mensaje (la prueba manual y la directa a Apple sí llegaron; el aviso de una respuesta real aún no se confirmó).
+- [ ] Probar en el iPhone los arreglos de App Store: pantalla 'Antes de empezar', 'Reportar respuesta' (menú al dejar oprimido), Ajustes → permiso de IA y 'Eliminar mis datos' (no confirmar en el Linkoo real), enlace 'Aviso de privacidad' en 'Conecta tu Linkoo'.
+- [ ] El dueño: borrar el archivo .p8 de Descargas de la Mac y guardarlo en su gestor de contraseñas.
 
 ## App iOS y español
-- [ ] Live Activities / isla dinámica: primero la llamada, luego tareas y aprobaciones (el push base ya está liberado, ver [[Notificaciones push]]). Ver [[App iOS nativa]].
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].

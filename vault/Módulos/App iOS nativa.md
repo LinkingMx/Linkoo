@@ -43,4 +43,4 @@ Push nativo por APNs. Detalle en [[Notificaciones push]]. Lado iOS: `ios/Linkoo/
 Auditoría contra las App Review Guidelines (actualizadas el 2026-10-16) y correcciones ya liberadas: reporte de respuestas, consentimiento de datos de IA, "Eliminar mis datos", enlaces legales y limpieza. Detalle y pendientes en [[Preparación App Store]]. También: en iOS el texto del menú de pulsación larga de un mensaje ya no es seleccionable (`src/web/linking.css` y se limpia la selección al abrirlo).
 
 ## Pendiente
-Envío a TestFlight / App Store, Live Activities y QR: ver [[Pendientes]].
+Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).

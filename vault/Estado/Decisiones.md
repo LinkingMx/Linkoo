@@ -62,3 +62,4 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-06 | Ícono de app: un solo ícono por capas de Icon Composer; la variante oscura usa el robot crema | Liquid Glass; claro y tintado los genera iOS; ver [[App iOS nativa]] |
 | 2026-12-06 | Distribución recomendada: App Store no listada (solo por enlace; pasa la revisión completa; el formulario de solicitud se manda tras el envío), sobre Custom Apps con Apple Business Manager y sobre ficha pública | Un cliente por VPS con una sola app; ver [[Preparación App Store]] |
 | 2026-12-06 | El consentimiento de datos de IA se exige en el servidor (409 `ai_consent_required`); los datos de uso son opt-in | Guía 5.1.2(i) de App Review; ver [[Preparación App Store]] |
+| 2026-12-06 | Isla dinámica / Live Activities descartadas por el dueño; las notificaciones push cubren el aviso | Decisión del dueño; ver [[App iOS nativa]] |
