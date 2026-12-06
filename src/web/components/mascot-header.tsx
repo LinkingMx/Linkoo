@@ -8,6 +8,7 @@ import {
   type AvatarState,
 } from '../lib/avatar-state';
 import { useActivityLog } from '../lib/activity-log';
+import { t } from '../../shared/i18n';
 
 const FRAME_NAMES = [
   'neutral',
@@ -33,16 +34,18 @@ const MOOD_FRAMES: Record<AvatarMood, Frame> = {
   offline: 'sleepy',
 };
 
-const MOOD_LABELS: Partial<Record<AvatarMood, string>> = {
-  idle: 'Ready when you are',
-  done: 'Done',
-  thinking: 'Thinking',
-  working: 'Working',
-  typing: 'Typing',
-  waiting: 'Waiting for you',
-  error: ERROR_TEXT,
-  offline: 'Offline',
-};
+function moodLabels(): Partial<Record<AvatarMood, string>> {
+  return {
+    idle: t('Ready when you are'),
+    done: t('Done'),
+    thinking: t('Thinking'),
+    working: t('Working'),
+    typing: t('Typing'),
+    waiting: t('Waiting for you'),
+    error: t('Something went wrong'),
+    offline: t('Offline'),
+  };
+}
 
 const MOOD_ANIM: Record<AvatarMood, string | null> = {
   idle: 'idle',
@@ -260,8 +263,10 @@ export function MascotHeader({
     }
   }, [mood]);
   const frame: Frame = blinking ? 'sleepy' : target;
+  const labels = moodLabels();
+  const shownStatus = status === ERROR_TEXT ? t('Something went wrong') : status;
   const pill =
-    mood === 'working' || mood === 'waiting' ? (status ?? MOOD_LABELS[mood]) : MOOD_LABELS[mood];
+    mood === 'working' || mood === 'waiting' ? (shownStatus ?? labels[mood]) : labels[mood];
   const spoken = useAnnouncement(mood, pill);
   const plate = variant === 'plate';
   const size = plate ? 96 : 72;

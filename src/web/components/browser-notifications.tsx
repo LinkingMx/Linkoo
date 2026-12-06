@@ -10,6 +10,7 @@ import { desktopSettingsAvailable } from '../lib/desktop';
 import { sessionStore } from '../lib/session';
 import { Button, Notice, Switch } from './ui';
 import { analyticsForCurrentSession } from '../lib/analytics';
+import { t } from '../../shared/i18n';
 
 export function useNotificationChoice(ownerId: string) {
   const [, refresh] = useState(0);
@@ -109,26 +110,28 @@ export function BrowserNotificationSettings({ ownerId }: { ownerId: string }) {
   const choice = useNotificationChoice(ownerId);
   if (desktopSettingsAvailable()) return null;
   return (
-    <section className="account-region" aria-label="Notifications">
+    <section className="account-region" aria-label={t('Notifications')}>
       <div className="account-preference-row">
-        <span>Notifications</span>
+        <span>{t('Notifications')}</span>
         <Switch
           checked={choice.enabled}
           disabled={choice.busy || !choice.available || choice.permission === 'denied'}
-          aria-label="Notifications"
+          aria-label={t('Notifications')}
           onCheckedChange={(enabled) => void choice.change(enabled)}
         />
       </div>
       <p className="field-hint">
         {!choice.available
-          ? 'Notifications need a supported browser and a secure connection.'
+          ? t('Notifications need a supported browser and a secure connection.')
           : choice.permission === 'denied'
-            ? 'Blocked by your browser. Allow notifications for this site in your browser settings.'
+            ? t(
+                'Blocked by your browser. Allow notifications for this site in your browser settings.',
+              )
             : choice.permission === 'default'
-              ? 'Allow notifications for new replies.'
+              ? t('Allow notifications for new replies.')
               : choice.enabled
-                ? 'New replies appear while you’re away. Keep this tab open.'
-                : 'Get notified about new replies. Keep this tab open.'}
+                ? t('New replies appear while you’re away. Keep this tab open.')
+                : t('Get notified about new replies. Keep this tab open.')}
       </p>
       {choice.enabled && (
         <div className="account-settings-actions">
@@ -138,7 +141,7 @@ export function BrowserNotificationSettings({ ownerId }: { ownerId: string }) {
             disabled={choice.busy}
             onClick={() => void choice.change(true)}
           >
-            Send test notification
+            {t('Send test notification')}
           </Button>
         </div>
       )}

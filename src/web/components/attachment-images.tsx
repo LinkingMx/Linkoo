@@ -10,6 +10,7 @@ import { useArtifactDrawer } from './artifact-context';
 import { StickerPlayer } from './sticker-player';
 import { AttachmentVideo } from './attachment-video';
 import { Button } from './ui';
+import { t, tn } from '../../shared/i18n';
 export { ownedArtifactUrl } from '../lib/attachment-url';
 
 export interface ImagePreview {
@@ -65,7 +66,7 @@ function AttachmentThumbnail({ image }: { image: ImagePreview }) {
         <AttachmentVideo item={image} preview />
         <span className="attachment-media-label" aria-hidden="true">
           <Play size={24} />
-          Video
+          {t('Video')}
         </span>
       </>
     );
@@ -125,12 +126,15 @@ export function ImageGallery({ images }: { images: ImagePreview[] }) {
   const onlyImages = images.every((image) =>
     previewableImage(image.mimeType ?? 'image/png', image.name),
   );
-  const itemLabel = onlyImages ? 'image' : 'attachment';
   return (
     <div
       ref={gallery}
       className={`attachment-image-gallery${images.length === 1 ? ' is-single' : ''}${images.length >= 3 ? ' is-grid' : ''}`}
-      aria-label={`${images.length} ${itemLabel}${images.length === 1 ? '' : 's'}`}
+      aria-label={
+        onlyImages
+          ? tn('{count} image', '{count} images', images.length)
+          : tn('{count} attachment', '{count} attachments', images.length)
+      }
     >
       {visible.map((image, index) => (
         <div key={image.id} className="attachment-image-item">
@@ -150,8 +154,8 @@ export function ImageGallery({ images }: { images: ImagePreview[] }) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={`Open ${image.name} in gallery`}
-                  title="Open in gallery"
+                  aria-label={t('Open {name} in gallery', { name: image.name })}
+                  title={t('Open in gallery')}
                   onClick={(event) =>
                     drawer.open(image.id, {
                       element: event.currentTarget,
@@ -173,7 +177,7 @@ export function ImageGallery({ images }: { images: ImagePreview[] }) {
                     })
                   }
                 >
-                  +{images.length - visible.length} more
+                  {t('+{count} more', { count: images.length - visible.length })}
                 </button>
               )}
             </div>
@@ -186,7 +190,14 @@ export function ImageGallery({ images }: { images: ImagePreview[] }) {
                 type="button"
                 className={`attachment-image-tile is-${attachmentKind(image.mimeType ?? 'image/png', image.name)}${image.source === 'sticker' ? ' is-sticker' : ''}${drawer.selectedId === image.id ? ' is-selected' : ''}`}
                 key={image.id}
-                aria-label={`View ${itemLabel} ${index + 1} of ${images.length}`}
+                aria-label={
+                  onlyImages
+                    ? t('View image {index} of {total}', { index: index + 1, total: images.length })
+                    : t('View attachment {index} of {total}', {
+                        index: index + 1,
+                        total: images.length,
+                      })
+                }
                 aria-current={drawer.selectedId === image.id || undefined}
                 onClick={(event) =>
                   drawer.open(image.id, {

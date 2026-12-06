@@ -12,6 +12,7 @@ import {
 } from '../lib/live-call';
 import { Mic, MicOff, PhoneOff, RotateCcw, X } from './icons';
 import { Button } from './ui';
+import { t } from '../../shared/i18n';
 
 const maxBarPx = 28;
 const fftSize = 512;
@@ -116,20 +117,20 @@ export function LiveCallBar({ call }: { call: LiveCall }) {
   const mode = callBarMode(state);
   if (state.phase === 'error')
     return (
-      <section className="live-call-bar" aria-label="Llamada con Linkoo" data-mode="error">
+      <section className="live-call-bar" aria-label={t('Call with Linkoo')} data-mode="error">
         <p className="live-call-message" role="alert">
           {callStatusText(state)}
         </p>
         <Button type="button" variant="outline" className="live-call-retry" onClick={call.start}>
           <RotateCcw size={16} />
-          Reintentar
+          {t('Retry')}
         </Button>
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          aria-label="Cerrar"
-          title="Cerrar"
+          aria-label={t('Close')}
+          title={t('Close')}
           onClick={call.dismiss}
         >
           <X size={16} />
@@ -137,13 +138,13 @@ export function LiveCallBar({ call }: { call: LiveCall }) {
       </section>
     );
   return (
-    <section className="live-call-bar" aria-label="Llamada con Linkoo" data-mode={mode}>
+    <section className="live-call-bar" aria-label={t('Call with Linkoo')} data-mode={mode}>
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        aria-label={state.muted ? 'Activar micrófono' : 'Silenciar micrófono'}
-        title={state.muted ? 'Activar micrófono' : 'Silenciar micrófono'}
+        aria-label={state.muted ? t('Unmute microphone') : t('Mute microphone')}
+        title={state.muted ? t('Unmute microphone') : t('Mute microphone')}
         aria-pressed={state.muted}
         onClick={() => call.setMuted(!state.muted)}
       >
@@ -151,7 +152,7 @@ export function LiveCallBar({ call }: { call: LiveCall }) {
       </Button>
       <Timer startedAt={media.startedAt} />
       {mode === 'approval' ? (
-        <p className="live-call-message">Toca Aprobar en el chat</p>
+        <p className="live-call-message">{t('Tap Approve in the chat')}</p>
       ) : (
         <Waveform media={media} mode={mode} speaking={state.phase === 'speaking'} />
       )}
@@ -163,8 +164,8 @@ export function LiveCallBar({ call }: { call: LiveCall }) {
         variant="ghost"
         size="icon"
         className="live-call-end"
-        aria-label="Colgar"
-        title="Colgar"
+        aria-label={t('Hang up')}
+        title={t('Hang up')}
         onClick={call.hangUp}
       >
         <PhoneOff size={18} />

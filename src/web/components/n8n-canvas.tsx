@@ -38,6 +38,7 @@ import { formatNumber } from '../lib/date-format';
 import { safeMessageLink } from '../lib/message-links';
 import { CodeView } from './attachment-code';
 import { Button } from './ui';
+import { t, tn } from '../../shared/i18n';
 
 type Category = 'trigger' | 'ai' | 'flow' | 'code' | 'http' | 'other';
 type WorkflowNode = {
@@ -178,7 +179,7 @@ function parseWorkflow(text: string): Workflow | null {
   const url = [root?.url, workflow.url].find((value) => typeof value === 'string');
   const link = typeof url === 'string' ? safeMessageLink(url, window.location.origin) : null;
   return {
-    name: typeof workflow.name === 'string' && workflow.name.trim() ? workflow.name : 'Workflow',
+    name: typeof workflow.name === 'string' && workflow.name.trim() ? workflow.name : t('Workflow'),
     nodes,
     connections,
     url: link?.kind === 'external' ? link.href : null,
@@ -722,8 +723,8 @@ function Canvas({ workflow }: { workflow: Workflow }) {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Fit to view"
-          title="Fit to view"
+          aria-label={t('Fit to view')}
+          title={t('Fit to view')}
           shortcut="0"
           onClick={() => fit(true)}
         >
@@ -733,7 +734,7 @@ function Canvas({ workflow }: { workflow: Workflow }) {
           <Button variant="outline" size="sm" asChild>
             <a href={workflow.url} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={16} aria-hidden="true" />
-              Open in n8n
+              {t('Open in n8n')}
             </a>
           </Button>
         )}
@@ -751,8 +752,8 @@ function Canvas({ workflow }: { workflow: Workflow }) {
             <Button
               variant="ghost"
               size="icon"
-              aria-label="Close details"
-              title="Close"
+              aria-label={t('Close details')}
+              title={t('Close')}
               shortcut="Esc"
               onClick={close}
             >
@@ -786,7 +787,8 @@ export default function WorkflowCanvas({
   const workflow = useMemo(() => parseWorkflow(text), [text]);
   const count = workflow?.nodes.filter((node) => node.type !== stickyType).length ?? 0;
   useEffect(() => {
-    if (workflow) onDetail(`${formatNumber(count)} ${count === 1 ? 'node' : 'nodes'}`);
+    if (workflow)
+      onDetail(tn('{count} node', '{count} nodes', count, { count: formatNumber(count) }));
   }, [workflow, count, onDetail]);
   return workflow ? <Canvas workflow={workflow} /> : fallback;
 }
