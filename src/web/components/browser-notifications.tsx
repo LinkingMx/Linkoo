@@ -8,6 +8,8 @@ import {
 import { errorMessage } from '../lib/api';
 import { desktopSettingsAvailable } from '../lib/desktop';
 import { sessionStore } from '../lib/session';
+import { isNativeApp } from '../lib/native-app';
+import { NativePushSettings } from './native-push-settings';
 import { Button, Notice, Switch } from './ui';
 import { analyticsForCurrentSession } from '../lib/analytics';
 import { t } from '../../shared/i18n';
@@ -109,6 +111,7 @@ export function useNotificationChoice(ownerId: string) {
 export function BrowserNotificationSettings({ ownerId }: { ownerId: string }) {
   const choice = useNotificationChoice(ownerId);
   if (desktopSettingsAvailable()) return null;
+  if (isNativeApp()) return <NativePushSettings ownerId={ownerId} />;
   return (
     <section className="account-region" aria-label={t('Notifications')}>
       <div className="account-preference-row">

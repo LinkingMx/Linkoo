@@ -62,6 +62,7 @@ import { usePageData } from './hooks/use-page-data';
 import { resolveBrowserRegion, setDateFormat } from './lib/date-format';
 import { useBrowserTimeZone } from './hooks/use-browser-time-zone';
 import { finishOnboarding } from './lib/onboarding';
+import { subscribeNativeFocusMessage, useNativePush } from './lib/native-push';
 import { t } from '../shared/i18n';
 import {
   desktopRuntimeAvailable,
@@ -135,6 +136,7 @@ function Workspace({
   );
   const unread = useChatUnread(session.user!.id, state);
   useBrowserNotifications(session.user!.id, state);
+  useNativePush(session.user!.id);
   useSleepNotice(Boolean(state?.sleepNotice));
   useSavedDateFormat();
   useBrowserTimeZone();
@@ -164,6 +166,7 @@ function Workspace({
     navigate('/');
   };
   useEffect(() => subscribeDesktopFocusMessage(setNotificationTarget), []);
+  useEffect(() => subscribeNativeFocusMessage(setNotificationTarget), []);
   useEffect(() => {
     if (notificationTarget === undefined || (notificationTarget && !state)) return;
     setNotificationTarget(undefined);
