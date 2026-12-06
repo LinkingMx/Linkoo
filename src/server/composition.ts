@@ -112,6 +112,7 @@ import {
 } from '../providers/openrouter/speech.ts';
 import { createPreferencesStore, isQuietTime } from './preferences.ts';
 import { registerPush } from './push.ts';
+import { registerDeleteData } from './delete-data.ts';
 import { registerSpeechSettings } from './speech-settings.ts';
 import { registerVoiceLive } from './voice-live.ts';
 import { createTurnAwaiter, readTurnFromDatabase } from './turn-wait.ts';
@@ -2899,6 +2900,27 @@ async function initializeApplication(
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
   await registerPush(app, { pool, ownerId, provider: adapters.push });
+  registerDeleteData(app, {
+    pool,
+    ownerId,
+    directories: ['sessions', 'workspaces', 'objects'].map((name) => join(dataRoot, name)),
+    disconnectApps: () => integrations.disconnectAll(),
+    removeModelConnections: async () => {
+      const failed: string[] = [];
+      for (const connection of adapters.models?.view().connections ?? []) {
+        if (connection.managed) continue;
+        try {
+          await adapters.models!.remove(connection.id);
+        } catch {
+          failed.push(connection.id);
+        }
+      }
+      return failed;
+    },
+    unlinkChannels: async () => {
+      await channels?.unlink();
+    },
+  });
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;
   let lastChannelObservation: { consentVersion: number; signature: string } | undefined;
   if (options.channels !== false && (adapters.messaging || adapters.messagingSetup)) {
