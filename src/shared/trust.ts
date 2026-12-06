@@ -1,4 +1,5 @@
 import type { WorkspaceCommand } from './contracts.ts';
+import { t } from './i18n.ts';
 
 export type TrustSource = 'chat' | 'task' | 'started' | 'schedule' | 'event' | 'check' | 'resume';
 
@@ -39,14 +40,14 @@ export function actionText(action: Pick<TrustAction, 'label' | 'target'>) {
 }
 
 export function becauseText(reason: TrustBecause) {
-  if (reason.kind === 'approved') return 'You approved it';
-  if (reason.kind === 'scheduleApproval') return 'You approved this schedule';
-  if (reason.kind === 'message' && reason.whole) return 'You asked for it';
+  if (reason.kind === 'approved') return t('You approved it');
+  if (reason.kind === 'scheduleApproval') return t('You approved this schedule');
+  if (reason.kind === 'message' && reason.whole) return t('You asked for it');
   const quote = `“${reason.text}”`;
-  if (reason.kind === 'message') return `You said ${quote}`;
-  if (reason.kind === 'schedule') return `Your schedule says ${quote}`;
-  if (reason.kind === 'standing') return `Your standing instruction says ${quote}`;
-  return `Your rule says ${quote}`;
+  if (reason.kind === 'message') return t('You said {quote}', { quote });
+  if (reason.kind === 'schedule') return t('Your schedule says {quote}', { quote });
+  if (reason.kind === 'standing') return t('Your standing instruction says {quote}', { quote });
+  return t('Your rule says {quote}', { quote });
 }
 
 export interface TrustModel {

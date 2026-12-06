@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 import { authenticatorKey } from './authenticator-key.ts';
 import { loopbackHost } from './loopback.ts';
 
@@ -51,7 +52,7 @@ function records(text: string) {
       start = false;
     }
   }
-  if (quoted) throw new Error('The CSV file has an incomplete quoted field. Export it again.');
+  if (quoted) throw new Error(t('The CSV file has an incomplete quoted field. Export it again.'));
   if (field || row.length) rows.push([...row, field]);
   return rows.filter((values) => values.some((value) => value.trim()));
 }
@@ -81,7 +82,7 @@ export function parsePasswordCsv(text: string) {
   const archived = column(columns.archived);
   const authenticator = column(columns.authenticator);
   if (url < 0 || password < 0)
-    throw new Error('Choose a CSV file exported from a password manager.');
+    throw new Error(t('Choose a CSV file exported from a password manager.'));
   let unreadable = 0;
   let unusableKeys = 0;
   const found = rows.flatMap((row) => {

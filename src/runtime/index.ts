@@ -2,6 +2,7 @@ import type { FlightSearch } from '../ports/flights.ts';
 import { presentationInputSchema, type Presentation } from '../shared/presentation.ts';
 import { proactiveUpdateSchema, sourceReadSchema } from '../shared/proactivity.ts';
 import { appPages } from '../shared/app-links.ts';
+import { t } from '../shared/i18n.ts';
 import { splitQuestion } from '../shared/answer-choices.ts';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
@@ -1718,11 +1719,21 @@ export function createAgentRuntime(dependencies: {
           );
         if (modelIncomplete === 'context' && status === 'succeeded')
           throw new ContextLimitError(
-            `The model response was cut off because its context is full. Choose a model with a larger context in ${appPages['/settings/models']}.`,
+            t(
+              'The model response was cut off because its context is full. Choose a model with a larger context in {models}.',
+              {
+                models: appPages['/settings/models'],
+              },
+            ),
           );
         if (modelIncomplete && status === 'succeeded')
           throw new OutputLimitError(
-            `The model response was cut off at its output limit. Say continue to pick up where it stopped, or choose a model with a larger output limit in ${appPages['/settings/models']}.`,
+            t(
+              'The model response was cut off at its output limit. Say continue to pick up where it stopped, or choose a model with a larger output limit in {models}.',
+              {
+                models: appPages['/settings/models'],
+              },
+            ),
           );
         if (stopped && status === 'succeeded') throw new Error('The turn was stopped.');
         if (status === 'succeeded' && (context.proactivity ? overBudget() : checkInStopped)) {

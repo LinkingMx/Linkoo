@@ -1,3 +1,4 @@
+import { t, tc } from './i18n.ts';
 export type ScheduleFrequency = 'daily' | 'weekdays' | 'weekends' | 'weekly' | 'monthly' | 'custom';
 export const scheduleWeekDays = [
   'Sunday',
@@ -40,6 +41,25 @@ export function readSchedule(cron: string) {
   };
 }
 
+function weekdayName(day: number) {
+  switch (day) {
+    case 0:
+      return tc('weekday in a sentence', 'Sunday');
+    case 1:
+      return tc('weekday in a sentence', 'Monday');
+    case 2:
+      return tc('weekday in a sentence', 'Tuesday');
+    case 3:
+      return tc('weekday in a sentence', 'Wednesday');
+    case 4:
+      return tc('weekday in a sentence', 'Thursday');
+    case 5:
+      return tc('weekday in a sentence', 'Friday');
+    default:
+      return tc('weekday in a sentence', 'Saturday');
+  }
+}
+
 export function scheduleLabel(
   cron: string,
   formatClock: (value: string) => string = (value) => value,
@@ -48,30 +68,34 @@ export function scheduleLabel(
   if (value.frequency !== 'custom') {
     const frequency =
       value.frequency === 'daily'
-        ? 'Every day'
+        ? t('Every day')
         : value.frequency === 'weekdays'
-          ? 'Every weekday'
+          ? t('Every weekday')
           : value.frequency === 'weekends'
-            ? 'Every Saturday and Sunday'
+            ? t('Every Saturday and Sunday')
             : value.frequency === 'monthly'
-              ? `Day ${value.day} of ${Number(value.day) > 28 ? 'each month that has that day' : 'every month'}`
-              : `Every ${scheduleWeekDays[Number(value.day)]}`;
-    return `${frequency} at ${formatClock(value.time)}`;
+              ? Number(value.day) > 28
+                ? t('Day {day} of each month that has that day', { day: value.day })
+                : t('Day {day} of every month', { day: value.day })
+              : t('Every {day}', { day: weekdayName(Number(value.day)) });
+    return t('{frequency} at {time}', { frequency, time: formatClock(value.time) });
   }
   const fields = cron.trim().split(/\s+/);
-  if (fields.length !== 5) return 'Custom timing';
+  if (fields.length !== 5) return t('Custom timing');
   const [minute, hour, day, month, weekday] = fields;
   if (day === '*' && month === '*' && weekday === '*') {
     if (hour === '*') {
       const interval = minute === '*' ? 1 : Number(/^\*\/(\d{1,2})$/.exec(minute)?.[1]);
       if (interval > 0 && interval < 60 && 60 % interval === 0)
-        return interval === 1 ? 'Every minute' : `Every ${interval} minutes`;
+        return interval === 1 ? t('Every minute') : t('Every {interval} minutes', { interval });
       if (/^\d{1,2}$/.test(minute) && Number(minute) < 60)
-        return Number(minute) === 0 ? 'Every hour' : `Every hour at :${minute.padStart(2, '0')}`;
+        return Number(minute) === 0
+          ? t('Every hour')
+          : t('Every hour at :{minute}', { minute: minute.padStart(2, '0') });
     }
     const interval = Number(/^\*\/(\d{1,2})$/.exec(hour)?.[1]);
     if (minute === '0' && interval > 0 && interval < 24 && 24 % interval === 0)
-      return interval === 1 ? 'Every hour' : `Every ${interval} hours`;
+      return interval === 1 ? t('Every hour') : t('Every {interval} hours', { interval });
   }
-  return 'Custom timing';
+  return t('Custom timing');
 }

@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 export const senderApps: Record<
   string,
   { name: string; domains?: string[]; senders?: string[]; locals?: string[] }
@@ -39,7 +40,9 @@ export const senderApps: Record<
 export const moreIdeasLead = 'If you want more ideas, just ask me.';
 
 export function senderOfferClose(count: number) {
-  return `Connect ${count === 1 ? 'it' : 'them'} and I can help with what happens there too.`;
+  return count === 1
+    ? t('Connect it and I can help with what happens there too.')
+    : t('Connect them and I can help with what happens there too.');
 }
 
 export function senderLine(slugs: string[]) {
@@ -49,10 +52,15 @@ export function senderLine(slugs: string[]) {
     .map((slug) => senderApps[slug].name);
   if (!apps.length) return '';
   const names =
-    apps.length === 1 ? apps[0] : `${apps.slice(0, -1).join(', ')} and ${apps[apps.length - 1]}`;
-  return `You also get email from ${names}. ${senderOfferClose(apps.length)}`;
+    apps.length === 1
+      ? apps[0]
+      : t('{names} and {last}', {
+          names: apps.slice(0, -1).join(', '),
+          last: apps[apps.length - 1]!,
+        });
+  return `${t('You also get email from {names}.', { names: names! })} ${senderOfferClose(apps.length)}`;
 }
 
 export function moreIdeasLine(slugs: string[]) {
-  return [moreIdeasLead, senderLine(slugs)].filter(Boolean).join(' ');
+  return [t('If you want more ideas, just ask me.'), senderLine(slugs)].filter(Boolean).join(' ');
 }
