@@ -10,19 +10,10 @@ import { server } from './server.ts';
 import { approvals } from './approvals.ts';
 import { shared } from './shared.ts';
 import { push } from './push.ts';
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
 import { ascCleanup } from './asc-cleanup.ts';
-=======
 import { ascReport } from './asc-report.ts';
->>>>>>> fix/asc-report
-=======
 import { ascDelete } from './asc-delete.ts';
->>>>>>> fix/asc-delete
-=======
 import { ascConsent } from './asc-consent.ts';
->>>>>>> fix/asc-consent
 
 export const esMX: Record<string, string> = {
   ...webComponents0,
@@ -37,17 +28,8 @@ export const esMX: Record<string, string> = {
   ...shared,
   ...approvals,
   ...push,
-<<<<<<< HEAD
-<<<<<<< HEAD
-<<<<<<< HEAD
   ...ascCleanup,
-=======
   ...ascReport,
->>>>>>> fix/asc-report
-=======
   ...ascDelete,
->>>>>>> fix/asc-delete
-=======
   ...ascConsent,
->>>>>>> fix/asc-consent
 };

@@ -2908,9 +2908,7 @@ async function initializeApplication(
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
   await registerPush(app, { pool, ownerId, provider: adapters.push });
-<<<<<<< HEAD
   await registerContentReports(app, { pool, ownerId, delivery: adapters.feedback });
-=======
   registerDeleteData(app, {
     pool,
     ownerId,
@@ -2932,7 +2930,6 @@ async function initializeApplication(
       await channels?.unlink();
     },
   });
->>>>>>> fix/asc-delete
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;
   let lastChannelObservation: { consentVersion: number; signature: string } | undefined;
   if (options.channels !== false && (adapters.messaging || adapters.messagingSetup)) {
