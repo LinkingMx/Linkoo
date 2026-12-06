@@ -29,6 +29,7 @@ import { api, errorMessage } from '../lib/api';
 import { isEditingTarget, shortcutLabel } from '../lib/navigation';
 import { Tooltip } from './tooltip';
 import { captureAnalytics } from '../lib/analytics';
+import { haptic } from '../lib/native-app';
 import {
   createComposerExtensions,
   subscribeTouchKeyboard,
@@ -703,6 +704,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (!sentText && !sentAttachments.length && !includesAudio) return;
     if (sentText.length > messageTextLimit) return;
     if (includesAudio) audioSend.current = true;
+    haptic('light');
     const sequence = ++sends.current;
     pendingSends.current++;
     setError('');

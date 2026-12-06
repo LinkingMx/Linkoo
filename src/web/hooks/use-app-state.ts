@@ -5,6 +5,7 @@ import { initialStreamState, streamReducer, type StreamDelta } from '../lib/stre
 import { pageDataCache } from '../lib/page-data-cache';
 import { subscribeAppEvents } from '../lib/app-events';
 import { parseVoiceLiveMessage, voiceLiveEventName } from '../lib/live-call';
+import { haptic } from '../lib/native-app';
 import { feedbackClient } from '../lib/feedback-client';
 import { recordFeedbackError } from '../lib/feedback-errors';
 
@@ -163,6 +164,7 @@ export function useAppState(accountId?: string) {
         pendingDeltas.current.set(key, { ...delta });
       }
       if (delta.done) {
+        haptic('soft');
         flushDeltas();
         return;
       }

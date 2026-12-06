@@ -4,6 +4,7 @@ import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { LoaderCircle, Search, X } from './icons';
 import { cn } from '../lib/utils';
+import { haptic } from '../lib/native-app';
 import { PasswordInput } from './password-input';
 import { Tooltip, type TooltipProps } from './tooltip';
 
@@ -212,7 +213,9 @@ export function Switch({
       className={cn('switch', className)}
       onClick={(event) => {
         props.onClick?.(event);
-        if (!event.defaultPrevented) onCheckedChange(!checked);
+        if (event.defaultPrevented) return;
+        haptic('selection');
+        onCheckedChange(!checked);
       }}
     >
       <span />
@@ -232,6 +235,9 @@ export function Notice({
   kind?: 'error' | 'info' | 'success';
   onDismiss?(): void;
 }) {
+  React.useEffect(() => {
+    if (kind === 'error') haptic('error');
+  }, [kind]);
   return (
     <div
       className={cn('notice', `notice-${kind}`, onDismiss && 'notice-dismissible')}
