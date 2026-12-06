@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NodGlyph } from './motion';
 import { desktopRuntimeAvailable } from '../lib/desktop';
+import { t } from '../../shared/i18n';
 
 function useUnchanged(value: number | undefined, milliseconds: number) {
   const [unchanged, setUnchanged] = useState<number>();
@@ -15,14 +16,18 @@ function useUnchanged(value: number | undefined, milliseconds: number) {
 
 function downloadLine(fraction: number, secondsLeft: number | undefined, waiting: boolean) {
   const percent = `${Math.floor(fraction * 100)}%`;
-  if (waiting) return `${percent} · Waiting for the network…`;
+  if (waiting) return t('{percent} · Waiting for the network…', { percent });
   if (fraction >= 1 || secondsLeft === undefined || !Number.isFinite(secondsLeft)) return percent;
-  if (secondsLeft < 45) return `${percent} · Less than a minute left`;
+  if (secondsLeft < 45) return t('{percent} · Less than a minute left', { percent });
   const minutes = Math.round(secondsLeft / 60);
   const hours = Math.floor(minutes / 60);
   const left =
-    hours > 0 ? `${hours} hr${minutes % 60 ? ` ${minutes % 60} min` : ''}` : `${minutes} min`;
-  return `${percent} · About ${left} left`;
+    hours > 0
+      ? minutes % 60
+        ? t('{hours} hr {minutes} min', { hours, minutes: minutes % 60 })
+        : t('{hours} hr', { hours })
+      : t('{minutes} min', { minutes });
+  return t('{percent} · About {left} left', { percent, left });
 }
 
 export function SetupProgress({
@@ -82,14 +87,14 @@ export function SetupProgress({
         </div>
         {error && details && (
           <details className="setup-progress-details" data-analytics-private>
-            <summary>Details</summary>
+            <summary>{t('Details')}</summary>
             <pre>{details}</pre>
           </details>
         )}
         {fraction !== undefined && (
           <progress
             className="setup-progress-download"
-            aria-label="Download progress"
+            aria-label={t('Download progress')}
             aria-valuetext={line}
             max={1}
             value={fraction}
@@ -99,9 +104,10 @@ export function SetupProgress({
       </div>
       <footer className="setup-progress-footer">
         <p className="setup-progress-note">
-          Your workspace, browser and data stay on {local ? 'this computer' : 'your server'}. Your
-          chosen AI providers process requests; browsing and connected apps contact external
-          services.
+          {t(
+            'Your workspace, browser and data stay on {place}. Your chosen AI providers process requests; browsing and connected apps contact external services.',
+            { place: local ? t('this computer') : t('your server') },
+          )}
         </p>
         {footer}
       </footer>

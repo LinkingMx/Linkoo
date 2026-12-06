@@ -8,6 +8,7 @@ import { analyticsForCurrentSession } from '../lib/analytics';
 import { isPrimaryModifier } from '../lib/navigation';
 import { BrandMark } from './brand';
 import { Button, Loading } from './ui';
+import { t } from '../../shared/i18n';
 
 const namedKeys = new Set([
   'Enter',
@@ -42,7 +43,7 @@ async function post<T = unknown>(path: string, body: unknown, signal?: AbortSign
   } catch (error) {
     if (error instanceof DOMException && error.name === 'TimeoutError')
       throw new Error(
-        'The browser did not confirm this request. Check the page before trying again.',
+        t('The browser did not confirm this request. Check the page before trying again.'),
       );
     throw error;
   }
@@ -144,18 +145,18 @@ export function BrowserHandoff({
             if (copiedText) {
               void deferred.writing.catch(() => {
                 if (!signal.aborted)
-                  setError('The selected text could not be copied to your clipboard.');
+                  setError(t('The selected text could not be copied to your clipboard.'));
               });
               deferred.resolve(new Blob([copiedText], { type: 'text/plain' }));
-            } else deferred.reject(new Error('No selected text.'));
+            } else deferred.reject(new Error(t('No selected text.')));
           } else if (copy && copiedText)
             try {
               void navigator.clipboard.writeText(copiedText).catch(() => {
                 if (!signal.aborted)
-                  setError('The selected text could not be copied to your clipboard.');
+                  setError(t('The selected text could not be copied to your clipboard.'));
               });
             } catch {
-              setError('The selected text could not be copied to your clipboard.');
+              setError(t('The selected text could not be copied to your clipboard.'));
             }
         } catch (reason) {
           if (signal.aborted) return;
@@ -398,7 +399,7 @@ export function BrowserHandoff({
             };
             const abort = () => finish(signal?.reason);
             const timeout = window.setTimeout(
-              () => finish(new Error('The browser frame did not load.')),
+              () => finish(new Error(t('The browser frame did not load.'))),
               10_000,
             );
             imageLoad.current = { url, resolve: () => finish(), reject: finish };
@@ -508,16 +509,16 @@ export function BrowserHandoff({
       <div className="browser-handoff-feedback">
         <p role="status">
           {returned
-            ? 'Control returned to Linkoo. It will check the page and continue.'
-            : 'This browser handoff has ended. Continue in chat.'}
+            ? t('Control returned to Linkoo. It will check the page and continue.')
+            : t('This browser handoff has ended. Continue in chat.')}
         </p>
         {returned &&
           savable &&
           (saved ? (
-            <p role="status">Saved to Vault</p>
+            <p role="status">{t('Saved to Vault')}</p>
           ) : (
             <Button variant="ghost" size="sm" disabled={saving} onClick={() => void saveLogin()}>
-              Save login to Vault
+              {t('Save login to Vault')}
             </Button>
           ))}
         {saveError && <p role="alert">{saveError}</p>}
@@ -525,22 +526,22 @@ export function BrowserHandoff({
     );
   const busy = returning || loading !== null;
   const status = returning
-    ? 'Returning control…'
+    ? t('Returning control…')
     : unavailable
-      ? 'Disconnected'
+      ? t('Disconnected')
       : live
-        ? 'You have control'
+        ? t('You have control')
         : failures
-          ? 'Reconnecting…'
-          : 'Opening browser…';
+          ? t('Reconnecting…')
+          : t('Opening browser…');
   const sizeToggle = (
     <Button
       variant="ghost"
       size="icon"
       onClick={() => void resize(!expanded)}
       disabled={busy}
-      aria-label={expanded ? 'Shrink browser' : 'Enlarge browser'}
-      title={expanded ? 'Shrink browser' : 'Enlarge browser'}
+      aria-label={expanded ? t('Shrink browser') : t('Enlarge browser')}
+      title={expanded ? t('Shrink browser') : t('Enlarge browser')}
     >
       {expanded ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
     </Button>
@@ -551,7 +552,7 @@ export function BrowserHandoff({
       className={`browser-handoff${expanded ? ' browser-handoff-expanded' : ''}`}
       role={expanded ? 'dialog' : undefined}
       aria-modal={expanded || undefined}
-      aria-label={expanded ? "Linkoo's browser" : undefined}
+      aria-label={expanded ? t('Linkoo’s browser') : undefined}
       style={
         expanded && naturalSize.width
           ? { width: `min(${naturalSize.width + 2}px, calc(100vw - 48px))` }
@@ -562,7 +563,7 @@ export function BrowserHandoff({
         <BrandMark small />
         <span className="browser-handoff-title">
           {origin?.startsWith('https:') && <LockKeyhole size={14} aria-hidden="true" />}
-          <span>{origin ? new URL(origin).host : 'Browser'}</span>
+          <span>{origin ? new URL(origin).host : t('Browser')}</span>
         </span>
         <span className="browser-handoff-state" role="status" aria-live="polite">
           {status}
@@ -575,7 +576,7 @@ export function BrowserHandoff({
         tabIndex={0}
         role="application"
         aria-disabled={!live || busy}
-        aria-label="Linkoo's browser. Click and type to use it."
+        aria-label={t('Linkoo’s browser. Click and type to use it.')}
         onKeyDown={key}
         onPaste={paste}
       >
@@ -583,7 +584,7 @@ export function BrowserHandoff({
           <img
             key={attempt}
             src={frame || undefined}
-            alt="Linkoo's browser"
+            alt={t('Linkoo’s browser')}
             draggable={false}
             hidden={!shown}
             onLoad={(event) => {
@@ -599,7 +600,7 @@ export function BrowserHandoff({
             }}
             onError={(event) => {
               if (imageLoad.current?.url !== event.currentTarget.src) return;
-              imageLoad.current?.reject(new Error('The browser frame could not load.'));
+              imageLoad.current?.reject(new Error(t('The browser frame could not load.')));
             }}
             onMouseMove={(event) => mouse(event, 'move')}
             onMouseDown={(event) => mouse(event, 'down')}
@@ -610,9 +611,11 @@ export function BrowserHandoff({
         )}
         {unavailable ? (
           <div className="browser-handoff-recovery">
-            <strong>The browser view could not connect.</strong>
+            <strong>{t('The browser view could not connect.')}</strong>
             <p>
-              Your task is waiting. Try to reconnect the view. Your last input will not run again.
+              {t(
+                'Your task is waiting. Try to reconnect the view. Your last input will not run again.',
+              )}
             </p>
             <Button
               variant="outline"
@@ -623,11 +626,11 @@ export function BrowserHandoff({
                 setAttempt((value) => value + 1);
               }}
             >
-              Reconnect view
+              {t('Reconnect view')}
             </Button>
           </div>
         ) : !shown ? (
-          <Loading label="Opening Linkoo's browser…" />
+          <Loading label={t('Opening Linkoo’s browser…')} />
         ) : null}
       </div>
       {error && (
@@ -642,8 +645,8 @@ export function BrowserHandoff({
             size="icon"
             onClick={() => void navigate('back')}
             disabled={!live || busy}
-            aria-label="Back"
-            title="Back"
+            aria-label={t('Back')}
+            title={t('Back')}
           >
             <ArrowLeft size={16} />
           </Button>
@@ -652,24 +655,24 @@ export function BrowserHandoff({
             size="icon"
             onClick={() => void navigate('reload')}
             disabled={!live || busy}
-            aria-label={loading === 'reload' ? 'Reloading' : 'Reload'}
-            title="Reload"
+            aria-label={loading === 'reload' ? t('Reloading') : t('Reload')}
+            title={t('Reload')}
           >
             <RotateCw size={16} className={loading ? 'spin' : undefined} />
           </Button>
         </div>
         <span>
           {paused
-            ? 'Reply in chat to continue this task.'
-            : 'Linkoo is paused while you use this page.'}
+            ? t('Reply in chat to continue this task.')
+            : t('Linkoo is paused while you use this page.')}
         </span>
         <div className="browser-handoff-actions">
           <Button
             onClick={() => void done()}
             disabled={busy || paused}
-            title={paused ? 'Paused at the spending limit.' : undefined}
+            title={paused ? t('Paused at the spending limit.') : undefined}
           >
-            {returning ? 'Returning…' : 'Return to Linkoo'}
+            {returning ? t('Returning…') : t('Return to Linkoo')}
           </Button>
         </div>
       </div>
@@ -679,7 +682,7 @@ export function BrowserHandoff({
   return (
     <>
       <div className="browser-handoff browser-handoff-placeholder">
-        <span>Linkoo's browser is open in a larger view.</span>
+        <span>{t('Linkoo’s browser is open in a larger view.')}</span>
         {sizeToggle}
       </div>
       {createPortal(

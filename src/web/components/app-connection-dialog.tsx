@@ -3,6 +3,7 @@ import { ExternalLink } from './icons';
 import { NodGlyph } from './motion';
 import { ServiceLogo } from './service-logo';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle } from './ui';
+import { t } from '../../shared/i18n';
 
 export type AppSignIn = {
   service: string;
@@ -46,31 +47,33 @@ export function AppConnectionDialog({
   }, [connected, onClose]);
   const heading =
     outcome === 'unavailable'
-      ? 'Use a new sign-in link'
+      ? t('Use a new sign-in link')
       : outcome === 'cancelled'
-        ? 'Sign-in cancelled'
+        ? t('Sign-in cancelled')
         : outcome === 'failed'
-          ? 'Sign-in didn’t finish'
-          : `Connect ${signIn?.name}`;
+          ? t('Sign-in didn’t finish')
+          : t('Connect {name}', { name: signIn?.name ?? '' });
   const description =
     error ||
     (outcome === 'unavailable'
       ? onRetry
-        ? 'This sign-in is no longer active. Try again to open a new window.'
-        : 'This link is no longer available. Ask Linkoo for a new sign-in link.'
+        ? t('This sign-in is no longer active. Try again to open a new window.')
+        : t('This link is no longer available. Ask Linkoo for a new sign-in link.')
       : outcome === 'cancelled'
-        ? 'You can try again when you’re ready to connect this account.'
+        ? t('You can try again when you’re ready to connect this account.')
         : outcome === 'failed'
           ? onRetry
-            ? 'Sign-in couldn’t be confirmed. Try again with a new window.'
-            : 'Ask Linkoo for a new sign-in link to try again.'
+            ? t('Sign-in couldn’t be confirmed. Try again with a new window.')
+            : t('Ask Linkoo for a new sign-in link to try again.')
           : signIn?.reopened && !onRetry
-            ? 'Sign-in is already open in your browser. If you closed it, ask Linkoo for a new sign-in link.'
+            ? t(
+                'Sign-in is already open in your browser. If you closed it, ask Linkoo for a new sign-in link.',
+              )
             : signIn?.broker
-              ? 'Finish connecting in the sign-in window.'
+              ? t('Finish connecting in the sign-in window.')
               : opening || !signIn?.url
-                ? 'Your browser will open when sign-in is ready.'
-                : 'Review what Linkoo can access in your browser.');
+                ? t('Your browser will open when sign-in is ready.')
+                : t('Review what Linkoo can access in your browser.'));
   return (
     <Dialog
       open={Boolean(
@@ -117,27 +120,27 @@ export function AppConnectionDialog({
             {!outcome && (
               <p className="app-connect-waiting" role="status">
                 {opening || !signIn.url
-                  ? 'Preparing sign-in…'
+                  ? t('Preparing sign-in…')
                   : signIn.opened || signIn.pairingConfirmed
-                    ? 'Waiting for sign-in'
-                    : 'Ready to open sign-in'}
+                    ? t('Waiting for sign-in')
+                    : t('Ready to open sign-in')}
               </p>
             )}
             <div className="app-connect-actions">
               <Button variant="ghost" onClick={onClose}>
-                {recovery ? 'Not now' : 'Close'}
+                {recovery ? t('Not now') : t('Close')}
               </Button>
               {recovery && onRetry ? (
-                <Button onClick={onRetry}>Try again</Button>
+                <Button onClick={onRetry}>{t('Try again')}</Button>
               ) : canOpen ? (
                 <Button asChild>
                   <a href={signIn.url} target="_blank" rel="noreferrer" onClick={onOpened}>
-                    Open sign-in window <ExternalLink size={16} aria-hidden="true" />
+                    {t('Open sign-in window')} <ExternalLink size={16} aria-hidden="true" />
                   </a>
                 </Button>
               ) : !outcome && onRetry && !opening ? (
                 <Button variant="outline" onClick={onRetry}>
-                  Start again
+                  {t('Start again')}
                 </Button>
               ) : null}
             </div>

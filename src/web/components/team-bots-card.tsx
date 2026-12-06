@@ -5,6 +5,7 @@ import { Button } from './ui';
 import { captureAnalytics } from '../lib/analytics';
 import { useAnalyticsView } from '../hooks/use-analytics-view';
 import { errorMessage } from '../lib/api';
+import { t } from '../../shared/i18n';
 
 // Linkoo: the "More assistants" teaser is a Nod roadmap promo; hidden.
 const hideTeamBots = true;
@@ -57,18 +58,18 @@ export function TeamBotsCard({
   );
   if (hideTeamBots) return null;
   return (
-    <section className="team-bots-card" aria-label="More assistants coming soon" ref={viewRef}>
+    <section className="team-bots-card" aria-label={t('More assistants coming soon')} ref={viewRef}>
       <div className="team-bots-head">
         <span className="team-bots-meta">
           <MoreNodsMark className="team-bots-mark-card" />
-          <span className="team-bots-badge">Coming soon</span>
+          <span className="team-bots-badge">{t('Coming soon')}</span>
         </span>
         <Button
           type="button"
           variant="ghost"
           size="icon"
           className="team-bots-dismiss"
-          aria-label="Dismiss"
+          aria-label={t('Dismiss')}
           disabled={busy !== null}
           onClick={async () => {
             setBusy('dismiss');
@@ -86,13 +87,13 @@ export function TeamBotsCard({
         </Button>
       </div>
       <div className="team-bots-body">
-        <p className="team-bots-title">More assistants</p>
-        <p className="team-bots-copy">Create extra assistants for different jobs.</p>
+        <p className="team-bots-title">{t('More assistants')}</p>
+        <p className="team-bots-copy">{t('Create extra assistants for different jobs.')}</p>
       </div>
       {notified ? (
         <p className="team-bots-done" role="status">
           <Check size={14} aria-hidden="true" />
-          <span>We’ll let you know</span>
+          <span>{t('We’ll let you know')}</span>
         </p>
       ) : (
         <Button
@@ -115,7 +116,7 @@ export function TeamBotsCard({
           }}
         >
           <Bell size={14} aria-hidden="true" />
-          <span>{busy === 'notify' ? 'Saving…' : 'Notify me'}</span>
+          <span>{busy === 'notify' ? t('Saving…') : t('Notify me')}</span>
         </Button>
       )}
       {error && (
@@ -186,7 +187,9 @@ export function SidebarTeamBots({
       <div className="team-bots-rail" ref={wrap}>
         <Tooltip
           content={
-            notified ? 'More assistants · We’ll let you know' : 'More assistants · Coming soon'
+            notified
+              ? t('More assistants · We’ll let you know')
+              : t('More assistants · Coming soon')
           }
           side="right"
         >
@@ -194,7 +197,7 @@ export function SidebarTeamBots({
             type="button"
             ref={trigger}
             className="team-bots-rail-button"
-            aria-label="More assistants coming soon"
+            aria-label={t('More assistants coming soon')}
             aria-expanded={open}
             aria-haspopup="dialog"
             onClick={() => setOpen((value) => !value)}
@@ -203,7 +206,11 @@ export function SidebarTeamBots({
           </button>
         </Tooltip>
         {open && (
-          <div className="team-bots-popover" role="dialog" aria-label="More assistants coming soon">
+          <div
+            className="team-bots-popover"
+            role="dialog"
+            aria-label={t('More assistants coming soon')}
+          >
             <TeamBotsCard
               notified={notified}
               location="sidebar_popover"

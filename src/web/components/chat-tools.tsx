@@ -19,6 +19,7 @@ import { ownedArtifactUrl, type ImagePreview } from './attachment-images';
 import { reuseFile } from './file-actions';
 import { Button, Dialog, DialogContent, DialogTitle, SearchField, Skeleton } from './ui';
 import { ArrowUpRight, Search } from './icons';
+import { t, tn } from '../../shared/i18n';
 
 const markdown = unified().use(remarkParse);
 
@@ -145,7 +146,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
       ? [
           {
             id: 'reuse',
-            label: 'Use selected file in message',
+            label: t('Use selected file in message'),
             action: (capture: ReturnType<typeof analyticsForCurrentSession>) =>
               reuseFile(selectedFile, 'commands', capture),
           },
@@ -153,19 +154,19 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
       : []),
     ...sidebarItems.map((item) => ({
       id: item.path,
-      label: `Open ${item.label}`,
+      label: t('Open {name}', { name: item.label }),
       action: () => navigate(item.path),
     })),
     ...files.map((file) => ({
       id: file.id,
-      label: `Preview ${file.name}`,
+      label: t('Preview {name}', { name: file.name }),
       action: () => drawer.open(file.id),
     })),
     ...tasks
       .filter((task) => task.messageId)
       .map((task) => ({
         id: task.id,
-        label: `Go to ${task.title}`,
+        label: t('Go to {name}', { name: task.title }),
         action: () =>
           window.dispatchEvent(
             new CustomEvent('nod:focus-message', { detail: { messageId: task.messageId } }),
@@ -220,8 +221,8 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Search chat"
-          title="Search chat"
+          aria-label={t('Search chat')}
+          title={t('Search chat')}
           shortcut={desktop ? shortcutLabel('f', mac) : undefined}
           aria-keyshortcuts={desktop ? `${mac ? 'Meta' : 'Control'}+F` : undefined}
           onClick={() => open('find')}
@@ -247,11 +248,11 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
               previousFocus.current.focus({ preventScroll: true });
           }}
         >
-          <DialogTitle>{mode === 'find' ? 'Search chat' : 'Commands'}</DialogTitle>
+          <DialogTitle>{mode === 'find' ? t('Search chat') : t('Commands')}</DialogTitle>
           <SearchField
             inputRef={input}
             role="combobox"
-            aria-label={mode === 'find' ? 'Search messages' : 'Search commands'}
+            aria-label={mode === 'find' ? t('Search messages') : t('Search commands')}
             aria-autocomplete="list"
             aria-expanded={entries.length > 0}
             aria-controls={`${id}-results`}
@@ -259,7 +260,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
             aria-describedby={`${id}-keys`}
             autoComplete="off"
             spellCheck={false}
-            placeholder={mode === 'find' ? 'Search messages' : 'Go to a page, file, or task'}
+            placeholder={mode === 'find' ? t('Search messages') : t('Go to a page, file, or task')}
             value={query}
             onClear={() => {
               changeQuery('');
@@ -297,7 +298,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
             <div
               id={`${id}-results`}
               role="listbox"
-              aria-label={mode === 'find' ? 'Search results' : 'Commands'}
+              aria-label={mode === 'find' ? t('Search results') : t('Commands')}
             >
               {entries.map((entry, index) => {
                 const message = 'message' in entry ? entry.message : undefined;
@@ -312,7 +313,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
                       : text
                         ? `${start > 0 ? '…' : ''}${text.slice(start, start + 220)}${text.length > start + 220 ? '…' : ''}`
                         : message.attachments.map((item) => item.name).join(', ') ||
-                          'Audio message';
+                          t('Audio message');
                 }
                 return (
                   <button
@@ -334,7 +335,7 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
                     {message ? (
                       <>
                         <span className="chat-search-meta">
-                          <strong>{message.role === 'user' ? 'You' : 'Linkoo'}</strong>
+                          <strong>{message.role === 'user' ? t('You') : 'Linkoo'}</strong>
                           <time dateTime={message.createdAt}>
                             {formatDateTime(message.createdAt, dateFormat)}
                           </time>
@@ -352,7 +353,11 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
               })}
             </div>
             {loading ? (
-              <div className="chat-search-loading" role="status" aria-label="Searching messages">
+              <div
+                className="chat-search-loading"
+                role="status"
+                aria-label={t('Searching messages')}
+              >
                 {[0, 1, 2].map((item) => (
                   <div className="chat-search-skeleton" key={item} aria-hidden="true">
                     <Skeleton style={{ width: '28%' }} />
@@ -369,20 +374,20 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
                   size="sm"
                   onClick={() => setAttempt((value) => value + 1)}
                 >
-                  Try again
+                  {t('Try again')}
                 </Button>
               </div>
             ) : !entries.length ? (
               <div className="chat-search-state" role={trimmedQuery ? 'status' : undefined}>
                 {mode === 'commands' ? (
-                  <p>No commands found.</p>
+                  <p>{t('No commands found.')}</p>
                 ) : trimmedQuery ? (
                   <>
-                    <strong>No matching messages</strong>
-                    <p>Try another word or phrase.</p>
+                    <strong>{t('No matching messages')}</strong>
+                    <p>{t('Try another word or phrase.')}</p>
                   </>
                 ) : (
-                  <p>Search by word, name, or phrase.</p>
+                  <p>{t('Search by word, name, or phrase.')}</p>
                 )}
               </div>
             ) : null}
@@ -390,20 +395,22 @@ export function ChatTools({ files, tasks = [] }: { files: ImagePreview[]; tasks?
           <footer className="chat-search-help">
             <span className="chat-search-count" role="status">
               {loading
-                ? 'Searching…'
+                ? t('Searching…')
                 : error
                   ? ''
                   : entries.length
-                    ? `${entries.length} ${mode === 'find' ? (entries.length === 1 ? 'message' : 'messages') : 'commands'}`
+                    ? mode === 'find'
+                      ? tn('{count} message', '{count} messages', entries.length)
+                      : tn('{count} command', '{count} commands', entries.length)
                     : ''}
             </span>
             <span className="chat-search-keys" aria-hidden="true">
-              <span>↑ ↓ Navigate</span>
-              <span>↵ Open</span>
+              <span>{t('↑ ↓ Navigate')}</span>
+              <span>{t('↵ Open')}</span>
             </span>
           </footer>
           <span id={`${id}-keys`} className="sr-only">
-            Use up and down arrows to choose a result, Enter to open, and Escape to close.
+            {t('Use up and down arrows to choose a result, Enter to open, and Escape to close.')}
           </span>
         </DialogContent>
       </Dialog>

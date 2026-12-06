@@ -3,10 +3,11 @@ import { ownedArtifactUrl } from '../lib/attachment-url';
 import type { ImagePreview } from './attachment-images';
 import { FileGlyph } from './attachment-glyph';
 import { Button, Skeleton } from './ui';
+import { t } from '../../shared/i18n';
 
 export function PreviewUnavailable({
   item,
-  message = 'Preview unavailable',
+  message = t('Preview unavailable'),
 }: {
   item: ImagePreview;
   message?: string;
@@ -19,7 +20,7 @@ export function PreviewUnavailable({
         <Button variant="outline" size="sm" asChild>
           <a href={item.downloadUrl} download={item.name}>
             <Download size={16} aria-hidden="true" />
-            Download
+            {t('Download')}
           </a>
         </Button>
       )}
@@ -29,7 +30,7 @@ export function PreviewUnavailable({
 
 export function PreviewLoading() {
   return (
-    <div className="artifact-loading" role="status" aria-label="Loading preview">
+    <div className="artifact-loading" role="status" aria-label={t('Loading preview')}>
       {[72, 88, 64, 80, 46].map((width) => (
         <Skeleton key={width} style={{ width: `${width}%` }} />
       ))}

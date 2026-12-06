@@ -11,6 +11,7 @@ import { Button } from './ui';
 import { analyticsForCurrentSession } from '../lib/analytics';
 import { attachmentKind } from '../lib/attachment-kind';
 import { actionMenuTabTarget } from './action-menu';
+import { t } from '../../shared/i18n';
 
 export function reuseFile(
   item: ImagePreview,
@@ -111,7 +112,7 @@ export function FileActions({
     return () => target.removeEventListener('contextmenu', open);
   }, [item.id, item.url, item.downloadUrl, image]);
   useEffect(() => {
-    if (!notice || notice === 'Saved to Downloads') return;
+    if (!notice || notice === t('Saved to Downloads')) return;
     const timer = setTimeout(() => setNotice(''), 5000);
     return () => clearTimeout(timer);
   }, [notice]);
@@ -129,7 +130,7 @@ export function FileActions({
       if (action === 'copy') {
         await copyImage(artifact.url);
         capture('artifact_action', { kind, location, action: 'copy' });
-        if (activeId.current === id) setNotice('Image copied');
+        if (activeId.current === id) setNotice(t('Image copied'));
       } else {
         await desktopFileAction(artifact.id, action as 'save' | 'open' | 'show' | 'prepare');
         if (action === 'save') capture('artifact_action', { kind, location, action: 'download' });
@@ -139,7 +140,7 @@ export function FileActions({
             location,
             action: action === 'open' ? 'open' : 'reveal',
           });
-        if (activeId.current === id) setNotice(action === 'save' ? 'Saved to Downloads' : '');
+        if (activeId.current === id) setNotice(action === 'save' ? t('Saved to Downloads') : '');
       }
     } catch (cause) {
       if (activeId.current === id) setNotice(errorMessage(cause));
@@ -168,8 +169,8 @@ export function FileActions({
           <Button
             variant="ghost"
             size="icon"
-            aria-label={`Use ${item.name} in message`}
-            title="Add to message"
+            aria-label={t('Use {name} in message', { name: item.name })}
+            title={t('Add to message')}
             onClick={() => reuseFile(item, location)}
           >
             <Plus size={15} />
@@ -179,8 +180,8 @@ export function FileActions({
               variant="ghost"
               size="icon"
               disabled={busy}
-              aria-label={`Copy image ${item.name}`}
-              title="Copy image"
+              aria-label={t('Copy image {name}', { name: item.name })}
+              title={t('Copy image')}
               onClick={() => void run('copy')}
             >
               <Copy size={15} />
@@ -192,8 +193,8 @@ export function FileActions({
                 variant="ghost"
                 size="icon"
                 disabled={busy}
-                aria-label={`Save ${item.name}`}
-                title="Save to Downloads"
+                aria-label={t('Save {name}', { name: item.name })}
+                title={t('Save to Downloads')}
                 onClick={(event) =>
                   void run('save', event.detail === 0 ? event.currentTarget : undefined)
                 }
@@ -204,16 +205,20 @@ export function FileActions({
                 variant="ghost"
                 size="icon"
                 disabled={busy}
-                aria-label={`File actions for ${item.name}`}
-                title="More file actions"
+                aria-label={t('File actions for {name}', { name: item.name })}
+                title={t('More file actions')}
                 onClick={() => void menu()}
               >
                 <List size={15} />
               </Button>
             </>
           ) : (
-            <Button variant="ghost" size="icon" title="Download file" asChild>
-              <a href={artifact.url} download={item.name} aria-label={`Download ${item.name}`}>
+            <Button variant="ghost" size="icon" title={t('Download file')} asChild>
+              <a
+                href={artifact.url}
+                download={item.name}
+                aria-label={t('Download {name}', { name: item.name })}
+              >
                 <Download size={15} />
               </a>
             </Button>
@@ -288,13 +293,13 @@ export function FileActions({
           }}
         >
           {notice}
-          {notice === 'Saved to Downloads' && (
+          {notice === t('Saved to Downloads') && (
             <>
               <Button type="button" variant="ghost" size="sm" onClick={() => void run('open')}>
-                Open
+                {t('Open')}
               </Button>
               <Button type="button" variant="ghost" size="sm" onClick={() => void run('show')}>
-                Show in folder
+                {t('Show in folder')}
               </Button>
             </>
           )}
