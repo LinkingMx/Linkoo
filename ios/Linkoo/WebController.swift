@@ -22,18 +22,6 @@ final class WebController: NSObject, ObservableObject {
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         scripts.add(WeakScriptHandler(self), name: "linkoo")
-        scripts.addUserScript(WKUserScript(source: """
-        (() => {
-          const send = (text) => { try { webkit.messageHandlers.linkoo.postMessage({ type: 'kblog', text: performance.now().toFixed(0) + ' ' + text }); } catch {} };
-          const vv = window.visualViewport;
-          vv && vv.addEventListener('resize', () => send('vv-resize h=' + vv.height.toFixed(0) + ' top=' + vv.offsetTop.toFixed(0) + ' inner=' + innerHeight));
-          vv && vv.addEventListener('scroll', () => send('vv-scroll top=' + vv.offsetTop.toFixed(0) + ' sy=' + scrollY));
-          addEventListener('focusin', (e) => send('focusin ' + (e.target && e.target.tagName)), true);
-          addEventListener('focusout', (e) => send('focusout ' + (e.target && e.target.tagName)), true);
-          addEventListener('scroll', () => send('win-scroll sy=' + scrollY), true);
-          new MutationObserver(() => { const d = document.documentElement; send('attr kb=' + d.dataset.keyboard + ' motion=' + d.dataset.keyboardMotion + ' h=' + d.style.getPropertyValue('--app-height')); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-keyboard', 'data-keyboard-motion', 'style'] });
-        })();
-        """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = false
@@ -52,14 +40,6 @@ final class WebController: NSObject, ObservableObject {
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillShowNotification, object: nil)
         center.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillHideNotification, object: nil)
-        for name in [UIResponder.keyboardWillShowNotification, UIResponder.keyboardDidShowNotification, UIResponder.keyboardWillHideNotification, UIResponder.keyboardDidHideNotification, UIResponder.keyboardWillChangeFrameNotification] {
-            center.addObserver(forName: name, object: nil, queue: .main) { note in
-                let end = (note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect) ?? .zero
-                let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double ?? -1
-                let curve = note.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? Int ?? -1
-                print("KBLOG native \(Date().timeIntervalSince1970) \(name.rawValue) endY=\(end.origin.y) h=\(end.height) d=\(duration) curve=\(curve)")
-            }
-        }
         offsetObservation = webView.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] scrollView, _ in
             guard let self, self.keyboardVisible, scrollView.contentOffset != .zero else { return }
             scrollView.contentOffset = .zero
@@ -233,10 +213,6 @@ extension WebController: WKScriptMessageHandler {
                   port: frame.securityOrigin.port
               ),
               let body = message.body as? [String: Any] else { return }
-        if body["type"] as? String == "kblog" {
-            print("KBLOG web \(Date().timeIntervalSince1970) \(body["text"] as? String ?? "")")
-            return
-        }
         guard body["type"] as? String == "haptic" else { return }
         Haptics.play(body["style"] as? String, in: webView)
     }
