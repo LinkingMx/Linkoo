@@ -11,6 +11,7 @@ import { withdrawnSql } from './turn-chain.ts';
 import type { MemoryService } from './memory.ts';
 import type { WorkConsumers } from './work-admission.ts';
 import type { CaptureAnalytics } from './analytics.ts';
+import { t } from '../shared/i18n.ts';
 
 const queue = 'memory-maintenance';
 const nilId = '00000000-0000-0000-0000-000000000000';
@@ -161,10 +162,10 @@ export function createMemoryLearning(options: {
   ) {
     signal?.throwIfAborted();
     const input = rememberInput.parse(raw);
-    if (!sourceMessageId) throw new Error('Only a message from the owner can save to memory.');
-    if (!options.curator.configured) throw new Error('Saving to memory needs the memory model.');
+    if (!sourceMessageId) throw new Error(t('Only a message from the owner can save to memory.'));
+    if (!options.curator.configured) throw new Error(t('Saving to memory needs the memory model.'));
     const tree = await options.memory.load();
-    if (!tree.enabled) throw new Error('Memory is turned off.');
+    if (!tree.enabled) throw new Error(t('Memory is turned off.'));
     const named = [...new Set(input.messages ?? [])].filter((id) => id !== sourceMessageId);
     const ids = named.filter((id) => z.uuid().safeParse(id).success);
     const required = [...ids, sourceMessageId];
@@ -185,7 +186,9 @@ export function createMemoryLearning(options: {
     const usable = (id: string) => messages.some((message) => message.id === id);
     if (!clicked.rowCount && !usable(sourceMessageId))
       throw new Error(
-        'Only the owner’s own messages can be remembered, each up to 4,000 characters and without passwords, codes or card numbers. Nothing was saved.',
+        t(
+          'Only the owner’s own messages can be remembered, each up to 4,000 characters and without passwords, codes or card numbers. Nothing was saved.',
+        ),
       );
     const unusable = named.filter((id) => !usable(id));
     if (unusable.length) {
@@ -220,12 +223,12 @@ export function createMemoryLearning(options: {
     if (!reply.success) reply = await ask();
     signal?.throwIfAborted();
     if (!reply.success)
-      throw new Error('The memory model gave no usable answer. Nothing was saved.');
+      throw new Error(t('The memory model gave no usable answer. Nothing was saved.'));
     const changes = await commit((client) =>
       options.memory.edit(
         (fresh) => {
           if (fresh.generation !== tree.generation)
-            throw new Error('Memory changed while this note was being prepared. Save it again.');
+            throw new Error(t('Memory changed while this note was being prepared. Save it again.'));
           const { applied, rejected } = applyOps(
             fresh,
             reply.data.ops,

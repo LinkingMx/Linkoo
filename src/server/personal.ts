@@ -15,6 +15,7 @@ import type { MemoryChange } from './analytics.ts';
 import { modelSelectionInput, type createModelService } from './models.ts';
 import { defaultEffort } from '../shared/model-defaults.ts';
 import type { ModelRoute, ModelSelection } from '../shared/models.ts';
+import { t } from '../shared/i18n.ts';
 
 type ModelScope = 'chat' | 'schedules' | 'background' | 'schedule' | 'task';
 
@@ -70,7 +71,7 @@ export function createPersonalService(dependencies: PersonalDependencies) {
 
   async function validateModelChoice(args: Record<string, unknown>, client?: PoolClient) {
     const models = dependencies.models;
-    if (!models) throw new Error('Model settings are unavailable.');
+    if (!models) throw new Error(t('Model settings are unavailable.'));
     const input = modelScopeInput.parse(args);
     const item = input.scope === 'schedule' || input.scope === 'task';
     if (item !== Boolean(input.id))
@@ -114,7 +115,7 @@ export function createPersonalService(dependencies: PersonalDependencies) {
     if (action === 'notification_preferences_update') {
       const input = changed(preferences.validate(args));
       if (input.localFilesEnabled !== undefined && !dependencies.localFilesAvailable)
-        throw new Error('Local file access works only in the Linkoo desktop app.');
+        throw new Error(t('Local file access works only in the Linkoo desktop app.'));
       return input;
     }
     if (action === 'model_select') return validateModelChoice(args, client);
@@ -132,13 +133,13 @@ export function createPersonalService(dependencies: PersonalDependencies) {
     if (action === 'memory_forget') {
       const input = forgetReview.parse(args);
       if ((await memory?.note(input.path, client)) !== input.note)
-        throw Object.assign(new Error('The note changed. Review it before asking again.'), {
+        throw Object.assign(new Error(t('The note changed. Review it before asking again.')), {
           statusCode: 409,
         });
       return input;
     }
     if (action === 'memory_control') return controlInput.parse(args);
-    throw Object.assign(new Error('This personal-data action is not available for review.'), {
+    throw Object.assign(new Error(t('This personal-data action is not available for review.')), {
       statusCode: 400,
     });
   }
@@ -148,19 +149,19 @@ export function createPersonalService(dependencies: PersonalDependencies) {
     args: Record<string, unknown>,
     provenance: { sourceMessageId: string | null; turnId: string; ownerRooted: boolean },
   ): Promise<Record<string, unknown>> {
-    if (!memory) throw new Error('Memory is unavailable.');
+    if (!memory) throw new Error(t('Memory is unavailable.'));
     if (action === 'memory_forget') {
       if (!provenance.sourceMessageId || !provenance.ownerRooted)
-        throw new Error('Only a request from the owner can forget a note.');
+        throw new Error(t('Only a request from the owner can forget a note.'));
       const { path } = forgetInput.parse(args);
       const note = await memory.note(path);
-      if (note === undefined) throw new Error('This note is no longer in memory.');
+      if (note === undefined) throw new Error(t('This note is no longer in memory.'));
       return { path, note };
     }
     const { quote, ...change } = args;
     const input = controlInput.parse(change);
     if (input.clear && !provenance.ownerRooted)
-      throw new Error('Only a request from the owner can clear memory.');
+      throw new Error(t('Only a request from the owner can clear memory.'));
     await memory.currentSource(provenance, z.string().trim().min(1).parse(quote));
     return input;
   }
@@ -178,7 +179,7 @@ export function createPersonalService(dependencies: PersonalDependencies) {
   ) {
     if (action === 'notification_preferences_get') return preferences.get();
     if (action === 'models_get') {
-      if (!dependencies.models) throw new Error('Model settings are unavailable.');
+      if (!dependencies.models) throw new Error(t('Model settings are unavailable.'));
       const { connections, selection, routes, light } = dependencies.models.view();
       return {
         routes,
@@ -271,29 +272,29 @@ export function createPersonalService(dependencies: PersonalDependencies) {
         options?.client,
       );
     if (action === 'memory_find') {
-      if (!memory) throw new Error('Memory is unavailable.');
+      if (!memory) throw new Error(t('Memory is unavailable.'));
       return memory.find(args);
     }
     if (action === 'memory_read') {
-      if (!memory) throw new Error('Memory is unavailable.');
+      if (!memory) throw new Error(t('Memory is unavailable.'));
       return memory.read(args);
     }
     if (action === 'memory_control') {
-      if (!memory) throw new Error('Memory is unavailable.');
+      if (!memory) throw new Error(t('Memory is unavailable.'));
       const result = await memory.control(args, options?.client);
       if (result.cleared) remembered('clear', 'agent');
       afterCommit(options?.client ?? pool, refresh);
       return result;
     }
     if (action === 'memory_forget') {
-      if (!memory) throw new Error('Memory is unavailable.');
+      if (!memory) throw new Error(t('Memory is unavailable.'));
       const input = forgetReview.parse(args);
       const result = await memory.forget(input.path, input.note, options?.client);
       remembered('forget', 'agent');
       return result;
     }
     if (action === 'history_search') return searchHistory(args);
-    throw new Error('This personal-data action is not available.');
+    throw new Error(t('This personal-data action is not available.'));
   }
 
   async function recall(text: string, before: Date | undefined, exclude: string | null) {
@@ -328,7 +329,7 @@ export function createPersonalService(dependencies: PersonalDependencies) {
   }
 
   async function memoryView(): Promise<MemoryView> {
-    if (!memory) throw Object.assign(new Error('Memory is unavailable.'), { statusCode: 404 });
+    if (!memory) throw Object.assign(new Error(t('Memory is unavailable.')), { statusCode: 404 });
     return memory.view();
   }
 
@@ -387,7 +388,9 @@ export function createPersonalService(dependencies: PersonalDependencies) {
       const loaded = await memory?.load();
       const skill = loaded?.skills.find((item) => item.name === name);
       if (!skill)
-        throw Object.assign(new Error('This skill is no longer in memory.'), { statusCode: 404 });
+        throw Object.assign(new Error(t('This skill is no longer in memory.')), {
+          statusCode: 404,
+        });
       return {
         name: skill.name,
         version: skill.version ?? 1,

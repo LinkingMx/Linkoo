@@ -5,6 +5,7 @@ import type { ModelMethod, ModelProvider, ModelRoutes, ModelSelection } from '..
 import { createAppGrantVault } from './vault-app-grants.ts';
 import { lockKey, locksTable } from './locks.ts';
 import { transaction } from './transaction.ts';
+import { t } from '../shared/i18n.ts';
 
 export interface ModelRecord {
   id: string;
@@ -151,7 +152,7 @@ export function createDatabaseModelStore(options: {
               JSON.stringify(row.requestFailures ?? {}),
             ],
           );
-          if (!saved.rowCount) throw new Error('This model connection is unavailable.');
+          if (!saved.rowCount) throw new Error(t('This model connection is unavailable.'));
         }
         if (
           JSON.stringify(state.selection) !== JSON.stringify(previous.selection) ||

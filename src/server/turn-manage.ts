@@ -16,6 +16,7 @@ import type { createProactivity } from './proactivity.ts';
 import { insertBugReportDraft, withTurnLock, type TurnRef } from './thread.ts';
 import type { createTriage } from './triage.ts';
 import type { createTrust } from './trust.ts';
+import { t } from '../shared/i18n.ts';
 
 type ApprovalsService = Awaited<ReturnType<typeof createApprovals>>;
 type TrustService = ReturnType<typeof createTrust>;
@@ -178,7 +179,7 @@ export function createTurnManage(options: {
               ).rows[0];
               if (current?.revision !== prepared.revision)
                 throw Object.assign(
-                  new Error('The schedule changed. Review it before asking again.'),
+                  new Error(t('The schedule changed. Review it before asking again.')),
                   { statusCode: 409 },
                 );
             }

@@ -1,4 +1,5 @@
 import { clockOptions } from '../shared/date-locale.ts';
+import { t, tn } from '../shared/i18n.ts';
 import { actionText, type TrustEntry, type TrustView } from '../shared/trust.ts';
 
 export interface UsageReport {
@@ -14,14 +15,27 @@ const dollars = (value: number) =>
     ? '<$0.01'
     : `$${Number.isInteger(value) && value >= 1 ? value : value.toFixed(2)}`;
 
-const plan = (planUsd: number) => (planUsd > 0 ? ' beyond your ChatGPT plan' : '');
+const plan = (planUsd: number) => (planUsd > 0 ? t(' beyond your ChatGPT plan') : '');
 
 function summary(view: TrustView) {
   const { week } = view;
+  const things = tn(
+    'In the last 7 days, Linkoo did {count} thing.',
+    'In the last 7 days, Linkoo did {count} things.',
+    week.things,
+  );
   const actions = week.actions
-    ? ` It used your apps ${week.actions === 1 ? 'once' : `${week.actions} times`}.`
+    ? ` ${tn('It used your apps once.', 'It used your apps {count} times.', week.actions)}`
     : '';
-  return `In the last 7 days, Linkoo did ${week.things} ${week.things === 1 ? 'thing' : 'things'}.${actions} It spent ${week.spentUsd > 0 ? dollars(week.spentUsd) : 'nothing'}${plan(week.planUsd)}.`;
+  const spent =
+    week.spentUsd > 0
+      ? week.planUsd > 0
+        ? t('It spent {amount} beyond your ChatGPT plan.', { amount: dollars(week.spentUsd) })
+        : t('It spent {amount}.', { amount: dollars(week.spentUsd) })
+      : week.planUsd > 0
+        ? t('It spent nothing beyond your ChatGPT plan.')
+        : t('It spent nothing.');
+  return `${things}${actions} ${spent}`;
 }
 
 function month({ view, timeZone, locale }: UsageReport) {
@@ -33,22 +47,39 @@ function month({ view, timeZone, locale }: UsageReport) {
   const { limit, month } = view;
   const amount =
     limit || month.spentUsd > 0
-      ? `${dollars(month.spentUsd)}${limit ? ` of a ${dollars(limit.monthlyUsd)} limit` : ''}`
-      : 'nothing';
+      ? limit
+        ? t('{spent} of a {limit} limit', {
+            spent: dollars(month.spentUsd),
+            limit: dollars(limit.monthlyUsd),
+          })
+        : dollars(month.spentUsd)
+      : t('nothing');
   const notes = [
     month.planUsd > 0 &&
-      ` Your ChatGPT plan covered about ${dollars(month.planUsd)}${month.spentUsd > 0 ? ' more' : ''} at API prices.`,
-    month.unpriced && ' Some usage has no price in Linkoo, such as a local or free model.',
-    month.backgroundUsd > 0 && ` Background work cost ${dollars(month.backgroundUsd)}.`,
+      (month.spentUsd > 0
+        ? t('Your ChatGPT plan covered about {amount} more at API prices.', {
+            amount: dollars(month.planUsd),
+          })
+        : t('Your ChatGPT plan covered about {amount} at API prices.', {
+            amount: dollars(month.planUsd),
+          })),
+    month.unpriced && t('Some usage has no price in Linkoo, such as a local or free model.'),
+    month.backgroundUsd > 0 &&
+      t('Background work cost {amount}.', { amount: dollars(month.backgroundUsd) }),
   ]
     .filter(Boolean)
+    .map((note) => ` ${note}`)
     .join('');
   const spent = `${name}: ${amount}${plan(month.planUsd)}.${notes}`;
   if (limit?.reached)
-    return `${spent} The limit is reached, so new chat and background requests pause until next month. Raise or remove the limit in Usage to resume. Running turns can finish.`;
+    return `${spent} ${t('The limit is reached, so new chat and background requests pause until next month. Raise or remove the limit in Usage to resume. Running turns can finish.')}`;
   if (!month.spentUsd) return spent;
-  const over = limit && month.forecastUsd > limit.monthlyUsd ? ', above your limit' : '';
-  return `${spent} On track for ${dollars(month.forecastUsd)}${over}.`;
+  const forecast = dollars(month.forecastUsd);
+  return `${spent} ${
+    limit && month.forecastUsd > limit.monthlyUsd
+      ? t('On track for {amount}, above your limit.', { amount: forecast })
+      : t('On track for {amount}.', { amount: forecast })
+  }`;
 }
 
 export function usageFileName(exported: Date) {
@@ -120,9 +151,17 @@ export function usagePdf(report: UsageReport, exported: Date) {
       ]);
     y -= gap;
   };
-  line('Linkoo usage', 20, true, 30);
+  line(t('Linkoo usage'), 20, true, 30);
   line(
-    `Exported ${exported.toLocaleString(locale, { day: 'numeric', month: 'long', year: 'numeric', ...clockOptions(locale, report.hourCycle), timeZone })}`,
+    t('Exported {date}', {
+      date: exported.toLocaleString(locale, {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+        ...clockOptions(locale, report.hourCycle),
+        timeZone,
+      }),
+    }),
     9,
     false,
     24,
@@ -132,7 +171,7 @@ export function usagePdf(report: UsageReport, exported: Date) {
     rows.forEach((row, index) => line(row, 10, false, index === rows.length - 1 ? 16 : 13));
   }
   y -= 12;
-  line('This month’s runs', 12, true, 22);
+  line(t('This month’s runs'), 12, true, 22);
   const dayFormatter = new Intl.DateTimeFormat(locale, {
     weekday: 'long',
     day: 'numeric',
@@ -162,13 +201,13 @@ export function usagePdf(report: UsageReport, exported: Date) {
       entry.costUsd !== null
         ? dollars(entry.costUsd)
         : entry.pricing === 'plan'
-          ? 'ChatGPT plan'
+          ? t('ChatGPT plan')
           : entry.pricing === 'unpriced'
-            ? 'No price'
+            ? t('No price')
             : '-',
     );
   }
-  if (!entries.length) line('Nothing yet this month.', 9);
+  if (!entries.length) line(t('Nothing yet this month.'), 9);
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', ''];
   const fonts = ['Helvetica', 'Helvetica-Bold'].map(
     (name) => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`,

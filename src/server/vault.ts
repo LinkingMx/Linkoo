@@ -35,6 +35,7 @@ import { browserOf, turnChainSql } from './turn-chain.ts';
 import { loopbackHost } from '../shared/loopback.ts';
 import type { CaptureAnalytics } from './analytics.ts';
 import { lockKey, lockSetup, locksTable } from './locks.ts';
+import { t } from '../shared/i18n.ts';
 const passwordInput = z
   .object({
     kind: z.literal('login').optional(),
@@ -270,17 +271,21 @@ function credentialUrl(value: string) {
     url = new URL(value);
   } catch {
     throw new VaultError(
-      'The website address is not valid. Enter a URL such as https://example.com.',
+      t('The website address is not valid. Enter a URL such as https://example.com.'),
     );
   }
   if (url.protocol !== 'https:' && !(url.protocol === 'http:' && loopbackHost(url.hostname))) {
     throw new VaultError(
-      'This website address needs HTTPS. Use an address that starts with https://, such as https://example.com.',
+      t(
+        'This website address needs HTTPS. Use an address that starts with https://, such as https://example.com.',
+      ),
     );
   }
   if (url.username || url.password)
     throw new VaultError(
-      'Remove the username and password from the website address. Enter them in the login fields.',
+      t(
+        'Remove the username and password from the website address. Enter them in the login fields.',
+      ),
     );
   return url;
 }
@@ -289,7 +294,9 @@ export function credentialOrigin(value: string) {
   const url = credentialUrl(value);
   if (url.pathname !== '/' || url.search || url.hash)
     throw new VaultError(
-      'Use only the website origin, such as https://example.com. Remove the path, query, and fragment.',
+      t(
+        'Use only the website origin, such as https://example.com. Remove the path, query, and fragment.',
+      ),
     );
   return url.origin;
 }
@@ -316,7 +323,7 @@ function requireFullHost(raw: unknown) {
   const { hostname } = new URL(savedCredentialOrigin(origin));
   if (!loopbackHost(hostname) && !/[^.]\.[^.]/.test(hostname))
     throw new VaultError(
-      'The website domain is incomplete. Enter the full domain, such as example.com.',
+      t('The website domain is incomplete. Enter the full domain, such as example.com.'),
     );
 }
 
@@ -355,7 +362,9 @@ function savedAuthenticator(value: string | undefined) {
   const key = authenticatorKey(value);
   if (!key)
     throw new VaultError(
-      'The authenticator key is not valid. Paste the setup key or otpauth:// link from the website.',
+      t(
+        'The authenticator key is not valid. Paste the setup key or otpauth:// link from the website.',
+      ),
     );
   return key;
 }
@@ -378,10 +387,10 @@ function metadata(entry: EntryRow, username?: string): VaultLoginEntry {
 
 function normalizedCardNumber(value: string) {
   if (!/^[0-9 -]+$/.test(value))
-    throw new VaultError('The card number is not valid. Check that all digits match your card.');
+    throw new VaultError(t('The card number is not valid. Check that all digits match your card.'));
   const number = value.replace(/[ -]/g, '');
   if (!/^\d{12,19}$/.test(number) || /^(\d)\1+$/.test(number))
-    throw new VaultError('The card number is not valid. Check that all digits match your card.');
+    throw new VaultError(t('The card number is not valid. Check that all digits match your card.'));
   let sum = 0;
   let double = false;
   for (let index = number.length - 1; index >= 0; index--) {
@@ -394,7 +403,7 @@ function normalizedCardNumber(value: string) {
     double = !double;
   }
   if (sum % 10 !== 0)
-    throw new VaultError('The card number is not valid. Check that all digits match your card.');
+    throw new VaultError(t('The card number is not valid. Check that all digits match your card.'));
   return number;
 }
 
@@ -402,13 +411,13 @@ function validateCardExpiry(month: number, year: number) {
   const now = new Date();
   if (year > now.getUTCFullYear() + 30)
     throw new VaultError(
-      'The expiry year is too far in the future. Enter the year shown on your card.',
+      t('The expiry year is too far in the future. Enter the year shown on your card.'),
     );
   if (
     year < now.getUTCFullYear() ||
     (year === now.getUTCFullYear() && month < now.getUTCMonth() + 1)
   )
-    throw new VaultError('This card has expired. Use a card that has not expired.');
+    throw new VaultError(t('This card has expired. Use a card that has not expired.'));
 }
 
 function cardBrand(number: string) {
@@ -432,7 +441,7 @@ function openCard(key: Buffer, entry: Pick<CardRow, 'id' | 'owner_id' | 'ciphert
   try {
     return cardSecret.parse(JSON.parse(openVaultValue(key, cardBinding(entry), entry.ciphertext)));
   } catch {
-    throw new VaultError('This saved card could not be opened.', 500);
+    throw new VaultError(t('This saved card could not be opened.'), 500);
   }
 }
 
@@ -484,7 +493,7 @@ export async function createVault(pool: Pool, options: VaultOptions) {
       .catch(() => {
         keyPromise = undefined;
         throw new VaultError(
-          'Linkoo can’t open your Vault. Restore the Vault key and restart Linkoo.',
+          t('Linkoo can’t open your Vault. Restore the Vault key and restart Linkoo.'),
           503,
         );
       });
@@ -529,7 +538,7 @@ export async function createVault(pool: Pool, options: VaultOptions) {
       'SELECT * FROM vault_entries WHERE id=$1 AND owner_id=$2',
       [id, owner],
     );
-    if (!rows[0]) throw new VaultError('This saved login could not be found.', 404);
+    if (!rows[0]) throw new VaultError(t('This saved login could not be found.'), 404);
     return rows[0];
   }
 
@@ -541,7 +550,7 @@ export async function createVault(pool: Pool, options: VaultOptions) {
     try {
       return { entry, secret: openCredential(credentialKey, entry) };
     } catch {
-      throw new VaultError('This saved login could not be opened.', 500);
+      throw new VaultError(t('This saved login could not be opened.'), 500);
     }
   }
 
@@ -735,15 +744,15 @@ export async function createVault(pool: Pool, options: VaultOptions) {
         [id, owner],
       );
       const entry = rows[0];
-      if (!entry) throw new VaultError('This saved login could not be found.', 404);
+      if (!entry) throw new VaultError(t('This saved login could not be found.'), 404);
       let secret: ReturnType<typeof openCredential>;
       try {
         secret = openCredential(credentialKey, entry);
       } catch {
-        throw new VaultError('This saved login could not be opened.', 500);
+        throw new VaultError(t('This saved login could not be opened.'), 500);
       }
       if (!input.username.trim() && !input.password && !secret.password)
-        throw new VaultError('Add a username, email or password for this login.', 400);
+        throw new VaultError(t('Add a username, email or password for this login.'), 400);
       const key = authenticator === undefined ? secret.authenticator : (authenticator ?? undefined);
       changed =
         input.label !== entry.label ||
@@ -776,7 +785,7 @@ export async function createVault(pool: Pool, options: VaultOptions) {
       `SELECT * FROM vault_cards WHERE id=$1 AND owner_id=$2${client ? ' FOR SHARE' : ''}`,
       [id, owner],
     );
-    if (!rows[0]) throw new VaultError('This saved card could not be found.', 404);
+    if (!rows[0]) throw new VaultError(t('This saved card could not be found.'), 404);
     return rows[0];
   }
 
@@ -863,7 +872,7 @@ export async function createVault(pool: Pool, options: VaultOptions) {
         [id, owner],
       );
       const entry = rows[0];
-      if (!entry) throw new VaultError('This saved card could not be found.', 404);
+      if (!entry) throw new VaultError(t('This saved card could not be found.'), 404);
       const secret = openCard(credentialKey, entry);
       const number = replacement ?? secret.cardNumber;
       changed =
@@ -1221,7 +1230,7 @@ export async function createVault(pool: Pool, options: VaultOptions) {
             )
           : { rows: [] };
         const icon = rows[0] ? await siteIcon(rows[0].origin) : null;
-        if (!icon) return reply.code(404).send({ error: 'The website icon is unavailable.' });
+        if (!icon) return reply.code(404).send({ error: t('The website icon is unavailable.') });
         return reply
           .header('Content-Type', icon.mimeType)
           .header('X-Content-Type-Options', 'nosniff')

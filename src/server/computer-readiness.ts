@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts';
 type Waiter = { resolve(): void; reject(error: Error): void };
 
 export type ComputerUpdate = { ready: true } | { error: { code?: string; message: string } };
@@ -6,9 +7,12 @@ export function createComputerReadiness() {
   let state: ComputerUpdate | undefined;
   const waiters = new Set<Waiter>();
   const failure = (error: { code?: string; message: string }) =>
-    Object.assign(new Error(`Linkoo’s private computer is unavailable. ${error.message}`), {
-      code: error.code,
-    });
+    Object.assign(
+      new Error(t('Linkoo’s private computer is unavailable. {reason}', { reason: error.message })),
+      {
+        code: error.code,
+      },
+    );
   return {
     available: () => Boolean(state && 'ready' in state),
     update(next: ComputerUpdate) {

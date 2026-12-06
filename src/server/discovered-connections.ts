@@ -31,6 +31,7 @@ import {
   withServiceAnalytics,
   type AnalyticsConnection,
 } from './analytics-connections.ts';
+import { t } from '../shared/i18n.ts';
 
 const envName = appEnvironmentNameSchema;
 const manualMcpService = /^mcp-[0-9a-f]{24}$/;
@@ -163,7 +164,7 @@ function redact(
       ? {
           name: redactText(value.name, variants),
           mimeType: value.mimeType,
-          error: 'The file was withheld because it contains the connection credential.',
+          error: t('The file was withheld because it contains the connection credential.'),
         }
       : { ...value, name: redactText(value.name, variants) };
   if (Array.isArray(value)) return value.map((item) => redact(item, token, variants));
@@ -293,7 +294,7 @@ export async function createDiscoveredConnections(
       'SELECT * FROM discovered_connections WHERE owner_id=$1 AND id=$2',
       [owner, z.uuid().parse(id)],
     );
-    if (!result.rows[0]) throw error('This connected account is unavailable.', 404);
+    if (!result.rows[0]) throw error(t('This connected account is unavailable.'), 404);
     return result.rows[0];
   }
   async function lockDisplayName(client: PoolClient, service: string) {
@@ -378,29 +379,29 @@ export async function createDiscoveredConnections(
       !reviewed.instancePath &&
       !isDeepStrictEqual(parsed.paths, [appAccessSchema.parse(appAccessPath(reviewed))])
     )
-      throw error('Use the reviewed connection definition for this app.', 409);
+      throw error(t('Use the reviewed connection definition for this app.'), 409);
     let name = parsed.name;
     if (parsed.paths.some((path) => path.auth === 'oauth')) {
       if (parsed.paths.length !== 1 || parsed.paths[0].kind === 'cli')
-        throw error('OAuth needs one app access path.');
+        throw error(t('OAuth needs one app access path.'));
     }
     if (
       parsed.paths.some(
         (path) => path.kind !== 'cli' && path.clientIdRequired && path.auth !== 'oauth',
       )
     )
-      throw error('A client ID needs an OAuth access path.');
+      throw error(t('A client ID needs an OAuth access path.'));
     if (
       parsed.paths.length > 1 &&
       parsed.paths.some((path) => path.kind === 'cli' && path.env.length > 1)
     )
-      throw error('A CLI with several settings needs its own connection.');
+      throw error(t('A CLI with several settings needs its own connection.'));
     const setupUrl = parsed.setupUrl
       ? (await options.transport.validateEndpoint(parsed.setupUrl)).replace(/\/$/, '')
       : null;
     if (parsed.connectionId) {
       const existing = await account(parsed.connectionId);
-      if (existing.service !== parsed.service) throw error('The selected service changed.');
+      if (existing.service !== parsed.service) throw error(t('The selected service changed.'));
       name = existing.name;
     }
     const id = randomUUID();
@@ -408,13 +409,13 @@ export async function createDiscoveredConnections(
     for (const [index, path] of parsed.paths.entries()) {
       const pathId = index === 0 ? id : randomUUID();
       if (path.kind === 'cli') {
-        if (!options.runCli) throw error('CLI connections are unavailable.', 503);
+        if (!options.runCli) throw error(t('CLI connections are unavailable.'), 503);
         if (
           /^(?:bash|dash|env|fish|node|npx|npm|python(?:3(?:\.\d+)?)?|sh|su|sudo|zsh)$/i.test(
             path.command,
           )
         )
-          throw error('Choose a service CLI, not a shell or interpreter.');
+          throw error(t('Choose a service CLI, not a shell or interpreter.'));
         paths.push({ ...path, id: pathId });
         continue;
       }
@@ -460,7 +461,7 @@ export async function createDiscoveredConnections(
   function via(path: AccessPath) {
     if (path.kind === 'cli' || !path.local)
       return { transport: options.transport, oauth: options.oauth };
-    if (!options.local) throw error('Connections to local addresses are unavailable.', 503);
+    if (!options.local) throw error(t('Connections to local addresses are unavailable.'), 503);
     const origin = new URL(path.endpoint).origin;
     let bound = locals.get(origin);
     if (!bound) locals.set(origin, (bound = options.local(origin)));
@@ -493,7 +494,7 @@ export async function createDiscoveredConnections(
     let name = server.name;
     if (connectionId) {
       const existing = await account(connectionId);
-      if (existing.service !== service) throw error('The selected service changed.');
+      if (existing.service !== service) throw error(t('The selected service changed.'));
       name = existing.name;
     }
     const id = randomUUID();
@@ -516,18 +517,20 @@ export async function createDiscoveredConnections(
     const pending = await proposal(id);
     const server = apps.get(pending.service);
     if (!server?.instancePath || pending.paths.length)
-      throw error('This connection does not take an address.');
+      throw error(t('This connection does not take an address.'));
     if (
       /^[a-z][a-z0-9+.-]*:\/\//i.test(parsed.instanceUrl) &&
       !/^https?:\/\//i.test(parsed.instanceUrl)
     )
-      throw error(`Enter an http or https address for ${server.name}.`);
+      throw error(t('Enter an http or https address for {name}.', { name: server.name }));
     if (/[?#]/.test(parsed.instanceUrl))
-      throw error(`Enter your ${server.name} address without ? or #.`);
+      throw error(t('Enter your {name} address without ? or #.', { name: server.name }));
     const schemeless = !/^https?:\/\//i.test(parsed.instanceUrl);
     const url = URL.parse(schemeless ? `https://${parsed.instanceUrl}` : parsed.instanceUrl);
     if (!url || !['http:', 'https:'].includes(url.protocol) || url.username || url.password)
-      throw error(`Enter your ${server.name} address, such as https://you.app.n8n.cloud.`);
+      throw error(
+        t('Enter your {name} address, such as https://you.app.n8n.cloud.', { name: server.name }),
+      );
     const typedPath = url.pathname.replace(/\/+$/, '');
     const servicePath = typedPath.endsWith(server.instancePath)
       ? typedPath
@@ -536,14 +539,14 @@ export async function createDiscoveredConnections(
     let local = false;
     await options.transport.validateEndpoint(endpoint).catch(async () => {
       if (pending.service !== 'n8n' || !options.local)
-        throw error(`Use a public HTTPS address for ${server.name}.`);
+        throw error(t('Use a public HTTPS address for {name}.', { name: server.name }));
       if (schemeless) url.protocol = 'http:';
       endpoint = `${url.origin}${servicePath}`;
       await options
         .local(url.origin)
         .transport.validateEndpoint(endpoint)
         .catch(() => {
-          throw error(`Linkoo could not reach ${url.host}. Check the address.`);
+          throw error(t('Linkoo could not reach {host}. Check the address.', { host: url.host }));
         });
       local = true;
       const advertised = await options
@@ -592,13 +595,19 @@ export async function createDiscoveredConnections(
        WHERE id=$1 AND owner_id=$2 AND expires_at>now() AND paths='[]'::jsonb`,
       [id, owner, JSON.stringify([path]), url.host, same ?? null],
     );
-    if (!updated.rowCount) throw error('This connection request expired.', 409);
+    if (!updated.rowCount) throw error(t('This connection request expired.'), 409);
     const unreachable =
       pending.service !== 'n8n'
-        ? `${server.name} MCP setup failed.`
+        ? t('{name} MCP setup failed.', { name: server.name })
         : parsed.token
-          ? `Linkoo could not use this token at ${url.host}. Check the address and the token in ${server.name} under Settings, Instance-level MCP.`
-          : `${server.name} did not answer at ${url.host}. Check the address, and turn on MCP access in ${server.name} under Settings, Instance-level MCP.`;
+          ? t(
+              'Linkoo could not use this token at {host}. Check the address and the token in {name} under Settings, Instance-level MCP.',
+              { host: url.host, name: server.name },
+            )
+          : t(
+              '{name} did not answer at {host}. Check the address, and turn on MCP access in {name} under Settings, Instance-level MCP.',
+              { host: url.host, name: server.name },
+            );
     try {
       return parsed.token
         ? await complete(id, { token: parsed.token, accountName: url.host })
@@ -615,7 +624,7 @@ export async function createDiscoveredConnections(
         cause.statusCode !== 409
       )
         throw cause;
-      const detail = cause instanceof Error ? cause.message : 'The MCP setup failed.';
+      const detail = cause instanceof Error ? cause.message : t('The MCP setup failed.');
       throw error(
         `${unreachable} ${parsed.token ? String(redact(detail, parsed.token)) : detail}`,
         502,
@@ -624,10 +633,10 @@ export async function createDiscoveredConnections(
   }
   function official(service: string, connectionId?: string) {
     const server = apps.get(service);
-    if (!server) throw error('This service is unavailable.', 404);
+    if (!server) throw error(t('This service is unavailable.'), 404);
     if (server.kind === 'cli' && !options.verifyCli)
       throw error(
-        'This app cannot check its connection because connected command tools are unavailable.',
+        t('This app cannot check its connection because connected command tools are unavailable.'),
         503,
       );
     return {
@@ -657,7 +666,8 @@ export async function createDiscoveredConnections(
           [owner, service, connectionId ?? null, hash],
         )
       ).rows[0];
-      if (!pending) throw error('This sign-in changed. Use the newest window or try again.', 409);
+      if (!pending)
+        throw error(t('This sign-in changed. Use the newest window or try again.'), 409);
       return {
         name: pending.name,
         ...(await beginOAuth(pending.id, { restart: true, returnTo }, hash)),
@@ -698,7 +708,7 @@ export async function createDiscoveredConnections(
         [z.uuid().parse(id), owner],
       )
     ).rows[0];
-    if (!row) throw error('This connection request expired.', 404);
+    if (!row) throw error(t('This connection request expired.'), 404);
     return row;
   }
   async function save(pending: ProposalRow, accountName: string, secret: string) {
@@ -715,13 +725,13 @@ export async function createDiscoveredConnections(
             'DELETE FROM discovered_connection_proposals WHERE id=$1 AND owner_id=$2 AND expires_at>now() RETURNING id',
             [pending.id, owner],
           );
-      if (!used.rowCount) throw error('This connection request expired.', 409);
+      if (!used.rowCount) throw error(t('This connection request expired.'), 409);
       if (pending.connection_id) {
         const target = await client.query<{ replaced_at: Date | null }>(
           'SELECT replaced_at FROM discovered_connections WHERE id=$1 AND owner_id=$2 AND service=$3 FOR UPDATE',
           [idToSave, owner, pending.service],
         );
-        if (!target.rows[0]) throw error('This connected account is unavailable.', 404);
+        if (!target.rows[0]) throw error(t('This connected account is unavailable.'), 404);
         const newer = await client.query(
           `SELECT 1 FROM discovered_connection_proposals WHERE owner_id=$1 AND connection_id=$2 AND id<>$3
            AND created_at>$4 AND (oauth_status='connected' OR (expires_at>now()
@@ -730,7 +740,7 @@ export async function createDiscoveredConnections(
         );
         const replacedAt = target.rows[0].replaced_at;
         if (newer.rowCount || (replacedAt && replacedAt >= pending.created_at))
-          throw error('A newer sign-in exists for this account. Use the newest link.', 409);
+          throw error(t('A newer sign-in exists for this account. Use the newest link.'), 409);
         await client.query(
           `UPDATE discovered_connections SET name=$4,account_name=$5,paths=$6,account_id=gen_random_uuid(),
            reconnect_required=false,replaced_at=$7 WHERE id=$1 AND owner_id=$2 AND service=$3`,
@@ -777,7 +787,7 @@ export async function createDiscoveredConnections(
     return { ok: true, continued: Boolean(continued) };
   }
   async function verifyHttp(path: Extract<AccessPath, { kind: 'http' }>, token: string) {
-    if (!path.testPath) throw error('The API path needs a read test.');
+    if (!path.testPath) throw error(t('The API path needs a read test.'));
     const response = await via(path).transport.http(
       target(path, path.testPath),
       headers(path, token),
@@ -804,14 +814,14 @@ export async function createDiscoveredConnections(
       .strict()
       .parse(input);
     const pending = await proposal(id);
-    if (pending.paths[0]?.auth === 'oauth') throw error('Use the service sign-in link.');
+    if (pending.paths[0]?.auth === 'oauth') throw error(t('Use the service sign-in link.'));
     const names = pending.paths.find((path) => path.kind === 'cli')?.env ?? [];
     if (
       typeof entered === 'object'
         ? !names.length || Object.keys(entered).sort().join() !== [...names].sort().join()
         : names.length > 1
     )
-      throw error('Enter a value for each setting.');
+      throw error(t('Enter a value for each setting.'));
     const token =
       typeof entered === 'string'
         ? entered
@@ -826,11 +836,11 @@ export async function createDiscoveredConnections(
             path.endpoint,
             headers(path, token),
           );
-          if (!tools.length) throw new Error('The server listed no tools.');
+          if (!tools.length) throw new Error(t('The server listed no tools.'));
         } else if (path.kind === 'http') {
           await verifyHttp(path, token);
         } else if (path.testArgv) {
-          if (!options.verifyCli) throw error('The app connection check is unavailable.', 503);
+          if (!options.verifyCli) throw error(t('The app connection check is unavailable.'), 503);
           const environment =
             path.env.length > 1
               ? z.record(envName, z.string()).parse(JSON.parse(token))
@@ -846,12 +856,12 @@ export async function createDiscoveredConnections(
               `The app read check exited with status ${result.exitCode}: ${result.output.slice(0, 4000)}`,
             );
           const output = result.stdout ?? result.output;
-          if (!output.trim()) throw new Error('The app read check returned no data.');
+          if (!output.trim()) throw new Error(t('The app read check returned no data.'));
           if (path.testFormat !== 'text') {
             try {
               JSON.parse(output);
             } catch {
-              throw new Error('The app read check did not return valid JSON.');
+              throw new Error(t('The app read check did not return valid JSON.'));
             }
           }
         }
@@ -869,13 +879,13 @@ export async function createDiscoveredConnections(
           cause instanceof Error && cause.message
             ? cause.message
             : status
-              ? `The service answered ${status}.`
-              : 'The service did not confirm access.';
+              ? t('The service answered {status}.', { status })
+              : t('The service did not confirm access.');
         const safe = [token, ...values].reduce(
           (value, secret) => String(redact(value, secret)),
           reason,
         );
-        throw error(`The connection could not be verified: ${safe}`, 409);
+        throw error(t('The connection could not be verified: {reason}', { reason: safe }), 409);
       }
     }
     try {
@@ -916,14 +926,14 @@ export async function createDiscoveredConnections(
           (expectedStateHash && pending.oauth_state_hash !== expectedStateHash) ||
           (suppliedStateHash !== undefined && pending.oauth_state_hash !== suppliedStateHash)
         )
-          throw error('This sign-in changed. Use the newest window or try again.', 409);
+          throw error(t('This sign-in changed. Use the newest window or try again.'), 409);
         const path = pending.paths[0];
         if (!path || path.kind === 'cli' || path.auth !== 'oauth')
-          throw error('This connection uses a token.');
+          throw error(t('This connection uses a token.'));
         if (pending.oauth_status === 'connected')
-          throw error('This app is already connected.', 409);
+          throw error(t('This app is already connected.'), 409);
         if (pending.oauth_status === 'completing')
-          throw error('Sign-in is finishing. Wait a moment.', 409);
+          throw error(t('Sign-in is finishing. Wait a moment.'), 409);
         return path;
       };
       const prepared = await transaction(async (client) => {
@@ -934,7 +944,7 @@ export async function createDiscoveredConnections(
           saved = JSON.parse((await options.grantVault.read(pending.id, client)).value);
           if (!restart) {
             if (typeof saved?.url !== 'string')
-              throw error('Continue the sign-in already open in your browser.', 409);
+              throw error(t('Continue the sign-in already open in your browser.'), 409);
             if (returnTo)
               await client.query(
                 'UPDATE discovered_connection_proposals SET callback_return_to=$3 WHERE id=$1 AND owner_id=$2',
@@ -954,7 +964,7 @@ export async function createDiscoveredConnections(
           }
         }
         const selectedClientId = clientId ?? saved?.clientId;
-        if (path.clientIdRequired && !selectedClientId) throw error('Enter the client ID.');
+        if (path.clientIdRequired && !selectedClientId) throw error(t('Enter the client ID.'));
         return {
           pending,
           path,
@@ -981,7 +991,9 @@ export async function createDiscoveredConnections(
         const reason =
           (cause instanceof Error && (cause.message || Object(cause).errorCode)) || String(cause);
         throw error(
-          `The service sign-in could not start: ${redactSecretText(String(reason)).slice(0, 500)}`,
+          t('The service sign-in could not start: {reason}', {
+            reason: redactSecretText(String(reason)).slice(0, 500),
+          }),
           502,
         );
       }
@@ -989,7 +1001,7 @@ export async function createDiscoveredConnections(
         const pending = await proposal(id, client, true);
         checkState(pending);
         if ((pending.oauth_state_hash ?? null) !== prepared.priorStateHash)
-          throw error('This sign-in changed. Use the newest window or try again.', 409);
+          throw error(t('This sign-in changed. Use the newest window or try again.'), 409);
         const updated = await client.query(
           `UPDATE discovered_connection_proposals
          SET account_name=$3,oauth_state_hash=$4,oauth_status='pending',oauth_error=NULL,link_hash=$5,callback_return_to=$6
@@ -1003,7 +1015,7 @@ export async function createDiscoveredConnections(
             returnTo ?? pending.callback_return_to,
           ],
         );
-        if (!updated.rowCount) throw error('This connection request expired.', 409);
+        if (!updated.rowCount) throw error(t('This connection request expired.'), 409);
         await options.grantVault.put(
           pending.id,
           JSON.stringify({
@@ -1127,26 +1139,26 @@ export async function createDiscoveredConnections(
       const saved = (grant.state ?? grant) as DiscoveredOAuthState;
       const metadata = saved.discovery?.authorizationServerMetadata;
       const issuer = metadata?.issuer;
-      if (parsed.iss && parsed.iss !== issuer) throw new Error('The issuer does not match.');
+      if (parsed.iss && parsed.iss !== issuer) throw new Error(t('The issuer does not match.'));
       if (
         metadata &&
         'authorization_response_iss_parameter_supported' in metadata &&
         metadata.authorization_response_iss_parameter_supported === true &&
         parsed.iss !== issuer
       )
-        throw new Error('The issuer does not match.');
+        throw new Error(t('The issuer does not match.'));
       step = 'token';
       const connected = await via(path).oauth.finish(path.endpoint, saved, parsed.code);
       const token = connected.tokens?.access_token;
       secrets.push(token ?? '', connected.tokens?.refresh_token ?? '');
-      if (!token) throw new Error('The service returned no access token.');
+      if (!token) throw new Error(t('The service returned no access token.'));
       failureReason = 'verification_failed';
       step = path.kind === 'http' ? 'read_test' : 'list_tools';
       if (path.kind === 'http') await verifyHttp(path, token);
       else if (
         !(await via(path).transport.listTools(path.endpoint, headers(path, token))).tools.length
       )
-        throw new Error('The server listed no tools.');
+        throw new Error(t('The server listed no tools.'));
       failureReason = 'unknown';
       step = 'save';
       const result = await save(
@@ -1224,9 +1236,17 @@ export async function createDiscoveredConnections(
           ]
             .filter(Boolean)
             .join('; ');
+          const toolListReason = String(
+            redact(cause instanceof Error ? cause.message : String(cause), token),
+          ).slice(0, 4000);
           throw Object.assign(
             error(
-              `The connected MCP tool list failed${detail ? ` (${detail})` : ''}: ${String(redact(cause instanceof Error ? cause.message : String(cause), token)).slice(0, 4000)}`,
+              detail
+                ? t('The connected MCP tool list failed ({detail}): {reason}', {
+                    detail,
+                    reason: toolListReason,
+                  })
+                : t('The connected MCP tool list failed: {reason}', { reason: toolListReason }),
               502,
             ),
             { notRun: true, ...(status === undefined ? {} : { upstreamStatus: status }) },
@@ -1279,7 +1299,9 @@ export async function createDiscoveredConnections(
     const saved = JSON.parse(secret) as DiscoveredOAuthState;
     if (!saved.tokens?.access_token) {
       await signInRequired(row, true);
-      throw Object.assign(error('Connect this account again.', 409), { reason: 'authentication' });
+      throw Object.assign(error(t('Connect this account again.'), 409), {
+        reason: 'authentication',
+      });
     }
     if (!saved.expiresAt || saved.expiresAt > Date.now() + 60_000) return saved.tokens.access_token;
     const refreshKey = JSON.stringify([row.id, row.account_id, row.paths]);
@@ -1294,7 +1316,7 @@ export async function createDiscoveredConnections(
             if (cause instanceof DiscoveredSignInRequired) await signInRequired(row, true);
             throw cause;
           });
-        if (!next.tokens?.access_token) throw new Error('The service returned no access token.');
+        if (!next.tokens?.access_token) throw new Error(t('The service returned no access token.'));
         const token = await transaction(async (client) => {
           await assertBinding(row, undefined, client);
           const changed = await options.grantVault.replace(
@@ -1308,7 +1330,7 @@ export async function createDiscoveredConnections(
             (await options.grantVault.read(row.id, client)).value,
           ) as DiscoveredOAuthState;
           if (!latest.tokens?.access_token || (latest.expiresAt ?? 0) <= Date.now())
-            throw new Error('The saved sign-in changed during the refresh.');
+            throw new Error(t('The saved sign-in changed during the refresh.'));
           return latest.tokens.access_token;
         }, pool);
         await assertBinding(row);
@@ -1347,7 +1369,12 @@ export async function createDiscoveredConnections(
       if (cause instanceof DiscoveredSignInRequired)
         throw Object.assign(error(message, 409), { reason: 'authentication' });
       throw Object.assign(
-        error(`Refreshing the sign-in failed, so nothing ran: ${message.slice(0, 4000)}`, 502),
+        error(
+          t('Refreshing the sign-in failed, so nothing ran: {reason}', {
+            reason: message.slice(0, 4000),
+          }),
+          502,
+        ),
         { notRun: true, reason: serviceFailureReason(cause) },
       );
     } finally {
@@ -1360,7 +1387,7 @@ export async function createDiscoveredConnections(
         'DELETE FROM discovered_connections WHERE id=$1 AND owner_id=$2 AND service=$3 RETURNING *',
         [z.uuid().parse(connectionId), owner, service],
       );
-      if (!result.rowCount) throw error('This connected account is unavailable.', 404);
+      if (!result.rowCount) throw error(t('This connected account is unavailable.'), 404);
       await options.grantVault.remove(connectionId, client);
       return result.rows[0]!;
     }, pool);
@@ -1380,7 +1407,7 @@ export async function createDiscoveredConnections(
       [owner, service, templateId ? z.uuid().parse(templateId) : null],
     );
     const row = rows.rows[0];
-    if (!row) throw error('This service is unavailable.', 404);
+    if (!row) throw error(t('This service is unavailable.'), 404);
     const reviewed = apps.get(service);
     if (reviewed && !reviewed.instancePath) {
       const { id, name } = await create(
@@ -1400,7 +1427,8 @@ export async function createDiscoveredConnections(
         ...(row.reconnect_required && !newAccount ? { connectionId: row.id } : {}),
         paths: row.paths.map((path) => {
           if (path.kind === 'cli') {
-            if (!path.source || !path.env) throw error('Ask Linkoo to set up this CLI again.', 409);
+            if (!path.source || !path.env)
+              throw error(t('Ask Linkoo to set up this CLI again.'), 409);
             return {
               kind: path.kind,
               command: path.command,
@@ -1710,7 +1738,7 @@ export async function createDiscoveredConnections(
               signal,
             );
           else if (call.kind === 'cli') {
-            if (!turn || !options.runCli) throw error('CLI connections are unavailable.', 503);
+            if (!turn || !options.runCli) throw error(t('CLI connections are unavailable.'), 503);
             result = await options.runCli(
               turn.threadId,
               { id: call.path.id, command: call.path.command, source: call.path.source },
@@ -1763,9 +1791,10 @@ export async function createDiscoveredConnections(
     app.patch<{ Params: { service: string } }>('/api/apps/mcp/:service', async (request) => {
       const { service } = request.params;
       if (!manualMcpService.test(service) || apps.has(service))
-        throw error('This custom MCP server is unavailable.', 404);
+        throw error(t('This custom MCP server is unavailable.'), 404);
       const input = z.object({ name: proposalSchema.shape.name }).strict().safeParse(request.body);
-      if (!input.success) throw error('To rename this server, enter a name of 1 to 80 characters.');
+      if (!input.success)
+        throw error(t('To rename this server, enter a name of 1 to 80 characters.'));
 
       await transaction(async (client) => {
         await lockDisplayName(client, service);
@@ -1774,7 +1803,7 @@ export async function createDiscoveredConnections(
            WHERE owner_id=$1 AND service=$2 AND paths @> '[{"kind":"mcp"}]'::jsonb`,
           [owner, service, input.data.name],
         );
-        if (!result.rowCount) throw error('This custom MCP server is unavailable.', 404);
+        if (!result.rowCount) throw error(t('This custom MCP server is unavailable.'), 404);
       }, pool);
       options.refresh?.();
       return { name: input.data.name };
@@ -1800,10 +1829,10 @@ export async function createDiscoveredConnections(
         const field = parsed.error.issues[0]?.path[0];
         throw error(
           field === 'name'
-            ? 'Enter a name of 1 to 80 characters.'
+            ? t('Enter a name of 1 to 80 characters.')
             : field === 'endpoint'
-              ? 'Enter a valid server URL, such as https://example.com/mcp.'
-              : 'Enter a name, server URL and authentication method.',
+              ? t('Enter a valid server URL, such as https://example.com/mcp.')
+              : t('Enter a name, server URL and authentication method.'),
         );
       }
       const { name, auth } = parsed.data;
@@ -1813,14 +1842,21 @@ export async function createDiscoveredConnections(
         .catch(async (cause: unknown) => {
           const reason = cause instanceof Error ? cause.message : String(cause);
           if (!options.local)
-            throw error(`Use a public HTTPS server address without a query or fragment. ${reason}`);
+            throw error(
+              t('Use a public HTTPS server address without a query or fragment. {reason}', {
+                reason,
+              }),
+            );
           const origin = new URL(parsed.data.endpoint).origin;
           const checked = await options
             .local(origin)
             .transport.validateEndpoint(parsed.data.endpoint)
             .catch((local: unknown) => {
               throw error(
-                `Linkoo could not use ${origin}: ${local instanceof Error ? local.message : String(local)}`,
+                t('Linkoo could not use {origin}: {reason}', {
+                  origin,
+                  reason: local instanceof Error ? local.message : String(local),
+                }),
               );
             });
           localOrigin = origin;

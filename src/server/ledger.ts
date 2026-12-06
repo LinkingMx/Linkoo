@@ -32,6 +32,7 @@ import { afterCommit, transaction } from './transaction.ts';
 import { analyticsModel, snapshotAnalytics, type CaptureAnalytics } from './analytics.ts';
 import { analyticsMemoryOperation } from './analytics-events.ts';
 import { captureSettingChanges, type SettingActor } from './analytics-settings.ts';
+import { t } from '../shared/i18n.ts';
 
 export const spendingLimitReached = 'This month’s spending limit is reached.';
 export const spendingLimitText = (monthlyUsd: number) =>
@@ -62,7 +63,7 @@ export const limitsInput = z
     preparationUsd: usd.unwrap().optional(),
   })
   .strict()
-  .refine((value) => Object.keys(value).length > 0, 'Choose a limit to change.');
+  .refine((value) => Object.keys(value).length > 0, t('Choose a limit to change.'));
 
 const zone = `COALESCE((SELECT time_zone FROM preferences WHERE owner_id=$1),'UTC')`;
 const monthStart = `(date_trunc('month', now() AT TIME ZONE ${zone}) AT TIME ZONE ${zone})`;
@@ -106,31 +107,33 @@ function describe(row: Record<string, any>): Pick<TrustEntry, 'title' | 'source'
   const first = (text: string | null) => text?.trim().split('\n')[0]?.slice(0, 120);
   const task = row.task as { title: string; started: boolean } | null;
   if (row.source === 'user')
-    return { source: 'chat', title: messageTitle(row.text) || 'Your message' };
+    return { source: 'chat', title: messageTitle(row.text) || t('Your message') };
   if (row.source === 'task')
-    return { source: 'task', title: messageTitle(row.text) || 'Task work' };
+    return { source: 'task', title: messageTitle(row.text) || t('Task work') };
   if (row.source === 'schedule')
-    return { source: 'schedule', title: first(row.schedule) || 'Scheduled task' };
+    return { source: 'schedule', title: first(row.schedule) || t('Scheduled task') };
   if (id.startsWith('task-check:'))
     return {
       source: task?.started ? 'started' : 'task',
-      title: task ? `Checked on ${task.title}` : 'Checked on a task',
+      title: task ? t('Checked on {title}', { title: task.title }) : t('Checked on a task'),
     };
   if (row.source === 'resume')
     return {
       source: 'resume',
-      title: id.startsWith('confirmation:') ? 'Ran an action you approved' : 'Continued a task',
+      title: id.startsWith('confirmation:')
+        ? t('Ran an action you approved')
+        : t('Continued a task'),
     };
   if (id.startsWith('proactivity:'))
     return {
       source: 'check',
-      title: row.screened ? 'Checked source changes' : 'Assessed source changes',
+      title: row.screened ? t('Checked source changes') : t('Assessed source changes'),
     };
   if (id.startsWith('activity-check:'))
-    return { source: 'check', title: 'Checked a connected app' };
-  if (id.startsWith('reaction:')) return { source: 'chat', title: 'Your reaction' };
+    return { source: 'check', title: t('Checked a connected app') };
+  if (id.startsWith('reaction:')) return { source: 'chat', title: t('Your reaction') };
   if (task?.started) return { source: 'started', title: task.title };
-  return { source: 'event', title: 'Woke for an email or app event' };
+  return { source: 'event', title: t('Woke for an email or app event') };
 }
 
 function reasonOf(basis: TrustBasis | null, said: boolean, whole: boolean | null) {
@@ -139,10 +142,10 @@ function reasonOf(basis: TrustBasis | null, said: boolean, whole: boolean | null
 }
 
 const modelKinds: Record<string, string> = {
-  review: 'Check',
-  memory: 'Memory',
-  task_classification: 'Sorting',
-  tasks: 'Planning',
+  review: t('Check'),
+  memory: t('Memory'),
+  task_classification: t('Sorting'),
+  tasks: t('Planning'),
 };
 
 const tokens = (value: unknown) => {
@@ -158,7 +161,7 @@ function presentStep(row: Record<string, any>): TrustStep {
     return {
       at,
       kind: 'tool',
-      title: 'Workspace command',
+      title: t('Workspace command'),
       command,
       ...(command?.state === 'failed' || (command?.exitCode != null && command.exitCode !== 0)
         ? { failed: true as const }
@@ -177,10 +180,15 @@ function presentStep(row: Record<string, any>): TrustStep {
     return {
       at,
       kind: 'model',
-      title: [modelKinds[usage.category], usage.model || 'Model'].filter(Boolean).join(' · '),
+      title: [modelKinds[usage.category], usage.model || t('Model')].filter(Boolean).join(' · '),
       ...(input || output || plan
         ? {
-            detail: [input || output ? `${tokens(input)} in · ${tokens(output)} out` : '', plan]
+            detail: [
+              input || output
+                ? t('{input} in · {output} out', { input: tokens(input), output: tokens(output) })
+                : '',
+              plan,
+            ]
               .filter(Boolean)
               .join(' · '),
           }
@@ -206,7 +214,7 @@ function presentStep(row: Record<string, any>): TrustStep {
     return {
       at,
       kind: 'reply',
-      title: 'Replied',
+      title: t('Replied'),
       detail: String(row.summary)
         .split('\n')[0]!
         .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
@@ -450,12 +458,12 @@ export function createLedger({
 
   async function reserve(maximum: number | null | (() => number | null)) {
     const scope = preparation.getStore();
-    if (scope?.closed) throw new Error('This automatic preparation has stopped.');
+    if (scope?.closed) throw new Error(t('This automatic preparation has stopped.'));
     await flushUsage();
     if (!scope) return async () => {};
     const maximumUsd = typeof maximum === 'function' ? maximum() : maximum;
     if (maximumUsd === null || !Number.isFinite(maximumUsd) || maximumUsd < 0)
-      throw new Error('Automatic preparation stopped because this model has no cost estimate.');
+      throw new Error(t('Automatic preparation stopped because this model has no cost estimate.'));
     let month: Date | undefined;
     await transaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
@@ -478,14 +486,17 @@ export function createLedger({
           SELECT maximum::float8,month,paused,committed>=maximum OR committed+$2::numeric>maximum AS exceeded FROM budget`,
         [ownerId, maximumUsd],
       );
-      if (scope.closed) throw new Error('This automatic preparation has stopped.');
+      if (scope.closed) throw new Error(t('This automatic preparation has stopped.'));
       if (rows[0].paused && activeTurn.getStore()?.automatic !== false)
-        throw new Error('Automatic preparation is paused.');
+        throw new Error(t('Automatic preparation is paused.'));
       month = rows[0].month;
       if (rows[0].exceeded) {
         preparationDeclined = { month: rows[0].month.getTime(), maximumUsd };
         throw new Error(
-          `The next model request does not fit the $${rows[0].maximum} monthly preparation allowance. Change the preparation limit in Usage to continue.`,
+          t(
+            'The next model request does not fit the ${maximum} monthly preparation allowance. Change the preparation limit in Usage to continue.',
+            { maximum: rows[0].maximum },
+          ),
         );
       }
       preparationDeclined = undefined;
@@ -509,7 +520,7 @@ export function createLedger({
     };
     if (scope.closed) {
       await settle(0);
-      throw new Error('This automatic preparation has stopped.');
+      throw new Error(t('This automatic preparation has stopped.'));
     }
     return settle;
   }
@@ -741,7 +752,9 @@ export function createLedger({
       async synthesize(text, signal, onUsage, options) {
         if (preparation.getStore())
           throw new Error(
-            'Automatic preparation cannot reserve the cost of speech generation. Ask for the audio in chat.',
+            t(
+              'Automatic preparation cannot reserve the cost of speech generation. Ask for the audio in chat.',
+            ),
           );
         if (await limitReached()) throw new Error(spendingLimitReached);
         try {
@@ -1434,7 +1447,7 @@ export function createLedger({
         [id, ownerId],
       );
       if (!rows[0])
-        throw Object.assign(new Error('Workspace command not found.'), { statusCode: 404 });
+        throw Object.assign(new Error(t('Workspace command not found.')), { statusCode: 404 });
       return { command: workspaceCommand(rows[0]) };
     });
     app.put('/api/trust/limit', (request) => setLimits(request.body));

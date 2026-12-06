@@ -14,6 +14,7 @@ import { turnOrigin } from './approvals.ts';
 import { turnChainSql } from './turn-chain.ts';
 import { credentialOrigin, VaultError } from './vault.ts';
 import { shorten } from '../shared/text.ts';
+import { t } from '../shared/i18n.ts';
 
 type Row = {
   id: string;
@@ -334,8 +335,8 @@ export async function createVaultAccess(
             error instanceof VaultError
               ? error.message
               : status === 400
-                ? 'Check the request.'
-                : 'Login and card activity is unavailable.',
+                ? t('Check the request.')
+                : t('Login and card activity is unavailable.'),
         });
       });
       scope.get<{ Querystring: { at?: string; id?: string; origin?: string; item?: string } }>(

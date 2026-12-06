@@ -78,6 +78,7 @@ import { messagePreview } from './message-preview.ts';
 import { validateRequestText } from './request-text.ts';
 import { confirmationChangedEvent } from './approvals.ts';
 import { createCardInteractions } from './card-interactions.ts';
+import { t } from '../shared/i18n.ts';
 
 const messageFields = `m.id,m.role,m.text,CASE WHEN m.role='user' THEN m.display_text END AS "displayText",m.audio_caption AS "audioCaption",m.turn_id AS "turnId",m.created_at AS "createdAt",m.attachments,m.stream_id AS "streamId",m.reaction,m.assistant_reaction AS "assistantReaction",m.reply_to_message_id AS "replyToMessageId",m.suggestions,m.presentation,m.answer_choices AS "answerChoices",(${pendingAnswerChoicesSql}) AS "answerChoicesPending",
  (m.role='user' AND (m.approval_answer IS NOT NULL OR (m.question_answer IS NOT NULL AND m.text<>'' AND jsonb_array_length(m.attachments)=0))) AS "cardAnswer",
@@ -468,10 +469,10 @@ export async function createApp(dependencies: AppDependencies = {}) {
       error: messageTooLong
         ? messageTooLongError
         : error instanceof z.ZodError
-          ? 'Check the supplied values.'
+          ? t('Check the supplied values.')
           : status < 500
             ? known?.message
-            : 'This request could not be completed. Check the local service and try again.',
+            : t('This request could not be completed. Check the local service and try again.'),
     });
   });
   await app.register(rateLimit, {
@@ -695,7 +696,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
     const thread = await activeThread(pool);
     if (query.threadId !== undefined && query.threadId !== thread.id)
       throw Object.assign(
-        new Error('This conversation has been reset. Reload it before continuing.'),
+        new Error(t('This conversation has been reset. Reload it before continuing.')),
         { statusCode: 409 },
       );
     const rows = await pool.query(
@@ -732,12 +733,13 @@ export async function createApp(dependencies: AppDependencies = {}) {
   app.post('/api/conversation/reset', async (request, reply) => {
     const capture = snapshotAnalytics(dependencies.analytics);
     if (!configuration().conversationResetEnabled)
-      return reply.code(404).send({ error: 'Not found.' });
+      return reply.code(404).send({ error: t('Not found.') });
     const { threadId, forget } = z
       .object({ threadId: z.uuid(), forget: z.boolean().default(false) })
       .strict()
       .parse(request.body);
-    if (forget && !dependencies.forgetLearned) return reply.code(404).send({ error: 'Not found.' });
+    if (forget && !dependencies.forgetLearned)
+      return reply.code(404).send({ error: t('Not found.') });
     return audioMessages.pause(async () => {
       if (forget) await dependencies.forgetLearned!();
       const { previousThreadId, browsers, ...reset } = await resetThread(threadId, capture);
@@ -755,7 +757,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       .parse(request.body);
     if (!publicConfiguration().llmReady)
       return reply.code(503).send({
-        error: 'Choose a model in Models before sending a message.',
+        error: t('Choose a model in Models before sending a message.'),
         code: 'model_required',
       });
     const result = await transaction(async (client) => {
@@ -778,12 +780,12 @@ export async function createApp(dependencies: AppDependencies = {}) {
       return reply.code(status).send({
         error:
           result.code === 'expired'
-            ? 'This card option has expired.'
+            ? t('This card option has expired.')
             : result.code === 'closed'
-              ? 'This card is no longer open for selection.'
+              ? t('This card is no longer open for selection.')
               : result.code === 'invalid_option'
-                ? 'Choose an available option.'
-                : 'Interaction not found.',
+                ? t('Choose an available option.')
+                : t('Interaction not found.'),
         code: `interaction_${result.code}`,
         status: result.status,
       });
@@ -857,8 +859,8 @@ export async function createApp(dependencies: AppDependencies = {}) {
       return reply.code(status).send({
         error:
           result.code === 'unavailable'
-            ? 'This question is no longer open.'
-            : 'Question not found.',
+            ? t('This question is no longer open.')
+            : t('Question not found.'),
         code: result.code === 'unavailable' ? 'question_unavailable' : 'question_not_found',
       });
     }
@@ -900,8 +902,8 @@ export async function createApp(dependencies: AppDependencies = {}) {
       return reply.code(status).send({
         error:
           result.cancelledInteraction.code === 'closed'
-            ? 'This card is no longer open.'
-            : 'Interaction not found.',
+            ? t('This card is no longer open.')
+            : t('Interaction not found.'),
         code: `interaction_${result.cancelledInteraction.code}`,
         status: result.cancelledInteraction.status,
       });
@@ -962,7 +964,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       !input.verificationRequestId
     ) {
       if (input.attachmentIds.length)
-        throw Object.assign(new Error('Send /clear as a text message without attachments.'), {
+        throw Object.assign(new Error(t('Send /clear as a text message without attachments.')), {
           statusCode: 400,
         });
       return clearChatContext(input.threadId, clientMessageId);
@@ -979,12 +981,12 @@ export async function createApp(dependencies: AppDependencies = {}) {
           });
     if (verification) return verification;
     if (input.verificationRequestId)
-      throw Object.assign(new Error('This verification request is no longer available.'), {
+      throw Object.assign(new Error(t('This verification request is no longer available.')), {
         statusCode: 409,
       });
     if (!publicConfiguration().llmReady)
       throw Object.assign(
-        new Error('Configure an agent provider before starting a conversation.'),
+        new Error(t('Configure an agent provider before starting a conversation.')),
         { statusCode: 503 },
       );
     const result = await pool.query(
@@ -992,7 +994,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       [input.attachmentIds, ownerId],
     );
     if (result.rowCount !== input.attachmentIds.length)
-      throw Object.assign(new Error('An attachment is unavailable.'), { statusCode: 400 });
+      throw Object.assign(new Error(t('An attachment is unavailable.')), { statusCode: 400 });
     const submitted = await (dependencies.submitMessage ?? submitUserMessage)(
       input.text,
       input.attachmentIds.map((id) =>
@@ -1074,7 +1076,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
   });
   app.post('/api/uploads', async (request) => {
     const file = await request.file();
-    if (!file) throw Object.assign(new Error('Choose a file to upload.'), { statusCode: 400 });
+    if (!file) throw Object.assign(new Error(t('Choose a file to upload.')), { statusCode: 400 });
     return artifacts.storeUpload(await file.toBuffer(), file.filename, file.mimetype);
   });
   app.post('/api/uploads/renew', async (request) => {
@@ -1089,7 +1091,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       'SELECT * FROM artifacts WHERE id=$1 AND owner_id=$2 AND deleting_at IS NULL',
       [z.uuid().parse(request.params.id), ownerId],
     );
-    if (!rows[0]) return reply.code(404).send({ error: 'File not found.' });
+    if (!rows[0]) return reply.code(404).send({ error: t('File not found.') });
     return artifactView(rows[0]);
   });
   app.get<{ Params: { id: string } }>('/api/artifacts/:id', async (request, reply) => {
@@ -1098,7 +1100,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       [z.uuid().parse(request.params.id), ownerId],
     );
     const file = result.rows[0];
-    if (!file) return reply.code(404).send({ error: 'File not found.' });
+    if (!file) return reply.code(404).send({ error: t('File not found.') });
     const inline =
       /^(image\/(png|jpeg|webp|gif|avif|bmp|svg\+xml)|audio\/(mpeg|wav|x-wav|webm|ogg|mp4|aac|flac)|video\/(mp4|webm|ogg)|application\/pdf)$/.test(
         file.mime_type,
@@ -1174,7 +1176,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
     );
     return latest.rows[0]?.handoff_browser_id as string | undefined;
   }
-  const handoffClosed = 'The browser opens here when Linkoo hands it to you.';
+  const handoffClosed = t('The browser opens here when Linkoo hands it to you.');
   const savableLogins = new Map<string, { origin: string; username: string; password: string }>();
   async function typedHandoffLogin(turnId: string) {
     const typedLogin = dependencies.computer?.typedLogin;
@@ -1192,7 +1194,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
     const thread = await activeThread(pool);
     const browserId = (await readCurrentBrowser())?.browserId ?? thread.id;
     const blocked = () => credentialEntryOpen(thread.id, browserId);
-    const paused = 'Browser observations are paused during credential entry.';
+    const paused = t('Browser observations are paused during credential entry.');
     if (await blocked()) return reply.code(423).send({ error: paused });
     let screen: Buffer | null | undefined;
     try {
@@ -1206,9 +1208,9 @@ export async function createApp(dependencies: AppDependencies = {}) {
     }
     const current = await activeThread(pool);
     if (current.id !== thread.id)
-      return reply.code(409).send({ error: 'The browser session changed. Request a new view.' });
+      return reply.code(409).send({ error: t('The browser session changed. Request a new view.') });
     if (await blocked()) return reply.code(423).send({ error: paused });
-    if (!screen) return reply.code(404).send({ error: 'There is no browser screen yet.' });
+    if (!screen) return reply.code(404).send({ error: t('There is no browser screen yet.') });
     const screenStatus = dependencies.computer?.screenStatus(browserId);
     reply.header('X-Screen-State', screenStatus?.state ?? 'live');
     if (screenStatus?.capturedAt) reply.header('X-Screen-Captured-At', screenStatus.capturedAt);
@@ -1217,7 +1219,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
   app.get('/api/browser/screen', (_request, reply) => readBrowserScreen(reply));
   app.get('/api/browser-handoff/stream', async (request, reply) => {
     const view = dependencies.computer?.view;
-    if (!view) return reply.code(404).send({ error: 'The browser is unavailable.' });
+    if (!view) return reply.code(404).send({ error: t('The browser is unavailable.') });
     const { turnId, view: viewId } = z
       .object({ turnId: z.uuid(), view: z.string().min(1).max(120).optional() })
       .parse(request.query);
@@ -1267,8 +1269,8 @@ export async function createApp(dependencies: AppDependencies = {}) {
       if (next.done)
         return reply.code(409).send({
           error: timedOut
-            ? 'The browser view did not start. Try opening it again.'
-            : "Linkoo's browser is not showing a page.",
+            ? t('The browser view did not start. Try opening it again.')
+            : t("Linkoo's browser is not showing a page."),
         });
       if ((await handoffBrowser(turnId)) !== browserId)
         return reply.code(423).send({ error: handoffClosed });
@@ -1342,7 +1344,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       .parse(request.body);
     const pending = browserFrameAcks.get(view);
     if (!pending || pending.turnId !== turnId)
-      return reply.code(409).send({ error: 'The browser frame is no longer waiting.' });
+      return reply.code(409).send({ error: t('The browser frame is no longer waiting.') });
     if ((await handoffBrowser(turnId)) !== pending.browserId)
       return reply.code(423).send({ error: handoffClosed });
     pending.acknowledge();
@@ -1354,9 +1356,9 @@ export async function createApp(dependencies: AppDependencies = {}) {
       .strict()
       .safeParse(request.body);
     if (!body.success)
-      return reply.code(400).send({ error: 'Send pointer, wheel, key, text or copy input.' });
+      return reply.code(400).send({ error: t('Send pointer, wheel, key, text or copy input.') });
     const control = dependencies.computer?.control;
-    if (!control) return reply.code(404).send({ error: 'The browser is unavailable.' });
+    if (!control) return reply.code(404).send({ error: t('The browser is unavailable.') });
     const browserId = await handoffBrowser(body.data.turnId);
     if (!browserId) return reply.code(423).send({ error: handoffClosed });
     try {
@@ -1375,13 +1377,13 @@ export async function createApp(dependencies: AppDependencies = {}) {
       return reply.code(409).send({
         error:
           browserErrorMessage(code) ??
-          'The browser did not finish that input. Check the page before trying again.',
+          t('The browser did not finish that input. Check the page before trying again.'),
       });
     }
   });
   app.post('/api/browser-handoff/done', async (request, reply) => {
     const body = z.object({ turnId: z.uuid() }).strict().safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: 'Choose a browser handoff.' });
+    if (!body.success) return reply.code(400).send({ error: t('Choose a browser handoff.') });
     const typed = dependencies.saveLogin
       ? await typedHandoffLogin(body.data.turnId).catch(() => undefined)
       : undefined;
@@ -1399,13 +1401,14 @@ export async function createApp(dependencies: AppDependencies = {}) {
   });
   app.post('/api/browser-handoff/save-login', async (request, reply) => {
     const body = z.object({ turnId: z.uuid() }).strict().safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: 'Choose a browser handoff.' });
-    if (!dependencies.saveLogin) return reply.code(404).send({ error: 'Vault is unavailable.' });
+    if (!body.success) return reply.code(400).send({ error: t('Choose a browser handoff.') });
+    if (!dependencies.saveLogin) return reply.code(404).send({ error: t('Vault is unavailable.') });
     const login = savableLogins.get(body.data.turnId);
     if (!login)
       return reply.code(409).send({
-        error:
+        error: t(
           'This login is no longer available to save. Sign in again and save it right after you return.',
+        ),
       });
     try {
       await dependencies.saveLogin({
@@ -1427,9 +1430,9 @@ export async function createApp(dependencies: AppDependencies = {}) {
       .object({ turnId: z.uuid(), action: z.enum(['back', 'reload']) })
       .strict()
       .safeParse(request.body);
-    if (!body.success) return reply.code(400).send({ error: 'Choose back or reload.' });
+    if (!body.success) return reply.code(400).send({ error: t('Choose back or reload.') });
     const act = dependencies.computer?.act;
-    if (!act) return reply.code(404).send({ error: 'The browser is unavailable.' });
+    if (!act) return reply.code(404).send({ error: t('The browser is unavailable.') });
     const browserId = await handoffBrowser(body.data.turnId);
     if (!browserId) return reply.code(423).send({ error: handoffClosed });
     try {
@@ -1438,7 +1441,7 @@ export async function createApp(dependencies: AppDependencies = {}) {
       const code = error instanceof BrowserActionError ? error.code : undefined;
       return reply
         .code(409)
-        .send({ error: browserErrorMessage(code) ?? 'The page did not finish loading.' });
+        .send({ error: browserErrorMessage(code) ?? t('The page did not finish loading.') });
     }
     return { ok: true };
   });

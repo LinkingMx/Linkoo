@@ -16,6 +16,7 @@ import { classifyVerificationReply, securityCodeIn } from '../shared/verificatio
 import { questionAnswerSchema } from '../shared/answer-choices.ts';
 import { messageTextLimit, messageTooLongError } from '../shared/message-limits.ts';
 import { validateRequestText } from './request-text.ts';
+import { t } from '../shared/i18n.ts';
 
 const audioMessageOptions = { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } };
 
@@ -44,7 +45,7 @@ export const messageInput = z
 const conflict = () =>
   Object.assign(
     new Error(
-      'This recording may already be in the conversation. Check before sending a new recording.',
+      t('This recording may already be in the conversation. Check before sending a new recording.'),
     ),
     { statusCode: 409, retryable: false },
   );
@@ -59,7 +60,7 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
   const cancel = (threadId?: string) => {
     for (const [controller, id] of active)
       if (!threadId || !id || id === threadId)
-        controller.abort(privateConflict('This voice message was cancelled.'));
+        controller.abort(privateConflict(t('This voice message was cancelled.')));
   };
   const pause = async <T>(operation: () => Promise<T>, threadId?: string) => {
     suspensions++;
@@ -76,7 +77,7 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
   });
   app.post('/api/messages/audio', audioMessageOptions, async (request, reply) => {
     if (suspensions)
-      throw privateConflict('Work is stopping. Send the recording again when it finishes.');
+      throw privateConflict(t('Work is stopping. Send the recording again when it finishes.'));
     const arrival = stopSignal();
     const controller = new AbortController();
     let signal = AbortSignal.any([controller.signal, AbortSignal.timeout(120_000)]);
@@ -103,22 +104,22 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
         signal.throwIfAborted();
         if (part.type === 'file') {
           if (part.fieldname !== 'file' || !part.mimetype.startsWith('audio/'))
-            throw invalid('Choose an audio recording.');
+            throw invalid(t('Choose an audio recording.'));
           const bytes = await part.toBuffer();
           if (part.file.truncated || !bytes.length || bytes.length > 25 * 1024 * 1024)
-            throw invalid('Choose an audio recording smaller than 25 MB.');
+            throw invalid(t('Choose an audio recording smaller than 25 MB.'));
           recording = { bytes, mimeType: part.mimetype, name: part.filename || 'voice.webm' };
         } else {
           if (part.fieldname !== 'message' || part.valueTruncated || typeof part.value !== 'string')
-            throw invalid('Check the voice message details.');
+            throw invalid(t('Check the voice message details.'));
           try {
             rawMessage = JSON.parse(part.value);
           } catch {
-            throw invalid('Check the voice message details.');
+            throw invalid(t('Check the voice message details.'));
           }
         }
       }
-      if (!recording) throw invalid('Choose an audio recording.');
+      if (!recording) throw invalid(t('Choose an audio recording.'));
       validateRequestText(rawMessage);
       const input = messageInput
         .extend({ clientMessageId: z.uuid(), threadId: z.uuid() })
@@ -133,7 +134,7 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
         .parse(rawMessage);
       active.set(controller, input.threadId);
       if (input.text.trim().toLowerCase() === '/clear')
-        throw invalid('Send /clear as a text message without a recording.');
+        throw invalid(t('Send /clear as a text message without a recording.'));
       const chatSignal = await messageIntakeSignal(arrival, input);
       if (chatSignal) signal = AbortSignal.any([signal, chatSignal]);
       signal.throwIfAborted();
@@ -147,7 +148,7 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
         const thread = await lockThread(client);
         if (thread.id !== input.threadId)
           throw Object.assign(
-            new Error('This conversation has been reset. Reload it before continuing.'),
+            new Error(t('This conversation has been reset. Reload it before continuing.')),
             { statusCode: 409 },
           );
         const stored = await client.query(
@@ -155,7 +156,7 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
           [input.attachmentIds, ownerId],
         );
         if (stored.rowCount !== input.attachmentIds.length)
-          throw invalid('An attachment is unavailable.');
+          throw invalid(t('An attachment is unavailable.'));
         const replyTarget = input.replyToMessageId
           ? (
               await client.query<{ turn_id: string }>(
@@ -191,7 +192,9 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
           !verificationRequests.length
         )
           throw invalid(
-            `Connect an AI provider in ${appPages['/settings/models']} before sending a message.`,
+            t('Connect an AI provider in {page} before sending a message.', {
+              page: appPages['/settings/models'],
+            }),
           );
         if (
           (await client.query('SELECT 1 FROM messages WHERE id=$1', [input.clientMessageId]))
@@ -226,7 +229,7 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
         );
         if (eligible.length !== 1)
           throw privateConflict(
-            'Reply to the verification request you want to complete and record the code again.',
+            t('Reply to the verification request you want to complete and record the code again.'),
           );
         verificationRequestId = eligible[0].id;
       }
@@ -251,10 +254,12 @@ export function registerAudioMessages(app: FastifyInstance, dependencies: AppDep
       if (verification) return verification;
       submitting = false;
       if (verificationRequestId)
-        throw privateConflict('This verification request is no longer available.');
+        throw privateConflict(t('This verification request is no longer available.'));
       if (!(dependencies.configuration?.() ?? configuration()).llmReady)
         throw invalid(
-          `Connect an AI provider in ${appPages['/settings/models']} before sending a message.`,
+          t('Connect an AI provider in {page} before sending a message.', {
+            page: appPages['/settings/models'],
+          }),
         );
       signal.throwIfAborted();
       submitting = true;

@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { t } from '../shared/i18n.ts';
 
 const unavailable = () =>
-  Object.assign(new Error('Work admission is paused.'), { statusCode: 503 });
+  Object.assign(new Error(t('Work admission is paused.')), { statusCode: 503 });
 
 export function createWorkAdmission() {
   let paused = false;

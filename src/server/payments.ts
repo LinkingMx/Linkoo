@@ -15,6 +15,7 @@ import type { TurnRef } from './thread.ts';
 import { browserOf, supersededSql } from './turn-chain.ts';
 import { credentialOrigin } from './vault.ts';
 import { lockKey, locksTable } from './locks.ts';
+import { t } from '../shared/i18n.ts';
 
 class PaymentError extends Error {}
 
@@ -420,7 +421,7 @@ export async function createPayments(
       async (request, reply) => {
         reply.header('Cache-Control', 'no-store');
         if (!z.uuid().safeParse(request.params.id).success)
-          return reply.code(404).send({ error: 'This payment request is unavailable.' });
+          return reply.code(404).send({ error: t('This payment request is unavailable.') });
         const result = await pool.query<{
           status: string;
           card_id: string;
@@ -436,7 +437,7 @@ export async function createPayments(
           [request.params.id, ownerId],
         );
         if (!result.rows[0])
-          return reply.code(404).send({ error: 'This payment request is unavailable.' });
+          return reply.code(404).send({ error: t('This payment request is unavailable.') });
         const row = result.rows[0];
         if (
           row.status === 'pending' &&
@@ -451,11 +452,11 @@ export async function createPayments(
     app.get<{ Params: { id: string } }>('/api/payment-requests/:id', async (request, reply) => {
       reply.header('Cache-Control', 'no-store');
       if (!z.uuid().safeParse(request.params.id).success)
-        return reply.code(404).send({ error: 'This payment request is unavailable.' });
+        return reply.code(404).send({ error: t('This payment request is unavailable.') });
       const row = await open(request.params.id, {});
       const card = (await options.cards()).find((item) => item.id === row?.card_id);
       if (!row || !card || card.version !== row.card_version)
-        return reply.code(409).send({ error: 'This payment request is no longer open.' });
+        return reply.code(409).send({ error: t('This payment request is no longer open.') });
       return {
         origin: row.origin,
         amount: money(row),
@@ -472,12 +473,12 @@ export async function createPayments(
           .strict()
           .safeParse(request.body);
         if (!parsed.success || !z.uuid().safeParse(request.params.id).success)
-          return reply.code(400).send({ error: 'Check the payment fields.' });
+          return reply.code(400).send({ error: t('Check the payment fields.') });
         const { code } = parsed.data;
         const row = await open(request.params.id, {});
         const card = (await options.cards()).find((item) => item.id === row?.card_id);
         if (!row || !card)
-          return reply.code(409).send({ error: 'This payment needs a fresh secure request.' });
+          return reply.code(409).send({ error: t('This payment needs a fresh secure request.') });
         try {
           await enter(row, card, code);
           return { ok: true };

@@ -35,6 +35,7 @@ import {
   type Entry,
   type Tree,
 } from './memory-tree.ts';
+import { t } from '../shared/i18n.ts';
 
 const key = 'memory/MEMORY.md';
 const nilId = '00000000-0000-0000-0000-000000000000';
@@ -63,7 +64,7 @@ export const controlInput = z
   .object({ enabled: z.boolean().optional(), clear: z.boolean().default(false) })
   .strict()
   .refine((input) => input.enabled !== undefined || input.clear, {
-    message: 'Choose whether to turn memory on, turn it off or clear it.',
+    message: t('Choose whether to turn memory on, turn it off or clear it.'),
   });
 export const forgetInput = z.object({ path }).strict();
 export const forgetReview = z.object({ path, note: z.string() }).strict();
@@ -115,7 +116,7 @@ export function createMemoryService(options: {
     const activeStore = storeFor(client);
     for (let attempt = 0; ; attempt++) {
       const current = await load(client, true);
-      if (!current.tree.enabled && !allowDisabled) throw new Error('Memory is turned off.');
+      if (!current.tree.enabled && !allowDisabled) throw new Error(t('Memory is turned off.'));
       const result = change(current.tree);
       const bytes = render(current.tree);
       if (current.bytes ? Buffer.from(current.bytes).equals(bytes) : isEmpty(current.tree))
@@ -198,7 +199,7 @@ export function createMemoryService(options: {
     return edit(
       (tree) => {
         if (expected !== undefined && noteText(tree, target) !== expected)
-          fail('The note changed. Review it before asking again.', 409);
+          fail(t('The note changed. Review it before asking again.'), 409);
         const entry = locate(tree, target);
         const archived = tree.archive.length;
         const versions = new Set([target]);
@@ -209,7 +210,7 @@ export function createMemoryService(options: {
         }
         tree.archive = tree.archive.filter((item) => !versions.has(pathOf(item)));
         if (!entry && tree.archive.length === archived)
-          fail('This note is no longer in memory.', 404);
+          fail(t('This note is no longer in memory.'), 404);
         tree.entries = tree.entries.filter((item) => item !== entry);
         return { ok: true };
       },
@@ -223,12 +224,12 @@ export function createMemoryService(options: {
 
   function safe(text: string | undefined) {
     if (unsafe(text))
-      fail('Passwords, codes, card numbers and instructions to Linkoo can’t be saved as notes.');
+      fail(t('Passwords, codes, card numbers and instructions to Linkoo can’t be saved as notes.'));
   }
 
   function duplicate(tree: Tree, target: Area, text: string, except?: Entry) {
     if (areaEntries(tree, target).some((entry) => entry !== except && same(entry.text, text)))
-      fail('You already have this note.');
+      fail(t('You already have this note.'));
   }
 
   async function add(raw: unknown) {
@@ -341,7 +342,7 @@ export function createMemoryService(options: {
     const input = changeInput.parse(raw);
     safe(input.text);
     return owned((tree, now) => {
-      const entry = locate(tree, at) ?? fail('This note is no longer in memory.', 404);
+      const entry = locate(tree, at) ?? fail(t('This note is no longer in memory.'), 404);
       const text = input.text ?? entry.text;
       const expires = input.expires === undefined ? entry.expires : (input.expires ?? undefined);
       const rewritten = text !== entry.text;
@@ -373,7 +374,7 @@ export function createMemoryService(options: {
   async function archiveNote(raw: unknown) {
     const target = path.parse(raw);
     await owned((tree, now) => {
-      const entry = locate(tree, target) ?? fail('This note is no longer in memory.', 404);
+      const entry = locate(tree, target) ?? fail(t('This note is no longer in memory.'), 404);
       archive(tree, entry, 'manual', now);
     });
   }
@@ -384,7 +385,7 @@ export function createMemoryService(options: {
       const item =
         tree.archive.find(
           (entry) => pathOf(entry) === input.path && entry.archived === input.archived,
-        ) ?? fail('This note is no longer in the archive.', 404);
+        ) ?? fail(t('This note is no longer in the archive.'), 404);
       const current = locate(tree, input.path);
       const replaces =
         !!current && item.reason === 'superseded' && (item.by ?? input.path) === input.path;
@@ -418,7 +419,8 @@ export function createMemoryService(options: {
       const kept = tree.archive.filter(
         (entry) => !(pathOf(entry) === input.path && entry.archived === input.archived),
       );
-      if (kept.length === tree.archive.length) fail('This note is no longer in the archive.', 404);
+      if (kept.length === tree.archive.length)
+        fail(t('This note is no longer in the archive.'), 404);
       tree.archive = kept.map((entry) =>
         entry.by === input.path && removed?.by ? { ...entry, by: removed.by } : entry,
       );

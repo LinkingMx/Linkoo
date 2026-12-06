@@ -36,6 +36,7 @@ import { lockProactivity, lockSetup } from './locks.ts';
 import { refresh } from './events.ts';
 import { logFailure } from './failure-log.ts';
 import { publicText, ownerLanguage } from './communication.ts';
+import { t } from '../shared/i18n.ts';
 
 const text = (max: number) => z.string().trim().min(1).max(max);
 const resource = text(1024).refine((value) => !/[\u0000-\u001f]/.test(value));
@@ -349,7 +350,7 @@ export function createProactivity(options: {
   function registerRoutes(app: FastifyInstance) {
     app.get<{ Params: { id: string } }>('/api/prepared/:id', async (request, reply) => {
       const [issue] = await prepared({ id: request.params.id });
-      if (!issue) return reply.code(404).send({ error: 'This prepared work is unavailable.' });
+      if (!issue) return reply.code(404).send({ error: t('This prepared work is unavailable.') });
       return issue;
     });
   }
@@ -1612,7 +1613,7 @@ export function createProactivity(options: {
           ],
         )
       ).rows[0];
-      if (!row) throw new Error('This prepared work is unavailable.');
+      if (!row) throw new Error(t('This prepared work is unavailable.'));
       if (
         previous.state !== row.state ||
         previous.feedback !== row.feedback ||

@@ -9,6 +9,7 @@ import {
   type MemorySource,
   type MemoryView,
 } from '../shared/memory.ts';
+import { t } from '../shared/i18n.ts';
 
 export const areas = memoryAreas;
 export const maxBytes = 256 * 1024;
@@ -315,7 +316,7 @@ export function render(tree: Tree) {
   for (let drop = 1; bytes.length > maxBytes && drop <= tree.archive.length; drop++)
     bytes = write(tree.archive.slice(drop));
   if (bytes.length > maxBytes)
-    throw Object.assign(new Error('Memory is full. Forget a note first.'), { statusCode: 400 });
+    throw Object.assign(new Error(t('Memory is full. Forget a note first.')), { statusCode: 400 });
   return bytes;
 }
 

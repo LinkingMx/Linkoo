@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { Pool, PoolClient } from 'pg';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
+import { t } from '../shared/i18n.ts';
 
 const replyParser = unified().use(remarkParse);
 
@@ -61,16 +62,16 @@ async function readLocal(path: string, size: number) {
   const file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
   try {
     const info = await file.stat();
-    if (!info.isFile() || info.size !== size) throw new Error('An attachment is unavailable.');
+    if (!info.isFile() || info.size !== size) throw new Error(t('An attachment is unavailable.'));
     const bytes = Buffer.alloc(size);
     let offset = 0;
     while (offset < size) {
       const result = await file.read(bytes, offset, size - offset, offset);
-      if (!result.bytesRead) throw new Error('An attachment is unavailable.');
+      if (!result.bytesRead) throw new Error(t('An attachment is unavailable.'));
       offset += result.bytesRead;
     }
     if ((await file.read(Buffer.alloc(1), 0, 1, size)).bytesRead)
-      throw new Error('An attachment is unavailable.');
+      throw new Error(t('An attachment is unavailable.'));
     return bytes;
   } finally {
     await file.close();
@@ -82,7 +83,7 @@ export function createArtifactService(options: {
   ownerId: string;
   localRoot: string;
 }) {
-  if (!options.ownerId) throw new Error('Private file storage is unavailable.');
+  if (!options.ownerId) throw new Error(t('Private file storage is unavailable.'));
   const root = resolve(options.localRoot);
   const legacyDirectory = join(root, 'artifacts');
   const directory = join(
@@ -91,7 +92,7 @@ export function createArtifactService(options: {
   );
   const location = (id: string) => join(directory, id);
   const unavailable = () =>
-    Object.assign(new Error('An attachment is unavailable.'), { statusCode: 400 });
+    Object.assign(new Error(t('An attachment is unavailable.')), { statusCode: 400 });
   let cursor: Dir | undefined;
   let sweeping: Promise<{ removed: number; orphans: number; failed: number }> | undefined;
   let closing: Promise<void> | undefined;
@@ -149,7 +150,7 @@ export function createArtifactService(options: {
         options.ownerId,
       ])
     ).rows[0];
-    if (!row) throw new Error('An attachment is unavailable.');
+    if (!row) throw new Error(t('An attachment is unavailable.'));
     return readRow(row);
   }
   async function storeArtifact(
@@ -163,7 +164,9 @@ export function createArtifactService(options: {
   ): Promise<Artifact> {
     if (!bytes.length || bytes.length > fileBytes)
       throw Object.assign(
-        new Error(`Files must be between 1 byte and ${fileBytes / 1024 / 1024} MB.`),
+        new Error(
+          t('Files must be between 1 byte and {size} MB.', { size: fileBytes / 1024 / 1024 }),
+        ),
         { statusCode: 400 },
       );
     const id = randomUUID();
@@ -178,7 +181,7 @@ export function createArtifactService(options: {
           ])
         ).rowCount
       )
-        throw new Error('The conversation is unavailable.');
+        throw new Error(t('The conversation is unavailable.'));
       await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
         `artifact:${options.ownerId}:${id}`,
       ]);
@@ -263,11 +266,11 @@ export function createArtifactService(options: {
   function resolvePublication(threadId: string, path: string, name?: string) {
     z.uuid().parse(threadId);
     if (!path || path.length > 4096 || path.includes('\0') || path.includes('\\'))
-      throw new Error('A workspace file path is required.');
+      throw new Error(t('A workspace file path is required.'));
     const base = `/workspace/${threadId}`;
     const actual = posix.resolve(base, path);
     if (!actual.startsWith(base + '/'))
-      throw new Error('Only files inside this workspace can be published.');
+      throw new Error(t('Only files inside this workspace can be published.'));
     const file = posix.basename(actual);
     const suffix = /\.(?:n8n\.json|tar\.gz)$/i.exec(file)?.[0] ?? extname(file);
     return {
@@ -315,7 +318,7 @@ export function createArtifactService(options: {
         [unique, options.ownerId, threadId],
       )
     ).rows;
-    if (rows.length !== unique.length) throw new Error('An attachment is unavailable.');
+    if (rows.length !== unique.length) throw new Error(t('An attachment is unavailable.'));
     return unique.map((id) => {
       const row = rows.find((item) => item.id === id)!;
       checkRow(row);

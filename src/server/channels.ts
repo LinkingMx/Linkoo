@@ -35,6 +35,7 @@ import type { ChatConfirmationInput } from './approvals.ts';
 import { channelText } from './channel-text.ts';
 import { appPages } from '../shared/app-links.ts';
 import { pendingAnswerChoicesSql } from './answer-choices.ts';
+import { t } from '../shared/i18n.ts';
 
 const replyCommand = /^\/(memory|context|usage)(?:@[A-Za-z0-9_]+)?$/i;
 const taskCommand = /^\/(tasks|status|stop|clear)(?:@[A-Za-z0-9_]+)?$/i;
@@ -572,7 +573,7 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
     const existing = pendingMedia.get(source);
     if (existing) return existing;
     if (pendingMedia.size >= 4)
-      throw Object.assign(new Error('Channel media is busy. Try again.'), { statusCode: 503 });
+      throw Object.assign(new Error(t('Channel media is busy. Try again.')), { statusCode: 503 });
     const pending = acceptMessage(message, channelId);
     pendingMedia.set(source, pending);
     try {
@@ -918,7 +919,9 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
             client,
             { ...identity, sourceId, threadId, sentAt, text: '' },
             () => ({
-              text: `Connect a model service and choose a model in ${appPages['/settings/models']}.`,
+              text: t('Connect a model service and choose a model in {page}.', {
+                page: appPages['/settings/models'],
+              }),
             }),
           );
         }, pool);
@@ -1129,9 +1132,12 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
       if (!ordinaryPersisted) await transaction(persist, pool);
     } catch (cause) {
       logFailure('channel_accept_failed', cause);
-      throw Object.assign(new Error('Channel processing is temporarily unavailable. Try again.'), {
-        statusCode: 503,
-      });
+      throw Object.assign(
+        new Error(t('Channel processing is temporarily unavailable. Try again.')),
+        {
+          statusCode: 503,
+        },
+      );
     } finally {
       await media?.dispose().catch((error) => logFailure('channel_media_cleanup_failed', error));
     }
@@ -1144,9 +1150,12 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
       if (!(await options.pair(request, receiving.signal))) return;
     } catch (cause) {
       logFailure('channel_pairing_failed', cause);
-      throw Object.assign(new Error('Channel processing is temporarily unavailable. Try again.'), {
-        statusCode: 503,
-      });
+      throw Object.assign(
+        new Error(t('Channel processing is temporarily unavailable. Try again.')),
+        {
+          statusCode: 503,
+        },
+      );
     }
     if (closed || replacing || transport !== current) return;
     transport.link?.(request);
@@ -1261,7 +1270,9 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
                 )
               ).rows[0]?.id ?? null));
         await saveReply(client, row.source_id, threadId, {
-          text: 'That confirmation has expired. Please send your request again as a new message.',
+          text: t(
+            'That confirmation has expired. Please send your request again as a new message.',
+          ),
         });
         await client.query(
           "UPDATE channel_inbox SET state='submitted',channel=$3 WHERE source_id=$1 AND owner_id=$2",
@@ -2015,7 +2026,7 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
             pollingError =
               cause instanceof MessagingConnectionError
                 ? cause.message
-                : 'Channels could not check for new messages. Check the channel setup.';
+                : t('Channels could not check for new messages. Check the channel setup.');
             logRepeatedFailure(
               'channel_poll_failed',
               cause instanceof Error ? cause.message : String(cause),
@@ -2045,7 +2056,7 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
         }
       } finally {
         lastError = processingFailed
-          ? 'Channel processing needs attention. Check the local database and thread service.'
+          ? t('Channel processing needs attention. Check the local database and thread service.')
           : pollingError;
         running = undefined;
         release?.();
@@ -2078,7 +2089,7 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
   async function replaceTransport(next: MessagingTransport) {
     if (closed || replacing) {
       await next.close();
-      throw new Error('Channel configuration is unavailable.');
+      throw new Error(t('Channel configuration is unavailable.'));
     }
     replacing = true;
     receiving.abort();
@@ -2141,12 +2152,14 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
         url: '/api/webhooks/:provider',
         async handler(request, reply) {
           if (replacing || closed)
-            return reply.code(503).send({ error: 'Channel configuration is changing. Try again.' });
+            return reply
+              .code(503)
+              .send({ error: t('Channel configuration is changing. Try again.') });
           const channelId = request.params.provider;
           if (
             !channels.some((channel) => channel.id === channelId && channel.status === 'configured')
           )
-            return reply.code(404).send({ error: 'Channel is not configured.' });
+            return reply.code(404).send({ error: t('Channel is not configured.') });
           const currentTransport = transport;
           const result = await currentTransport.receive({
             channelId,
@@ -2156,7 +2169,7 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
             body: Buffer.isBuffer(request.body) ? request.body : new Uint8Array(),
           });
           if (replacing || currentTransport !== transport)
-            return reply.code(503).send({ error: 'Channel configuration changed. Try again.' });
+            return reply.code(503).send({ error: t('Channel configuration changed. Try again.') });
           if (result.status >= 200 && result.status < 300) {
             for (const message of result.messages ?? []) await accept(message, channelId);
             for (const reaction of result.reactions ?? [])
@@ -2192,11 +2205,12 @@ export async function createChannels(pool: Pool, options: ChannelOptions) {
     status,
     react,
     async pairing() {
-      if (closed || replacing || !transport.pairing) throw new Error('QR pairing is unavailable.');
+      if (closed || replacing || !transport.pairing)
+        throw new Error(t('QR pairing is unavailable.'));
       return transport.pairing();
     },
     async unlink() {
-      if (closed || replacing) throw new Error('Channel configuration is unavailable.');
+      if (closed || replacing) throw new Error(t('Channel configuration is unavailable.'));
       await transport.unlink?.();
     },
     async cancelPairing(pairingId: string, restart = false) {
