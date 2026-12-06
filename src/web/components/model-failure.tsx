@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { appPages } from '../../shared/app-links';
 import type { ModelFailureSummary } from '../../shared/model-quota';
 import { CircleAlert } from './icons';
@@ -17,12 +18,14 @@ export function ModelFailureCard({ failure }: { failure: ModelFailureSummary }) 
       </header>
       <p className="model-failure-guidance">{failure.guidance}</p>
       <details className="model-failure-details" data-analytics-private>
-        <summary>Provider details</summary>
+        <summary>{t('Provider details')}</summary>
         <pre>{failure.details}</pre>
       </details>
       <div className="model-failure-actions">
         <a className="model-failure-link" href="/settings/models">
-          Change the model or check its connection in {appPages['/settings/models']}
+          {t('Change the model or check its connection in {page}', {
+            page: t(appPages['/settings/models']),
+          })}
         </a>
       </div>
     </section>
@@ -50,7 +53,7 @@ export function ModelFailureInline({
       </p>
       {showDetails && (
         <details className="model-failure-details" data-analytics-private>
-          <summary>Provider details</summary>
+          <summary>{t('Provider details')}</summary>
           <pre>{failure.details}</pre>
         </details>
       )}

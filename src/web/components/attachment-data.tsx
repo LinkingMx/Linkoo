@@ -1,3 +1,4 @@
+import { t, tn } from '../../shared/i18n';
 import { Tooltip } from './tooltip';
 import {
   lazy,
@@ -73,7 +74,7 @@ function SpreadsheetLink({ href }: { href: string }) {
         href={href}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Open ${host}`}
+        aria-label={t('Open {host}', { host })}
       >
         {host}
         <ExternalLink size={16} aria-hidden="true" />
@@ -180,7 +181,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
   useEffect(
     () =>
       onDetail(
-        `${formatNumber(total)} ${total === 1 ? 'row' : 'rows'} · ${formatNumber(sheet.columns)} ${sheet.columns === 1 ? 'column' : 'columns'}`,
+        `${tn('{count} row', '{count} rows', total, { count: formatNumber(total) })} · ${tn('{count} column', '{count} columns', sheet.columns, { count: formatNumber(sheet.columns) })}`,
       ),
     [onDetail, total, sheet.columns],
   );
@@ -199,7 +200,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           <table>
             <thead>
               <tr>
-                <th aria-label="Row number" />
+                <th aria-label={t('Row number')} />
                 {headings.map((heading, index) => (
                   <th key={index} scope="col" className={numeric[index] ? 'is-number' : undefined}>
                     {heading}
@@ -230,7 +231,9 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
             </tbody>
           </table>
           {total > rows.length && (
-            <p className="artifact-sheet-limit">Showing the first {rows.length} rows.</p>
+            <p className="artifact-sheet-limit">
+              {t('Showing the first {count} rows.', { count: rows.length })}
+            </p>
           )}
         </div>
       ) : (
@@ -241,7 +244,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           aria-labelledby={multiple ? `${tabsId}-${selected}` : undefined}
           tabIndex={multiple ? 0 : undefined}
         >
-          <span role="status">This sheet is empty.</span>
+          <span role="status">{t('This sheet is empty.')}</span>
         </div>
       )}
       {multiple && (
@@ -250,7 +253,7 @@ function SheetView({ sheets, onDetail }: { sheets: Sheet[]; onDetail(detail: str
           panelId={`${tabsId}-content`}
           className="artifact-sheet-tabs"
           size="compact"
-          label="Sheets"
+          label={t('Sheets')}
           value={String(selected)}
           items={sheets.map((item, index) => ({ value: String(index), label: item.name }))}
           onValueChange={(value) => setSelected(Number(value))}
@@ -410,7 +413,7 @@ function MarkdownView({ text }: { text: string }) {
                 <span>{children}</span>
               );
             },
-            img: ({ alt }) => <span>{alt || 'Image'}</span>,
+            img: ({ alt }) => <span>{alt || t('Image')}</span>,
             pre: ({ children }) => {
               const code = children as ReactElement<{ className?: string; children?: ReactNode }>;
               const language = /language-([\w+-]+)/.exec(code?.props?.className ?? '')?.[1];
@@ -456,7 +459,7 @@ function DocumentView({
       .then(({ html, words }) => {
         if (!active) return;
         setHtml(html);
-        onDetail(`${formatNumber(words)} ${words === 1 ? 'word' : 'words'}`);
+        onDetail(tn('{count} word', '{count} words', words, { count: formatNumber(words) }));
       })
       .catch(() => {
         if (active) onError();
@@ -581,13 +584,15 @@ export default function AttachmentData({
   useEffect(() => {
     if (content?.kind === 'archive') {
       const files = content.entries.filter((entry) => !entry.folder);
-      onDetail(`${formatNumber(files.length)} ${files.length === 1 ? 'file' : 'files'}`);
+      onDetail(
+        tn('{count} file', '{count} files', files.length, { count: formatNumber(files.length) }),
+      );
     } else if (source !== null && (kind === 'text' || mode === 'code')) {
       const lines = source.replace(/\r?\n$/, '').split('\n').length;
-      onDetail(`${formatNumber(lines)} ${lines === 1 ? 'line' : 'lines'}`);
+      onDetail(tn('{count} line', '{count} lines', lines, { count: formatNumber(lines) }));
     } else if (source !== null && kind === 'markdown') {
       const words = source.split(/\s+/).filter(Boolean).length;
-      onDetail(`${formatNumber(words)} ${words === 1 ? 'word' : 'words'}`);
+      onDetail(tn('{count} word', '{count} words', words, { count: formatNumber(words) }));
     } else if (kind === 'html') onDetail('');
   }, [content, source, kind, mode, onDetail]);
   const frame = useMemo(
@@ -600,9 +605,9 @@ export default function AttachmentData({
         item={item}
         message={
           left
-            ? 'This page tried to open a website'
+            ? t('This page tried to open a website')
             : item.size > limits[kind]
-              ? 'This file is too large to preview'
+              ? t('This file is too large to preview')
               : undefined
         }
       />
@@ -625,14 +630,14 @@ export default function AttachmentData({
     return content.entries.length ? (
       <ArchiveView entries={content.entries} />
     ) : (
-      <PreviewUnavailable item={item} message="This archive is empty" />
+      <PreviewUnavailable item={item} message={t('This archive is empty')} />
     );
   if (source === null) return <PreviewLoading />;
   if (!source.trim())
     return (
       <div className="artifact-empty" role="status">
         <FileText size={32} aria-hidden="true" />
-        This file is empty.
+        {t('This file is empty.')}
       </div>
     );
   if (kind === 'n8n-workflow' && mode === 'preview')

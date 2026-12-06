@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import type { Activity } from '../../shared/contracts';
@@ -6,46 +7,46 @@ import { Check, ChevronDown } from './icons';
 const quietMinutes = (since: string) => Math.floor((Date.now() - Date.parse(since)) / 60_000);
 
 export const idleWords = [
-  'Nodding along…',
-  'Nodding thoughtfully…',
-  'Connecting the nodes…',
-  'Wiring it up…',
-  'Untangling the wires…',
-  'Plugging in…',
-  'Workflowing…',
-  'Tracing the flow…',
-  'Following the thread…',
-  'Joining the dots…',
-  'Lining up the dominoes…',
-  'Lining things up…',
-  'Sketching a plan…',
-  'Doodling on a napkin…',
-  'Mapping it out…',
-  'Picking a path…',
-  'Rummaging…',
-  'Sorting the pile…',
-  'Shuffling the deck…',
-  'Squinting at the details…',
-  'Reading between the lines…',
-  'Turning it over…',
-  'Weighing it up…',
-  'Chasing a hunch…',
-  'Putting two and two together…',
-  'Counting on fingers…',
-  'Rolling up sleeves…',
-  'Looking under the hood…',
-  'Dusting off the toolbox…',
-  'Warming up the gears…',
-  'Oiling the cogs…',
-  'Flipping switches…',
-  'Tuning in…',
-  'Humming quietly…',
-  'Untying knots…',
-  'Nudging the pieces…',
-  'Polishing the plan…',
-  'Gathering threads…',
-  'Finding the right drawer…',
-  'Fitting the puzzle together…',
+  t('Nodding along…'),
+  t('Nodding thoughtfully…'),
+  t('Connecting the nodes…'),
+  t('Wiring it up…'),
+  t('Untangling the wires…'),
+  t('Plugging in…'),
+  t('Workflowing…'),
+  t('Tracing the flow…'),
+  t('Following the thread…'),
+  t('Joining the dots…'),
+  t('Lining up the dominoes…'),
+  t('Lining things up…'),
+  t('Sketching a plan…'),
+  t('Doodling on a napkin…'),
+  t('Mapping it out…'),
+  t('Picking a path…'),
+  t('Rummaging…'),
+  t('Sorting the pile…'),
+  t('Shuffling the deck…'),
+  t('Squinting at the details…'),
+  t('Reading between the lines…'),
+  t('Turning it over…'),
+  t('Weighing it up…'),
+  t('Chasing a hunch…'),
+  t('Putting two and two together…'),
+  t('Counting on fingers…'),
+  t('Rolling up sleeves…'),
+  t('Looking under the hood…'),
+  t('Dusting off the toolbox…'),
+  t('Warming up the gears…'),
+  t('Oiling the cogs…'),
+  t('Flipping switches…'),
+  t('Tuning in…'),
+  t('Humming quietly…'),
+  t('Untying knots…'),
+  t('Nudging the pieces…'),
+  t('Polishing the plan…'),
+  t('Gathering threads…'),
+  t('Finding the right drawer…'),
+  t('Fitting the puzzle together…'),
 ];
 
 function useQuietMinutes(since: string, enabled: boolean) {
@@ -97,12 +98,12 @@ export function LiveLine({
     item?.doing === 'tool'
       ? item.tool
       : item?.doing === 'model' && minutes && item.model
-        ? `Waiting for ${item.model}`
+        ? t('Waiting for {model}', { model: item.model })
         : undefined;
-  const described = step || (site && `Using ${site}`) || work;
+  const described = step || (site && t('Using {site}', { site })) || work;
   const queued = item?.doing === 'queued';
   const word = useIdleWord(!described && !queued);
-  const meta = [step ? site || work : null, minutes ? `${minutes} min` : null]
+  const meta = [step ? site || work : null, minutes ? t('{minutes} min', { minutes }) : null]
     .filter(Boolean)
     .join(' · ');
   useEffect(() => {
@@ -115,10 +116,10 @@ export function LiveLine({
           {described}
         </Markdown>
       ) : queued ? (
-        'Working…'
+        t('Working…')
       ) : (
         <>
-          <span className="sr-only">Working…</span>
+          <span className="sr-only">{t('Working…')}</span>
           <span aria-hidden="true">{word}</span>
         </>
       )}
@@ -134,7 +135,7 @@ export function LiveLine({
         <ChevronDown size={14} aria-hidden="true" />
       </summary>
       {recent.length > 0 && (
-        <ol aria-label="Recent completed activity">
+        <ol aria-label={t('Recent completed activity')}>
           {recent.map((entry) => (
             <li key={entry.id}>
               <Check size={12} aria-hidden="true" />

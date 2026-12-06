@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n.ts';
 import { useState, type FormEvent } from 'react';
 import { apiResponse, responseError } from '../lib/api';
 import { shorten } from '../../shared/text.ts';
@@ -24,15 +25,18 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         const { message } = await responseError(response);
         setError(
           response.status === 401
-            ? 'Check your token and try again.'
-            : `Could not connect (HTTP ${response.status}): ${shorten(message, 200)}`,
+            ? t('Check your token and try again.')
+            : t('Could not connect (HTTP {status}): {message}', {
+                status: response.status,
+                message: shorten(message, 200),
+              }),
         );
         return;
       }
       if (!(await onConnected())) throw new Error('The server session could not be opened.');
       setKey('');
     } catch {
-      setError('Could not connect. Try again.');
+      setError(t('Could not connect. Try again.'));
     } finally {
       setBusy(false);
     }
@@ -49,15 +53,18 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
           <p className="server-access-eyebrow" aria-hidden="true">
             ┤ LINKOO ├
           </p>
-          <h1 id="server-access-title">Connect to Linkoo</h1>
+          <h1 id="server-access-title">{t('Connect to Linkoo')}</h1>
           <p>
-            This server runs your assistant. Every browser and app you connect to it shares the same
-            chats, files and connected apps.
+            {t(
+              'This server runs your assistant. Every browser and app you connect to it shares the same chats, files and connected apps.',
+            )}
           </p>
         </header>
         <Field
-          label="Authentication token"
-          hint="On a self-hosted server, find NOD_AUTH_TOKEN in its .env file. For a local source install, use the access link printed when Linkoo starts."
+          label={t('Authentication token')}
+          hint={t(
+            'On a self-hosted server, find NOD_AUTH_TOKEN in its .env file. For a local source install, use the access link printed when Linkoo starts.',
+          )}
         >
           <Input
             type="password"
@@ -71,16 +78,16 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
         </Field>
         {error && <Notice>{error}</Notice>}
         <Button type="submit" disabled={busy || !key.trim()}>
-          {busy ? 'Connecting…' : 'Connect'}
+          {busy ? t('Connecting…') : t('Connect')}
         </Button>
         <p className="server-access-note">
-          Keep this token private. It gives full access to your assistant.{' '}
+          {t('Keep this token private. It gives full access to your assistant.')}{' '}
           {docsUrl && (
             <a className="ob-link" href={docsUrl} target="_blank" rel="noreferrer">
-              Read the self-host guide
+              {t('Read the self-host guide')}
             </a>
           )}{' '}
-          Need help? <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
+          {t('Need help?')} <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
         </p>
         <p className="server-access-credit">{brandCredit}</p>
       </form>

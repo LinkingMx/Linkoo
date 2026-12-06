@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 import { useState } from 'react';
 import { RotateCcw } from './icons';
 import {
@@ -30,29 +31,35 @@ export function ResetChat({ onReset }: { onReset(): Promise<unknown> }) {
   }
   return (
     <Dialog open={open} onOpenChange={(value) => !busy && setOpen(value)}>
-      <Tooltip content="Reset chat">
+      <Tooltip content={t('Reset chat')}>
         <DialogTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label="Reset chat" onClick={() => setError('')}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t('Reset chat')}
+            onClick={() => setError('')}
+          >
             <RotateCcw size={16} />
           </Button>
         </DialogTrigger>
       </Tooltip>
       <DialogContent className="delete-plan-dialog">
-        <DialogTitle>Reset chat?</DialogTitle>
+        <DialogTitle>{t('Reset chat?')}</DialogTitle>
         <DialogDescription>
-          Starts an empty chat and forgets every memory note and learned skill.
+          {t('Starts an empty chat and forgets every memory note and learned skill.')}
           <span>
-            Running work stops. Past tasks, files, connected accounts, schedules and settings stay.
-            Dev mode only.
+            {t(
+              'Running work stops. Past tasks, files, connected accounts, schedules and settings stay. Dev mode only.',
+            )}
           </span>
         </DialogDescription>
         {error && <Notice kind="error">{error}</Notice>}
         <div className="delete-plan-actions">
           <Button variant="ghost" disabled={busy} onClick={() => setOpen(false)}>
-            Cancel
+            {t('Cancel')}
           </Button>
           <Button variant="destructive" disabled={busy} onClick={() => void reset()}>
-            {busy ? 'Resetting…' : 'Reset chat'}
+            {busy ? t('Resetting…') : t('Reset chat')}
           </Button>
         </div>
       </DialogContent>
