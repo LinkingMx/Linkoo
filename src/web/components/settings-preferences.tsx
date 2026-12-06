@@ -412,11 +412,11 @@ export function GeneralPreferences({
               .split(/(\{discord\}|\{forum\})/)
               .map((part, index) =>
                 part === '{discord}' ? (
-                  <a key={index} href={communityLinks.discord} target="_blank" rel="noreferrer">
+                  <a key={index} href={communityLinks?.discord} target="_blank" rel="noreferrer">
                     Discord
                   </a>
                 ) : part === '{forum}' ? (
-                  <a key={index} href={communityLinks.forum} target="_blank" rel="noreferrer">
+                  <a key={index} href={communityLinks?.forum} target="_blank" rel="noreferrer">
                     {t('forum')}
                   </a>
                 ) : (
