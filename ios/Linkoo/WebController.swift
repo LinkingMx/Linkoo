@@ -174,7 +174,6 @@ extension WebController: WKUIDelegate {
 extension WebController: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         let frame = message.frameInfo
-        print("LINKOO_BRIDGE", frame.isMainFrame, frame.securityOrigin.protocol, frame.securityOrigin.host, frame.securityOrigin.port, message.body)
         guard frame.isMainFrame,
               AppConfig.isSameOrigin(
                   scheme: frame.securityOrigin.protocol,
