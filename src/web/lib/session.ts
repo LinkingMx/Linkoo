@@ -1,4 +1,5 @@
 import type { AccountUpdate, SessionResponse } from '../../shared/account';
+import { t } from '../../shared/i18n';
 import { api, ApiError, apiResponse, errorMessage, setRequestAccount } from './api';
 import { pageDataCache } from './page-data-cache';
 import { applyAccountTheme } from './theme';
@@ -142,7 +143,7 @@ function createSessionStore(
       });
       if (controller.signal.aborted || current !== version) return false;
       if (!validSession(session) || (snapshot.locked && !session.user)) {
-        invalidate('Your account could not be opened. Try again.', snapshot.locked);
+        invalidate(t('Your account could not be opened. Try again.'), snapshot.locked);
         return false;
       }
       if (
@@ -166,8 +167,8 @@ function createSessionStore(
   }
   async function update(change: AccountUpdate) {
     const user = snapshot.session?.user;
-    if (!user) throw new Error('Sign in again to save your changes.');
-    if (mutation) throw new Error('Wait for your changes to finish saving.');
+    if (!user) throw new Error(t('Sign in again to save your changes.'));
+    if (mutation) throw new Error(t('Wait for your changes to finish saving.'));
     if (change.usageData === false) revokeUsageData(user.id);
     const controller = new AbortController();
     mutation = controller;
@@ -184,7 +185,7 @@ function createSessionStore(
       if (controller.signal.aborted || epoch !== snapshot.epoch) return;
       if (!validSession(session) || session.user?.id !== user.id) {
         invalidate();
-        throw new Error('Sign in again to save your changes.');
+        throw new Error(t('Sign in again to save your changes.'));
       }
       read?.abort();
       version++;

@@ -1,13 +1,14 @@
 import { reactionEmoji } from '../../shared/emoji';
+import { t } from '../../shared/i18n';
 
 const names: Record<string, string> = {
-  '👍': 'thumbs up',
-  '👎': 'thumbs down',
-  '❤️': 'red heart',
-  '😂': 'face with tears of joy',
-  '🎉': 'party popper',
-  '😮': 'face with open mouth',
-  '🙏': 'folded hands',
+  '👍': t('thumbs up'),
+  '👎': t('thumbs down'),
+  '❤️': t('red heart'),
+  '😂': t('face with tears of joy'),
+  '🎉': t('party popper'),
+  '😮': t('face with open mouth'),
+  '🙏': t('folded hands'),
 };
 
 export function reactionName(value: string) {

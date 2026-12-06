@@ -1,4 +1,5 @@
 import type { VoiceLiveCallState, VoiceLiveEvent } from '../../shared/voice-live';
+import { t } from '../../shared/i18n';
 
 export type LiveCallPhase = VoiceLiveCallState | 'idle' | 'error';
 export interface LiveCallState {
@@ -20,8 +21,8 @@ export type LiveCallAction =
 export const CALL_BARS = 32;
 const dotLevel = 0.06;
 const levelGain = 3;
-export const lostConnectionMessage = 'Se perdió la conexión. Toca para reconectar.';
-export const insecureContextMessage = 'La voz en vivo necesita HTTPS.';
+export const lostConnectionMessage = () => t('Connection lost. Tap to reconnect.');
+export const insecureContextMessage = () => t('Live voice needs HTTPS.');
 export const voiceLiveEventName = 'nod:voice-live';
 export const initialLiveCall: LiveCallState = {
   phase: 'idle',
@@ -66,19 +67,19 @@ export function liveCallReducer(state: LiveCallState, action: LiveCallAction): L
 export function callStatusText(state: Pick<LiveCallState, 'phase' | 'error' | 'muted'>) {
   switch (state.phase) {
     case 'connecting':
-      return 'Conectando…';
+      return t('Connecting…');
     case 'listening':
-      return state.muted ? 'Micrófono silenciado' : 'Escuchando…';
+      return state.muted ? t('Microphone muted') : t('Listening…');
     case 'working':
-      return 'Pensando…';
+      return t('Thinking…');
     case 'speaking':
-      return 'Hablando…';
+      return t('Speaking…');
     case 'waiting_approval':
-      return 'Toca Aprobar en el chat';
+      return t('Tap Approve in the chat');
     case 'error':
-      return state.error || lostConnectionMessage;
+      return state.error || lostConnectionMessage();
     case 'closed':
-      return 'Llamada terminada';
+      return t('Call ended');
     default:
       return '';
   }

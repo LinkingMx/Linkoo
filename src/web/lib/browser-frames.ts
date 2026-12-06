@@ -1,3 +1,4 @@
+import { t } from '../../shared/i18n';
 export async function browserFrames(
   body: ReadableStream<Uint8Array>,
   onFrame: (bytes: Uint8Array<ArrayBuffer>) => void | Promise<void>,
@@ -9,7 +10,7 @@ export async function browserFrames(
   try {
     while (true) {
       const next = await reader.read();
-      if (next.done) throw new Error('The browser view ended.');
+      if (next.done) throw new Error(t('The browser view ended.'));
       let consumed = 0;
       while (consumed < next.value.length) {
         const length = Math.min(bytes.length - offset, next.value.length - consumed);
@@ -19,7 +20,7 @@ export async function browserFrames(
         if (offset < bytes.length) continue;
         if (header) {
           const size = new DataView(bytes.buffer).getUint32(0);
-          if (!size || size > 4 * 1024 * 1024) throw new Error('Invalid browser frame.');
+          if (!size || size > 4 * 1024 * 1024) throw new Error(t('Invalid browser frame.'));
           bytes = new Uint8Array(size);
         } else {
           await onFrame(bytes);

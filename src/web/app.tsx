@@ -62,6 +62,7 @@ import { usePageData } from './hooks/use-page-data';
 import { resolveBrowserRegion, setDateFormat } from './lib/date-format';
 import { useBrowserTimeZone } from './hooks/use-browser-time-zone';
 import { finishOnboarding } from './lib/onboarding';
+import { t } from '../shared/i18n';
 import {
   desktopRuntimeAvailable,
   desktopSettingsAvailable,
@@ -219,7 +220,7 @@ function Workspace({
       className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''} ${entering ? 'shell-entering' : ''} ${settingsPage(path) ? 'settings-open' : ''}`}
     >
       <a href="#workspace" className="skip-link">
-        Skip to content
+        {t('Skip to content')}
       </a>
       {desktopSettingsAvailable() && <DesktopToolbar actionsRef={setToolbarActions} />}
       {!settingsPage(path) && (
@@ -292,7 +293,7 @@ function Workspace({
                 <div className="initial-loading">
                   <Notice>{error}</Notice>
                   <Button variant="outline" onClick={() => void refresh()}>
-                    Try again
+                    {t('Try again')}
                   </Button>
                 </div>
               ) : (
@@ -324,16 +325,16 @@ function Workspace({
               !preparedWorkId(path) &&
               !sidebarItems.some((item) => item.path === path) && (
                 <div className="empty-state">
-                  <h1>This page isn’t here.</h1>
+                  <h1>{t('This page isn’t here.')}</h1>
                   <Button variant="outline" onClick={() => navigate('/')}>
                     <ArrowLeft size={16} />
-                    Back to chat
+                    {t('Back to chat')}
                   </Button>
                 </div>
               )}
             {state && (error || !connected) && (
               <div className="connection-notice">
-                <Notice kind={error ? 'error' : 'info'}>{error || 'Reconnecting…'}</Notice>
+                <Notice kind={error ? 'error' : 'info'}>{error || t('Reconnecting…')}</Notice>
               </div>
             )}
           </main>
@@ -577,9 +578,9 @@ function AuthenticatedApp({
     <>
       {!allowed ? (
         <main className="empty-state">
-          <h1>This page isn’t here.</h1>
+          <h1>{t('This page isn’t here.')}</h1>
           <Button variant="outline" onClick={() => navigate('/')}>
-            Back to chat
+            {t('Back to chat')}
           </Button>
         </main>
       ) : path === '/browser' ? (
@@ -599,7 +600,7 @@ function AuthenticatedApp({
           <Payment key={payment[1]} id={payment[1]} />
         </Suspense>
       ) : onboarding ? (
-        <Suspense fallback={<SetupProgress title="Opening Linkoo…" />}>
+        <Suspense fallback={<SetupProgress title={t('Opening Linkoo…')} />}>
           <Onboarding
             user={session.user!}
             onFeedback={openFeedback}
@@ -761,16 +762,16 @@ function AccountApp({
     else
       return (
         <main className="empty-state">
-          <p>Open Linkoo in the desktop app.</p>
+          <p>{t('Open Linkoo in the desktop app.')}</p>
         </main>
       );
-  if (sessionState.loading) return <SetupProgress title="Opening Linkoo…" />;
+  if (sessionState.loading) return <SetupProgress title={t('Opening Linkoo…')} />;
   if (!session?.user || !session.settings)
     return (
       <main className="initial-loading">
-        <Notice>{sessionState.error || 'Linkoo could not be opened.'}</Notice>
+        <Notice>{sessionState.error || t('Linkoo could not be opened.')}</Notice>
         <Button variant="outline" onClick={() => void sessionState.refresh()}>
-          Try again
+          {t('Try again')}
         </Button>
       </main>
     );
@@ -821,7 +822,10 @@ export function App({ sessionState }: { sessionState: ReturnType<typeof useSessi
     <>
       {desktopSettingsAvailable() && <div className="desktop-titlebar" aria-hidden="true" />}
       {updating ? (
-        <SetupProgress title="Updating Linkoo…" description="Linkoo reopens when it’s done." />
+        <SetupProgress
+          title={t('Updating Linkoo…')}
+          description={t('Linkoo reopens when it’s done.')}
+        />
       ) : /^\/privacy\/?$/.test(path) ? (
         <Suspense fallback={null}>
           <Privacy />

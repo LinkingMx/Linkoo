@@ -1,4 +1,5 @@
 import type { Root, RootContent } from 'hast';
+import { t } from '../../shared/i18n';
 import { unified } from 'unified';
 import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
@@ -35,7 +36,7 @@ export function setupLink(
   const app = {
     href: link.href,
     setup: 'app',
-    label: appLabel.test(label) ? label : 'Connect app',
+    label: appLabel.test(label) ? label : t('Connect app'),
   } as const;
   if (link.kind === 'external') {
     const url = new URL(link.href);
@@ -46,7 +47,7 @@ export function setupLink(
   return {
     href: link.href,
     setup: link.setup,
-    label: label && !label.includes(link.href) ? label : 'Open Vault',
+    label: label && !label.includes(link.href) ? label : t('Open Vault'),
   };
 }
 

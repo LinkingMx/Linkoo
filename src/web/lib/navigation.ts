@@ -7,14 +7,15 @@ import {
   PixelUsage,
   PixelVault,
 } from '../components/pixel-icon';
+import { t } from '../../shared/i18n';
 
 export const sidebarItems = [
-  { path: '/', label: 'Chat', key: '1', icon: PixelChat },
-  { path: '/tasks', label: 'Scheduled', key: '2', icon: PixelScheduled },
-  { path: '/apps', label: 'Apps', key: '3', icon: PixelApps },
-  { path: '/channels', label: 'Channels', key: '4', icon: PixelChannels },
-  { path: '/usage', label: 'Usage', key: '5', icon: PixelUsage },
-  { path: '/vault', label: 'Vault', key: '6', icon: PixelVault },
+  { path: '/', label: t('Chat'), key: '1', icon: PixelChat },
+  { path: '/tasks', label: t('Scheduled'), key: '2', icon: PixelScheduled },
+  { path: '/apps', label: t('Apps'), key: '3', icon: PixelApps },
+  { path: '/channels', label: t('Channels'), key: '4', icon: PixelChannels },
+  { path: '/usage', label: t('Usage'), key: '5', icon: PixelUsage },
+  { path: '/vault', label: t('Vault'), key: '6', icon: PixelVault },
 ] as const;
 
 type NavigationGuard = (path: string, proceed: () => void) => boolean;
