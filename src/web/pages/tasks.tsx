@@ -39,7 +39,7 @@ import { ScheduleRow } from './schedule';
 import { ScheduleIdeas } from '../components/schedule-ideas';
 import { LiveLine } from '../components/live-line';
 import { WorkModel } from '../components/model-choices';
-import { t } from '../../shared/i18n';
+import { t, tc } from '../../shared/i18n';
 
 const icons = {
   queued: Clock,
@@ -60,7 +60,7 @@ function statusLabel(status: Task['status']) {
     waiting: t('Waiting'),
     scheduled: t('Checking back'),
     done: t('Done'),
-    cancelled: t('Stopped'),
+    cancelled: tc('task', 'Stopped'),
   };
   return labels[status];
 }
@@ -506,7 +506,7 @@ export function Scheduled({
       {finished.length > 0 && (
         <details className="schedule-inactive" open={open.length === 0}>
           <summary>
-            {t('Finished')} <span>{finished.length}</span>
+            {tc('tasks', 'Finished')} <span>{finished.length}</span>
             <ChevronDown size={16} aria-hidden="true" />
           </summary>
           <div className="saved-plan-list">

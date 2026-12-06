@@ -1,7 +1,7 @@
 export const webComponents0: Record<string, string> = {
   'Use a new sign-in link': 'Usa un enlace nuevo para iniciar sesión',
   'Sign-in cancelled': 'Inicio de sesión cancelado',
-  'Sign-in didn’t finish': 'El inicio de sesión no terminó',
+  'Sign-in didn’t finish': 'No se completó el inicio de sesión',
   'This sign-in is no longer active. Try again to open a new window.':
     'Este inicio de sesión ya no está activo. Vuelve a intentarlo para abrir una ventana nueva.',
   'This link is no longer available. Ask Linkoo for a new sign-in link.':
@@ -21,7 +21,7 @@ export const webComponents0: Record<string, string> = {
   'Review what Linkoo can access in your browser.':
     'Revisa a qué puede acceder Linkoo en tu navegador.',
   'Preparing sign-in…': 'Preparando inicio de sesión…',
-  'Waiting for sign-in': 'Esperando inicio de sesión',
+  'Waiting for sign-in': 'Esperando el inicio de sesión',
   'Ready to open sign-in': 'Listo para abrir el inicio de sesión',
   'Not now': 'Ahora no',
   Close: 'Cerrar',
@@ -212,7 +212,7 @@ export const webComponents0: Record<string, string> = {
   'Linkoo’s browser. Click and type to use it.':
     'El navegador de Linkoo. Haz clic y escribe para usarlo.',
   'The browser frame could not load.': 'No se pudo cargar el fotograma del navegador.',
-  'The browser view could not connect.': 'La vista del navegador no pudo conectarse.',
+  'The browser view could not connect.': 'No se pudo conectar la vista del navegador.',
   'Your task is waiting. Try to reconnect the view. Your last input will not run again.':
     'Tu tarea está en espera. Intenta reconectar la vista. Tu última acción no se volverá a ejecutar.',
   'Reconnect view': 'Reconectar vista',
@@ -422,7 +422,7 @@ export const webComponents0: Record<string, string> = {
   'Selected model connection': 'Conexión de modelo seleccionada',
   'connection\u0004Connected': 'Conectada',
   Connected: 'Conectado',
-  Reconnect: 'Volver a conectar',
+  Reconnect: 'Reconectar',
   Disconnect: 'Desconectar',
   'Keep one ElevenLabs connection to use its voices.':
     'Mantén una sola conexión de ElevenLabs para usar sus voces.',
@@ -438,7 +438,7 @@ export const webComponents0: Record<string, string> = {
   'Having trouble?': '¿Tienes problemas?',
   'If the browser finishes on a page that won’t load, paste its full address.':
     'Si el navegador termina en una página que no carga, pega su dirección completa.',
-  'Callback URL': 'URL de retorno',
+  'Callback URL': 'URL de callback',
   'Complete sign-in': 'Completar inicio de sesión',
   'Disconnect {provider}?': '¿Desconectar {provider}?',
   'Voices and models using this connection will need another account.':
@@ -471,10 +471,10 @@ export const webComponents0: Record<string, string> = {
   Auto: 'Automático',
   'After audio': 'Después del audio',
   Always: 'Siempre',
-  Off: 'Apagado',
+  Off: 'Desactivado',
   'Loading voices…': 'Cargando voces…',
   'Voice connection': 'Conexión de voz',
-  'Discard connection details?': '¿Descartar datos de conexión?',
+  'Discard connection details?': '¿Descartar los datos de la conexión?',
   'These details haven’t been saved.': 'Estos datos no se han guardado.',
   Discard: 'Descartar',
   'Microphone access': 'Acceso al micrófono',

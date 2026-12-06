@@ -62,7 +62,7 @@ export const webShell: Record<string, string> = {
   'Waiting for you': 'Esperando tu respuesta',
   Thinking: 'Pensando',
   'Got your message. I’ll read it after this step.':
-    'Recibí tu mensaje. Lo leo después de este paso.',
+    'Recibí tu mensaje. Lo leeré después de este paso.',
   'Writing the reply': 'Escribiendo la respuesta',
   Done: 'Listo',
   Connected: 'Conectado',
@@ -135,10 +135,10 @@ export const webShell: Record<string, string> = {
     'Actualiza Linkoo para elegir una carpeta para la computadora privada desde aquí.',
   'Removal needs retry': 'Hay que reintentar la eliminación',
   'Connect Notion again': 'Vuelve a conectar Notion',
-  'Sign-in required': 'Requiere inicio de sesión',
+  'Sign-in required': 'Requiere iniciar sesión',
   '{name} account': 'Cuenta de {name}',
   Chat: 'Chat',
-  Scheduled: 'Programadas',
+  Scheduled: 'Programado',
   Apps: 'Apps',
   Channels: 'Canales',
   Usage: 'Uso',
@@ -164,4 +164,5 @@ export const webShell: Record<string, string> = {
   'Linkoo could not be opened.': 'No se pudo abrir Linkoo.',
   'Updating Linkoo…': 'Actualizando Linkoo…',
   'Linkoo reopens when it’s done.': 'Linkoo se volverá a abrir cuando termine.',
+  'nav\u0004Scheduled': 'Programadas',
 };

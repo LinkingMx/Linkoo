@@ -649,7 +649,9 @@ export function Channels() {
           )}
           {available.length > 0 && (
             <section className="channels-group" aria-labelledby="channels-available">
-              <h2 id="channels-available">{connected.length ? t('More') : t('Available')}</h2>
+              <h2 id="channels-available">
+                {connected.length ? t('More') : tc('channels', 'Available')}
+              </h2>
               {cards(available)}
             </section>
           )}

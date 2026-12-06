@@ -29,7 +29,7 @@ export const webPages1: Record<string, string> = {
     'La preparación automática ha usado {spent} de {limit} este mes y está en pausa.',
   'Automatic preparation has used {spent} of {limit} this month.':
     'La preparación automática ha usado {spent} de {limit} este mes.',
-  Available: 'Disponibles',
+  Available: 'Disponible',
   Back: 'Atrás',
   'Back to chat': 'Volver al chat',
   'Baseline:': 'Referencia:',
@@ -68,7 +68,7 @@ export const webPages1: Record<string, string> = {
   'Connect MCP': 'Conectar MCP',
   'Connect Telegram': 'Conectar Telegram',
   'Connect a Business account': 'Conectar una cuenta Business',
-  'Connect an AI provider': 'Conectar un proveedor de IA',
+  'Connect an AI provider': 'Conecta un proveedor de IA',
   'Connect another tool': 'Conectar otra herramienta',
   'Connect in a few small steps. Linkoo checks your credentials before saving.':
     'Conecta en unos pocos pasos. Linkoo revisa tus credenciales antes de guardar.',
@@ -453,4 +453,5 @@ export const webPages1: Record<string, string> = {
   '{count} was already saved.': '{count} ya estaba guardada.',
   '{count} were already saved.': '{count} ya estaban guardadas.',
   '{date}: {spent}, {total} total': '{date}: {spent}, {total} en total',
+  'channels\u0004Available': 'Disponibles',
 };

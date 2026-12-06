@@ -1,5 +1,5 @@
 export const shared: Record<string, string> = {
-  'Reply to continue this task.': 'Responde para continuar esta tarea.',
+  'Reply to continue this task.': 'Responde para continuar con esta tarea.',
   'This task failed. Reply to continue, or stop the task.':
     'Esta tarea falló. Responde para continuar o detén la tarea.',
   Queued: 'En cola',
@@ -7,9 +7,9 @@ export const shared: Record<string, string> = {
   Working: 'Trabajando',
   'Needs you': 'Te necesita',
   Waiting: 'En espera',
-  'Checking back': 'Se revisará luego',
+  'Checking back': 'Revisando de nuevo',
   Done: 'Listo',
-  Stopped: 'Detenida',
+  Stopped: 'Detenido',
 
   'Every day': 'Todos los días',
   'Every weekday': 'Todos los días laborales',
@@ -79,9 +79,9 @@ export const shared: Record<string, string> = {
 
   'If you want more ideas, just ask me.': 'Si quieres más ideas, solo pídemelas.',
   'Connect it and I can help with what happens there too.':
-    'Conéctala y también puedo ayudarte con lo que pase ahí.',
+    'Conéctala y también podré ayudarte con lo que pase ahí.',
   'Connect them and I can help with what happens there too.':
-    'Conéctalas y también puedo ayudarte con lo que pase ahí.',
+    'Conéctalas y también podré ayudarte con lo que pase ahí.',
   '{names} and {last}': '{names} y {last}',
   'You also get email from {names}.': 'También recibes correos de {names}.',
 

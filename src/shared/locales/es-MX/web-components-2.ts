@@ -11,7 +11,7 @@ export const webComponents2: Record<string, string> = {
   'Audio unavailable. Retry or download the file.':
     'Audio no disponible. Reintenta o descarga el archivo.',
   'Authentication token': 'Token de autenticación',
-  Automatic: 'Automática',
+  Automatic: 'Automático',
   Back: 'Atrás',
   Bold: 'Negrita',
   'Bot token': 'Token del bot',
@@ -121,7 +121,7 @@ export const webComponents2: Record<string, string> = {
   'Exit {code}': 'Salida {code}',
   'Expand all': 'Expandir todo',
   'Expand sidebar': 'Expandir barra lateral',
-  Expired: 'Caducado',
+  Expired: 'Vencido',
   'Expired {name}': '{name} caducó',
   Failed: 'Falló',
   'Feedback can contain up to 12,000 characters, including formatting. Shorten it before adding more.':
@@ -301,7 +301,7 @@ export const webComponents2: Record<string, string> = {
   'Scan to open your bot and pair Telegram': 'Escanea para abrir tu bot y vincular Telegram',
   'Schedule completed task': 'Programar tarea completada',
   'Schedule task': 'Programar tarea',
-  Scheduled: 'Programadas',
+  Scheduled: 'Programado',
   'Scheduled {title}.': 'Se programó {title}.',
   'Search options': 'Buscar opciones',
   'Search voices': 'Buscar voces',
