@@ -42,5 +42,9 @@ Push nativo por APNs. Detalle en [[Notificaciones push]]. Lado iOS: `ios/Linkoo/
 ## Preparación para App Store
 Auditoría contra las App Review Guidelines (actualizadas el 2026-10-16) y correcciones ya liberadas: reporte de respuestas, consentimiento de datos de IA, "Eliminar mis datos", enlaces legales y limpieza. Detalle y pendientes en [[Preparación App Store]]. También: en iOS el texto del menú de pulsación larga de un mensaje ya no es seleccionable (`src/web/linking.css` y se limpia la selección al abrirlo).
 
+## Pantalla de inicio (2026-12-06)
+La app mantiene el `BrandMark` sobre el fondo de marca hasta que la web envía un mensaje `ready` por el puente (esqueleto de arranque desaparecido y DOM quieto 350 ms, tope de 5 s; `src/web/lib/native-ready.ts`, llamado desde `src/web/main.tsx`; `postNative` en `src/web/lib/native-app.ts`). Entonces aparece con un fundido de 0.25 s. Respaldo nativo: 6 s después de `didFinish` (`ios/Linkoo/WebController.swift`). Corrige el salto del chat en el arranque en frío.
+Estado: en la rama `feat/ios-splash`, desplegado en el VPS del dueño; falta su validación antes de pasar a `main`.
+
 ## Pendiente
 Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).

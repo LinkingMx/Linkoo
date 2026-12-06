@@ -48,6 +48,7 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] El dueño: borrar el archivo .p8 de Descargas de la Mac y guardarlo en su gestor de contraseñas.
 
 ## App iOS y español
+- [ ] Validar la pantalla de inicio (splash) en el iPhone y pasar la rama `feat/ios-splash` (346693ed) a `main`. El VPS ya corre esa rama. Ver [[App iOS nativa]].
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].
