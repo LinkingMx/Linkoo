@@ -7,6 +7,13 @@ tags: [linkoo, pendientes]
 
 Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se borra de esta lista** y se documenta en la nota del módulo.
 
+## Decisión para mañana: versión 1.0 (nuevo, 2026-12-07)
+Sesión cerrada el 2026-12-06 por el dueño: todo fusionado en `main`, desplegado (VPS en `main`), validado en iPhone; GitHub solo tiene `main`; sin worktrees ni agentes abiertos. Lo siguiente aún NO está hecho.
+- [ ] **Decidir versión 1.0.** Propuesta: etiqueta `linkoo-v1.0.0-rc.1` en `main` ahora y versión 1.0 (build 1) en la app iOS. Las etiquetas de Linkoo usan el prefijo `linkoo-v` para no chocar con las de upstream `nod-vX.Y.Z`.
+  - Criterios para 1.0.0 final: (1) build Release (APNs de producción, sin detalle de error DEBUG) en TestFlight y prueba de humo de chat, compartir, widget, llamada y push; (2) instalación limpia en un VPS nuevo siguiendo la guía + prueba de respaldo/restauración; (3) relay central de APNs de Linking.
+  - Para publicar en App Store además: páginas legales publicadas tras revisión del abogado, decisión de entrega de reportes de contenido, servidor demo + token para el revisor, excluir China continental, repetir apple-store-check; y suite de pruebas completa en `main` contra la línea base.
+  - Siguiente paso sugerido: etiquetar rc.1 (falta aprobación del dueño) y luego build Release a TestFlight. Ver [[Preparación App Store]].
+
 ## Bloqueado / espera al dueño
 - [ ] **Historial con "Nod" en la base local**: 6 respuestas viejas del asistente dicen "Me llamo Nod". Opciones: hilo nuevo con `/clear`, o `UPDATE` tras `backup.sh`. Ver [[Documentación del agente]].
 
