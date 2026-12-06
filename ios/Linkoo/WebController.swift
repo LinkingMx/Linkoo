@@ -55,7 +55,16 @@ final class WebController: NSObject, ObservableObject {
 
     func load() {
         hasFailed = false
-        webView.load(URLRequest(url: AppConfig.serverURL))
+        isLoaded = false
+        guard let url = AppConfig.serverURL else { return }
+        webView.load(URLRequest(url: url))
+    }
+
+    func resetServer() {
+        hasFailed = false
+        isLoaded = false
+        webView.load(URLRequest(url: URL(string: "about:blank")!))
+        ServerStore.shared.clear()
     }
 
     func retry() {
@@ -196,8 +205,15 @@ extension WebController: WKScriptMessageHandler {
                   port: frame.securityOrigin.port
               ),
               let body = message.body as? [String: Any],
-              body["type"] as? String == "haptic" else { return }
-        Haptics.play(body["style"] as? String, in: webView)
+              let type = body["type"] as? String else { return }
+        switch type {
+        case "haptic":
+            Haptics.play(body["style"] as? String, in: webView)
+        case "server":
+            if body["action"] as? String == "change" { resetServer() }
+        default:
+            break
+        }
     }
 }
 
