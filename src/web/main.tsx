@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { App } from './app';
 import { AppRoot } from './components/app-boundary';
 import { initializeTheme } from './lib/theme';
-import { isNativeApp } from './lib/native-app';
+import { isNativeApp, postNative } from './lib/native-app';
+import { signalNativeReady } from './lib/native-ready';
 import { initializeFocusVisibility } from './lib/focus';
 import { installKeyboardViewport } from './hooks/use-keyboard-viewport';
 import { configureAnalytics } from './lib/analytics';
@@ -79,7 +80,10 @@ import './linking-artifact.css';
 import './linking.css';
 
 initializeTheme();
-if (isNativeApp()) document.documentElement.classList.add('native-app');
+if (isNativeApp()) {
+  document.documentElement.classList.add('native-app');
+  signalNativeReady(document.getElementById('root') ?? document.body, postNative);
+}
 initializeFocusVisibility();
 installKeyboardViewport();
 window.addEventListener('error', (event) =>

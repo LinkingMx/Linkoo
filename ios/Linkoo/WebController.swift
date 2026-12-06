@@ -4,6 +4,7 @@ import WebKit
 
 final class WebController: NSObject, ObservableObject {
     @Published var isLoaded = false
+    private var readyFallback: DispatchWorkItem?
     @Published var hasFailed = false
 
     let webView: WKWebView
@@ -206,8 +207,18 @@ extension WebController: WKNavigationDelegate {
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        isLoaded = true
         hasFailed = false
+        readyFallback?.cancel()
+        let fallback = DispatchWorkItem { [weak self] in self?.reveal() }
+        readyFallback = fallback
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6, execute: fallback)
+    }
+
+    private func reveal() {
+        readyFallback?.cancel()
+        readyFallback = nil
+        guard !isLoaded else { return }
+        withAnimation(.easeOut(duration: 0.25)) { isLoaded = true }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
@@ -265,6 +276,8 @@ extension WebController: WKScriptMessageHandler {
               let body = message.body as? [String: Any],
               let type = body["type"] as? String else { return }
         switch type {
+        case "ready":
+            reveal()
         case "haptic":
             Haptics.play(body["style"] as? String, in: webView)
         case "server":

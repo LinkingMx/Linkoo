@@ -16,6 +16,14 @@ export function isNativeApp() {
   return /\bLinkooApp\/1\b/.test(scope().navigator?.userAgent ?? '');
 }
 
+export function postNative(message: unknown) {
+  try {
+    scope().webkit?.messageHandlers?.linkoo?.postMessage(message);
+  } catch {
+    return;
+  }
+}
+
 export function haptic(style: HapticStyle) {
   try {
     scope().webkit?.messageHandlers?.linkoo?.postMessage({ type: 'haptic', style });
