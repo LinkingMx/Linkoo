@@ -5,23 +5,24 @@ import { actionText, becauseText } from '../shared/trust.ts';
 import type { VaultActivityEntry } from '../shared/contracts.ts';
 import { vaultActivityTitle, vaultReasons } from '../shared/vault-activity.ts';
 import { activityRange, type ActivityRange } from './ledger.ts';
+import { t } from '../shared/i18n.ts';
 
 const sources: Record<TrustSource, string> = {
-  chat: 'Chat',
-  task: 'Task',
-  started: 'Task Linkoo started',
-  schedule: 'Schedule',
-  event: 'App event',
-  check: 'Activity check',
-  resume: 'Continued work',
+  chat: t('Chat'),
+  task: t('Task'),
+  started: t('Task Linkoo started'),
+  schedule: t('Schedule'),
+  event: t('App event'),
+  check: t('Activity check'),
+  resume: t('Continued work'),
 };
 
 const kinds: Record<TrustStep['kind'], string> = {
-  model: 'Model',
-  action: 'Action',
-  tool: 'Tool',
-  note: 'Note',
-  reply: 'Reply',
+  model: t('Model'),
+  action: t('Action'),
+  tool: t('Tool'),
+  note: t('Note'),
+  reply: t('Reply'),
 };
 
 const chunkSize = 200;
@@ -111,7 +112,7 @@ function fromVault(entry: VaultActivityEntry, locale: string): ActivityLogEntry 
   return {
     at: entry.at,
     request: entry.task,
-    source: 'Vault',
+    source: t('Vault'),
     did: [{ action: vaultActivityTitle(entry, locale), allowedBy: vaultReason(entry) }],
   };
 }
@@ -151,8 +152,8 @@ export function createActivityLog(log: Sources) {
       line([
         time(use.at),
         use.task,
-        'Vault',
-        'Vault',
+        t('Vault'),
+        t('Vault'),
         vaultActivityTitle(use, span.locale),
         '',
         vaultReason(use),
@@ -162,7 +163,7 @@ export function createActivityLog(log: Sources) {
         '',
         '',
       ]);
-    yield `\ufeff${line([`Time (${span.timeZone})`, 'Request', 'Source', 'Kind', 'Step', 'Detail', 'Allowed by', 'Cost (USD)', 'Command', 'Exit code', 'State', 'Output'])}`;
+    yield `\ufeff${line([t('Time ({zone})', { zone: span.timeZone }), t('Request'), t('Source'), t('Kind'), t('Step'), t('Detail'), t('Allowed by'), t('Cost (USD)'), t('Command'), t('Exit code'), t('State'), t('Output')])}`;
     let after: Cursor | null = null;
     let from: Date | string | null = span.start;
     for (;;) {
@@ -242,7 +243,7 @@ export function createActivityLog(log: Sources) {
               time(step.at),
               ...base(open!),
               kinds[step.kind],
-              `${step.title}${step.failed ? ' (failed)' : ''}`,
+              step.failed ? t('{title} (failed)', { title: step.title }) : step.title,
               step.detail ?? '',
               step.because ? becauseText(step.because) : '',
               step.costUsd?.toFixed(6),

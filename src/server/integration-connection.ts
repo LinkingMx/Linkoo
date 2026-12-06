@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { IntegrationProvider } from '../ports/integrations.ts';
 import { normalizedEmail } from './email-address.ts';
+import { t } from '../shared/i18n.ts';
 
 export class IntegrationError extends Error {
   constructor(
@@ -43,12 +44,12 @@ export async function verifyIntegrationCompletion(options: {
     (query.pendingAccountId ?? query.accountId) !== pending.accountId ||
     !pending.claimed
   )
-    throw new IntegrationError('This connection link is expired or already used.', 409);
+    throw new IntegrationError(t('This connection link is expired or already used.'), 409);
   if (
     !provider.configured ||
     (provider.configurationId && provider.configurationId !== pending.configurationId)
   )
-    throw new IntegrationError('This connection provider changed. Start sign-in again.', 409);
+    throw new IntegrationError(t('This connection provider changed. Start sign-in again.'), 409);
   const remote = await provider.inspectAccount(
     query.accountId,
     options.ownerId,
@@ -57,7 +58,7 @@ export async function verifyIntegrationCompletion(options: {
   if (query.pendingAccountId && query.pendingAccountId !== query.accountId)
     options.verifiedAccount?.(query.accountId);
   if (!remote.active || remote.service !== pending.service)
-    throw new IntegrationError('App sign-in is incomplete. Connect again.', 409);
+    throw new IntegrationError(t('App sign-in is incomplete. Connect again.'), 409);
   if (
     (pending.originalEmail !== undefined &&
       (!pending.originalEmail ||
@@ -65,6 +66,6 @@ export async function verifyIntegrationCompletion(options: {
     (pending.originalAuthConfigId !== undefined &&
       (!pending.originalAuthConfigId || remote.authConfigId !== pending.originalAuthConfigId))
   )
-    throw new IntegrationError('Sign in with the original account to reconnect it.', 409);
+    throw new IntegrationError(t('Sign in with the original account to reconnect it.'), 409);
   return { query, hash, remote };
 }

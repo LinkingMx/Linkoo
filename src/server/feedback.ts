@@ -14,6 +14,7 @@ import {
   type FeedbackReceipt,
   type FeedbackReport,
 } from '../shared/feedback.ts';
+import { t } from '../shared/i18n.ts';
 
 const uuid = z.uuidv4().transform((value) => value.toLowerCase());
 const submission = z
@@ -60,7 +61,7 @@ function attachmentFile(file: z.infer<typeof submission>['attachments'][number])
     bytes.length > feedbackLimits.attachmentBytes ||
     bytes.toString('base64') !== file.data
   )
-    throw fail('Choose a supported attachment up to 2 MB.', 400);
+    throw fail(t('Choose a supported attachment up to 2 MB.'), 400);
   let matches =
     (file.mimeType === 'image/png' &&
       bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))) ||
@@ -80,7 +81,7 @@ function attachmentFile(file: z.infer<typeof submission>['attachments'][number])
       }
     }
   }
-  if (!matches) throw fail('The attachment does not match its file type.', 400);
+  if (!matches) throw fail(t('The attachment does not match its file type.'), 400);
   return { ...file, sha256: hash(bytes) };
 }
 
@@ -203,7 +204,7 @@ export async function registerFeedback(
       input.client,
     );
     if (Buffer.byteLength(content) > feedbackLimits.reportBytes)
-      throw fail('The diagnostic report is too large.', 413);
+      throw fail(t('The diagnostic report is too large.'), 413);
     const report = {
       id: randomUUID(),
       content,
@@ -220,7 +221,7 @@ export async function registerFeedback(
     retry = false,
   ): Promise<FeedbackReceipt> => {
     const capture = snapshotAnalytics(options.analytics);
-    if (!options.delivery.configured) throw fail('Feedback sending is not configured yet.', 503);
+    if (!options.delivery.configured) throw fail(t('Feedback sending is not configured yet.'), 503);
     const requestHash = hash(JSON.stringify(input));
     const previous = await options.pool.query(
       'SELECT * FROM feedback_submissions WHERE owner_id=$1 AND id=$2',
@@ -228,19 +229,19 @@ export async function registerFeedback(
     );
     if (previous.rows[0] && !(retry && previous.rows[0].status === 'rejected')) {
       if (previous.rows[0].request_hash !== requestHash && !rejectionClaim(previous.rows[0]))
-        throw fail('This submission already has different content.', 409);
+        throw fail(t('This submission already has different content.'), 409);
       return receipt(previous.rows[0]);
     }
     sweep();
     const snapshot = input.reportId ? reports.get(input.reportId) : undefined;
     if (input.reportId && !snapshot)
-      throw fail('Refresh the diagnostic report before sending.', 410);
+      throw fail(t('Refresh the diagnostic report before sending.'), 410);
     const attachments = input.attachments.map(attachmentFile);
     if (
       attachments.reduce((sum, file) => sum + Buffer.from(file.data, 'base64').length, 0) >
       feedbackLimits.totalAttachmentBytes
     )
-      throw fail('Attachments must total no more than 4 MB.', 413);
+      throw fail(t('Attachments must total no more than 4 MB.'), 413);
     const report: FeedbackFile | undefined = snapshot
       ? {
           name: 'nod-diagnostic-report.json',
@@ -282,7 +283,7 @@ export async function registerFeedback(
         [options.ownerId, input.submissionId],
       );
       if (winner.rows[0].request_hash !== requestHash && !rejectionClaim(winner.rows[0]))
-        throw fail('This submission already has different content.', 409);
+        throw fail(t('This submission already has different content.'), 409);
       return receipt(winner.rows[0]);
     }
     const { attempt } = inserted.rows[0];
@@ -339,7 +340,7 @@ export async function registerFeedback(
     abandoned: () => boolean = () => false,
   ) => {
     const draft = await draftRow(id);
-    if (!draft) throw fail('This bug report is no longer available.', 404);
+    if (!draft) throw fail(t('This bug report is no longer available.'), 404);
     const sent = await sentReceipt(id);
     if (sent) return sent;
     return deliver(
@@ -392,7 +393,7 @@ export async function registerFeedback(
     reply.header('Cache-Control', 'no-store');
     const id = uuid.parse(request.params.id);
     const draft = await draftRow(id);
-    if (!draft) throw fail('This bug report is no longer available.', 404);
+    if (!draft) throw fail(t('This bug report is no longer available.'), 404);
     return {
       id,
       summary: draft.summary,
@@ -428,7 +429,7 @@ export async function registerFeedback(
     if (row.status === 'unknown' && Date.now() - new Date(row.created_at).getTime() < 300_000)
       return {
         ...receipt(row),
-        message: 'Delivery is still being confirmed. Check again in a few minutes.',
+        message: t('Delivery is still being confirmed. Check again in a few minutes.'),
       };
     if (!options.delivery.configured) return receipt(row);
     try {
@@ -450,15 +451,15 @@ export async function registerFeedback(
     );
     const row = stored.rows[0];
     if (!row || row.status !== 'partial')
-      throw fail('Check the original submission before retrying attachments.', 409);
+      throw fail(t('Check the original submission before retrying attachments.'), 409);
     if (pending.has(id)) return receipt(row);
     const repair = repairs.get(id);
     if (!repair)
       throw fail(
-        'The original attachments are no longer available. Open the feedback to add them.',
+        t('The original attachments are no longer available. Open the feedback to add them.'),
         410,
       );
-    if (!options.delivery.configured) throw fail('Feedback sending is not configured yet.', 503);
+    if (!options.delivery.configured) throw fail(t('Feedback sending is not configured yet.'), 503);
     pending.add(id);
     try {
       return await save(

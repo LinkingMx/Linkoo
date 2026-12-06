@@ -2,6 +2,7 @@ import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { chmod, link, lstat, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { t } from '../shared/i18n.ts';
 
 const token = /^[A-Za-z0-9_-]{43}$/;
 
@@ -86,7 +87,7 @@ export function registerLocalAccess(
       .header('Content-Security-Policy', "frame-ancestors 'none'");
     const path = request.url.split('?')[0];
     if (!hosts.has(request.headers.host || ''))
-      return reply.code(403).send({ error: 'This host is not permitted.' });
+      return reply.code(403).send({ error: t('This host is not permitted.') });
     if (
       !desktop &&
       request.method === 'POST' &&
@@ -99,7 +100,7 @@ export function registerLocalAccess(
       try {
         requested = new URL(request.headers.origin);
       } catch {
-        return reply.code(403).send({ error: 'Invalid origin.' });
+        return reply.code(403).send({ error: t('Invalid origin.') });
       }
       if (
         (origin
@@ -109,7 +110,7 @@ export function registerLocalAccess(
             !hosts.has(requested.host)) ||
         (desktop && request.headers.origin !== `http://127.0.0.1:${port}`)
       )
-        return reply.code(403).send({ error: 'This origin is not permitted.' });
+        return reply.code(403).send({ error: t('This origin is not permitted.') });
     }
     const pageNavigation =
       request.method === 'GET' &&
@@ -141,10 +142,10 @@ export function registerLocalAccess(
     )
       return reply.code(401).send({
         error: desktop
-          ? 'Open Linkoo in the desktop app.'
+          ? t('Open Linkoo in the desktop app.')
           : access.bearer
-            ? 'Enter your server authentication token.'
-            : 'Open Linkoo from the link in your terminal.',
+            ? t('Enter your server authentication token.')
+            : t('Open Linkoo from the link in your terminal.'),
       });
     if (
       request.headers['sec-fetch-site'] === 'cross-site' &&
@@ -157,12 +158,12 @@ export function registerLocalAccess(
         request.headers['sec-fetch-dest'] === 'document'
       )
     )
-      return reply.code(403).send({ error: 'Cross-site requests are not permitted.' });
+      return reply.code(403).send({ error: t('Cross-site requests are not permitted.') });
   });
   if (!desktop)
     app.post('/api/access', { bodyLimit: 4096 }, async (request, reply) => {
       if (!matches((request.body as { key?: unknown } | undefined)?.key))
-        return reply.code(401).send({ error: 'This link is no longer valid.' });
+        return reply.code(401).send({ error: t('This link is no longer valid.') });
       return reply
         .header(
           'Set-Cookie',

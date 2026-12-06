@@ -12,6 +12,7 @@ import {
 } from './memory-tree.ts';
 import type { MemoryService } from './memory.ts';
 import type { CaptureAnalytics, MemoryChange } from './analytics.ts';
+import { t } from '../shared/i18n.ts';
 
 const maxSkills = 40;
 const day = 24 * 60 * 60 * 1000;
@@ -67,7 +68,7 @@ function makeRoom(tree: Tree, keep: Skill) {
     const idle = tree.skills
       .filter((skill) => skill !== keep && !skill.edited)
       .toSorted((a, b) => (a.used ?? a.updated).localeCompare(b.used ?? b.updated))[0];
-    if (!idle) fail('Memory is full. Forget a note or a skill first.');
+    if (!idle) fail(t('Memory is full. Forget a note or a skill first.'));
     tree.skills = tree.skills.filter((skill) => skill !== idle);
   }
 }
@@ -274,9 +275,10 @@ export function createLearnedSkills(options: {
       (tree) => {
         const skill =
           tree.skills.find((item) => item.name === target) ??
-          fail('This skill is no longer in memory.', 404);
+          fail(t('This skill is no longer in memory.'), 404);
         const snapshot = skill.history?.find((entry) => entry.version === version);
-        if (!snapshot) fail(`Version ${version} is not available for this skill.`, 404);
+        if (!snapshot)
+          fail(t('Version {version} is not available for this skill.', { version }), 404);
         const now = new Date().toISOString();
         const currentVersion = skill.version ?? 1;
         const history = [
@@ -319,12 +321,12 @@ export function createLearnedSkills(options: {
     const target = skillName.parse(name);
     const input = ownerChange.parse(raw);
     if (unsafe(input.description, input.body))
-      fail('Passwords, codes, card numbers and keys can’t be saved in a skill.');
+      fail(t('Passwords, codes, card numbers and keys can’t be saved in a skill.'));
     await memory.edit(
       (tree) => {
         const skill =
           tree.skills.find((item) => item.name === target) ??
-          fail('This skill is no longer in memory.', 404);
+          fail(t('This skill is no longer in memory.'), 404);
         const now = new Date().toISOString();
         const currentVersion = skill.version ?? 1;
         const history = [
@@ -356,7 +358,7 @@ export function createLearnedSkills(options: {
     await memory.edit(
       (tree) => {
         const kept = tree.skills.filter((item) => item.name !== target);
-        if (kept.length === tree.skills.length) fail('This skill is no longer in memory.', 404);
+        if (kept.length === tree.skills.length) fail(t('This skill is no longer in memory.'), 404);
         tree.skills = kept;
       },
       { allowDisabled: true },

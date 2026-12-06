@@ -32,6 +32,7 @@ import { workspaceFileReference } from './integration-files.ts';
 import { IntegrationError } from './integration-connection.ts';
 import { addKeepOut, removeKeepOut } from './keep-out.ts';
 import { assertStartedByOwner as startedByOwner } from './owner-started.ts';
+import { t } from '../shared/i18n.ts';
 
 const readBytes = 256 * 1024;
 const writeBytes = 1024 * 1024;
@@ -566,9 +567,12 @@ export function createLocalFiles(
       );
     if (process.platform !== 'darwin') return;
     const stamp = Math.floor(Date.now() / 1000).toString(16);
-    await run('/usr/bin/xattr', ['-w', 'com.apple.quarantine', `0081;${stamp};Linkoo;`, path]).catch(
-      () => undefined,
-    );
+    await run('/usr/bin/xattr', [
+      '-w',
+      'com.apple.quarantine',
+      `0081;${stamp};Linkoo;`,
+      path,
+    ]).catch(() => undefined);
   }
 
   async function readFile(path: string, limit: number, version?: string, complete = false) {
@@ -866,7 +870,7 @@ export function createLocalFiles(
         .strict()
         .safeParse(request.body);
       if (!input.success)
-        return reply.code(400).send({ error: 'Name the folder to let Linkoo into.' });
+        return reply.code(400).send({ error: t('Name the folder to let Linkoo into.') });
       return { available, paths: await letIn(input.data.path) };
     });
   }

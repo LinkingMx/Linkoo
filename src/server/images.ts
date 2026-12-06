@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AgentImage } from '../ports/agent.ts';
 import type { MemoryCurator } from '../ports/memory-curator.ts';
+import { t } from '../shared/i18n.ts';
 
 export function createImageAnalysis(curator: MemoryCurator) {
   return async (images: AgentImage[], request: string, signal: AbortSignal) => {
@@ -15,7 +16,7 @@ export function createImageAnalysis(curator: MemoryCurator) {
       ) ||
       images.reduce((bytes, image) => bytes + (image.data.length * 3) / 4, 0) > 16 * 1024 * 1024
     )
-      throw new Error('The images exceed the image input limit.');
+      throw new Error(t('The images exceed the image input limit.'));
     const result = await curator.curate(
       {
         task: 'vision',

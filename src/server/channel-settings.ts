@@ -18,6 +18,7 @@ import type {
 } from '../shared/contracts.ts';
 import type { CredentialKeyStore } from '../ports/key-store.ts';
 import type { ChannelPairingRequest } from '../ports/messaging.ts';
+import { t } from '../shared/i18n.ts';
 
 const providerSchema = z.enum(['telegram', 'whatsapp']);
 const linkedModes = new Set(['linked', 'bot', 'self-chat']);
@@ -666,20 +667,27 @@ export async function createChannelSettings(
     app.register(async (scope) => {
       scope.setErrorHandler((error, _request, reply) => {
         const messages = {
-          invalid_input:
+          invalid_input: t(
             'Check the account details and use a public HTTPS URL ending in the channel webhook path.',
-          verification_failed:
+          ),
+          verification_failed: t(
             'The account could not be verified. Check the token, account and permissions.',
-          existing_webhook:
+          ),
+          existing_webhook: t(
             'This bot already uses a webhook. Remove it before connecting here, or configure webhook delivery on your server.',
-          webhook_failed:
+          ),
+          webhook_failed: t(
             'Telegram did not confirm the webhook registration. Check the public URL and try again.',
-          activation_pending:
+          ),
+          activation_pending: t(
             'The setup was saved, but message delivery could not be confirmed. Retry the connection to continue.',
-          server_managed:
+          ),
+          server_managed: t(
             'This channel is managed by the server environment. Update it there and restart Linkoo.',
-          pairing_unavailable:
+          ),
+          pairing_unavailable: t(
             'This channel setup step is no longer available. Refresh Channels and try again.',
+          ),
         };
         reply
           .code(
@@ -699,7 +707,11 @@ export async function createChannelSettings(
                     ? `${messages.activation_pending} ${error.details}`
                     : error.details
                   : messages[error.reason]
-                : 'Channel settings could not be saved securely. Check the setup before retrying.',
+                : t(
+                    t(
+                      'Channel settings could not be saved securely. Check the setup before retrying.',
+                    ),
+                  ),
           });
       });
       scope.get('/api/channel-settings', status);

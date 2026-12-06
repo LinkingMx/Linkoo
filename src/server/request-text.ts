@@ -1,3 +1,4 @@
+import { t } from '../shared/i18n.ts';
 export function validateRequestText(input: unknown) {
   const pending = [input];
   while (pending.length) {
@@ -5,7 +6,7 @@ export function validateRequestText(input: unknown) {
     if (typeof value === 'string') {
       if (value.includes('\0'))
         throw Object.assign(
-          new Error('Text cannot contain a null character (U+0000). Remove it and try again.'),
+          new Error(t('Text cannot contain a null character (U+0000). Remove it and try again.')),
           { statusCode: 400 },
         );
     } else if (Array.isArray(value)) {

@@ -5,6 +5,7 @@ import type { ModelCallTrace } from '../ports/traces.ts';
 import { events } from './events.ts';
 import { logFailure } from './failure-log.ts';
 import type { CapturedCall } from './traces.ts';
+import { t } from '../shared/i18n.ts';
 
 const retentionDays = 14;
 const pruneEveryMs = 60 * 60 * 1000;
@@ -53,7 +54,7 @@ export function createTurnTraces(options: { pool: Pool; ownerId: string }) {
       app.get('/api/traces', async () => ({ turns: await list() }));
       app.get<{ Params: { id: string } }>('/api/turns/:id/trace', async (request, reply) => {
         const found = await read(z.uuid().parse(request.params.id));
-        if (!found) return reply.code(404).send({ error: 'Turn not found.' });
+        if (!found) return reply.code(404).send({ error: t('Turn not found.') });
         return found;
       });
     },

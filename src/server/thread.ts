@@ -91,6 +91,7 @@ import { redactSecretText } from './redaction.ts';
 import { backgroundVisibilitySql, loadConversationLanguage } from './communication.ts';
 import { resemblesTaskAcknowledgement } from '../shared/task-ack.ts';
 import { createCardInteractions } from './card-interactions.ts';
+import { t } from '../shared/i18n.ts';
 
 const queue = 'thread-drain';
 const cardInteractions = createCardInteractions(pool, ownerId);
@@ -427,9 +428,9 @@ function httpError(message: string, statusCode = 409) {
   return Object.assign(new Error(message), { statusCode });
 }
 
-const turnStopped = () => httpError('This turn is no longer active.');
+const turnStopped = () => httpError(t('This turn is no longer active.'));
 const messageIdInUse = () =>
-  httpError('This message ID is already in use. Send this as a new message.');
+  httpError(t('This message ID is already in use. Send this as a new message.'));
 
 export async function withTurnLock<T>(
   turn: string | { turnId: string; signal: AbortSignal; fenceToken?: number },
@@ -589,7 +590,7 @@ export async function insertBugReportDraft(
   );
   return insertAssistantMessage(client, turn, text, [], streamId, undefined, {
     version: 1,
-    title: 'Bug report for Linking support',
+    title: t('Bug report for Linking support'),
     sources: [],
     type: 'bug-report',
     draftId,
@@ -851,7 +852,7 @@ export async function messageIntakeSignal(
 }
 
 const clearedIntakeError = () =>
-  Object.assign(httpError('This message was cancelled when the chat was cleared.', 409), {
+  Object.assign(httpError(t('This message was cancelled when the chat was cleared.'), 409), {
     code: 'chat_cleared',
     retryable: true,
   });
@@ -914,7 +915,7 @@ export async function submitUserMessage(
       !text.trim() ||
       confirmation.hasAttachments)
   )
-    throw httpError('Answer the approval with the button you chose.', 400);
+    throw httpError(t('Answer the approval with the button you chose.'), 400);
   const answer = options.questionAnswer
     ? undefined
     : options.approvalAnswer
@@ -930,7 +931,7 @@ export async function submitUserMessage(
   const submit = async (client: PoolClient): Promise<SubmitUserMessageResult> => {
     const thread = await lockThread(client);
     if (options.threadId !== undefined && options.threadId !== thread.id)
-      throw httpError('This conversation has been reset. Reload it before continuing.');
+      throw httpError(t('This conversation has been reset. Reload it before continuing.'));
     if (options.clientMessageId) {
       const previous = (
         await client.query(
@@ -979,7 +980,7 @@ export async function submitUserMessage(
         !text.trim() ||
         (options.prompt !== undefined && options.prompt !== text)
       )
-        throw httpError('Answer the question with the text you want to send.', 400);
+        throw httpError(t('Answer the question with the text you want to send.'), 400);
       const question = (
         await client.query(
           `SELECT u.id,u.session_id,u.background,m.answer_choices FROM messages m
@@ -989,9 +990,12 @@ export async function submitUserMessage(
         )
       ).rows[0];
       if (!question)
-        throw Object.assign(httpError('This question is no longer waiting for an answer.', 409), {
-          code: 'question_unavailable',
-        });
+        throw Object.assign(
+          httpError(t('This question is no longer waiting for an answer.'), 409),
+          {
+            code: 'question_unavailable',
+          },
+        );
       const choices = answerChoicesSchema.parse(question.answer_choices);
       if ('choiceIds' in submitted) {
         const ids = new Set(submitted.choiceIds);
@@ -1002,7 +1006,7 @@ export async function submitUserMessage(
           (!choices.multiple && (selected.length !== 1 || submitted.custom)) ||
           (submitted.custom ? !writtenAnswer(selected, text) : text !== choiceAnswerText(selected))
         )
-          throw httpError('Choose an available answer or write your own.', 400);
+          throw httpError(t('Choose an available answer or write your own.'), 400);
       }
       choiceQuestion = question;
     }
@@ -1010,7 +1014,7 @@ export async function submitUserMessage(
       options.replyQuote !== undefined &&
       (!options.replyToMessageId || !options.replyQuote.trim() || options.replyQuote.length > 4000)
     )
-      throw httpError('Select a passage of 4,000 characters or fewer.');
+      throw httpError(t('Select a passage of 4,000 characters or fewer.'));
     const live = !stop.aborted;
     const confirmed =
       options.questionAnswer || !live
@@ -1028,7 +1032,7 @@ export async function submitUserMessage(
     await assertReplyTarget(client, thread.id, options.replyToMessageId, true);
     if (confirmed && 'turnId' in confirmed) return confirmed;
     if (options.approvalAnswer)
-      throw Object.assign(httpError('This approval is no longer waiting for an answer.', 409), {
+      throw Object.assign(httpError(t('This approval is no longer waiting for an answer.'), 409), {
         code: 'approval_unavailable',
       });
     await localArtifacts.retainArtifacts(
@@ -1267,7 +1271,7 @@ export async function resetThread(expectedThreadId: string, analytics?: CaptureA
   const result = await cancellationTransaction(async (client) => {
     const thread = await lockThread(client);
     if (thread.id !== expectedThreadId)
-      throw httpError('This conversation has changed. Reload it before clearing messages.');
+      throw httpError(t('This conversation has changed. Reload it before clearing messages.'));
     const cancelled = await cancelTurns(client, thread.id, {}, capture);
     await client.query('UPDATE threads SET archived_at=now(),updated_at=now() WHERE id=$1', [
       thread.id,
@@ -1308,7 +1312,7 @@ export async function restartChatContext(threadId: string, turnId: string) {
       (await chatRecovery(threadId, client))?.turnId !== turnId
     )
       throw httpError(
-        'This chat no longer needs a context restart. Reload it before trying again.',
+        t('This chat no longer needs a context restart. Reload it before trying again.'),
       );
     await client.query(
       'UPDATE threads SET chat_restarted_at=now(),updated_at=now() WHERE id=$1 AND owner_id=$2',
@@ -1319,8 +1323,9 @@ export async function restartChatContext(threadId: string, turnId: string) {
   return { ok: true };
 }
 
-export const chatClearedMessage =
-  'Started a fresh chat. Your tasks, files, accounts and memory are still here. Previous messages are available in search.';
+export const chatClearedMessage = t(
+  'Started a fresh chat. Your tasks, files, accounts and memory are still here. Previous messages are available in search.',
+);
 
 export async function clearChatContext(
   expectedThreadId: string | undefined,
@@ -1331,7 +1336,7 @@ export async function clearChatContext(
   const clear = async (client: PoolClient) => {
     const thread = await lockThread(client);
     if (expectedThreadId !== undefined && expectedThreadId !== thread.id)
-      throw httpError('This conversation changed. Reload it before starting a fresh chat.', 409);
+      throw httpError(t('This conversation changed. Reload it before starting a fresh chat.'), 409);
     const previous = (
       await client.query(
         'SELECT m.owner_id,m.thread_id,m.turn_id,u.source_id,u.channel FROM messages m LEFT JOIN turns u ON u.id=m.turn_id WHERE m.id=$1',
@@ -1345,7 +1350,7 @@ export async function clearChatContext(
         previous.source_id !== `clear:${messageId}` ||
         previous.channel !== channel
       )
-        throw httpError('This message ID was already used for another request.', 409);
+        throw httpError(t('This message ID was already used for another request.'), 409);
       return { threadId: thread.id, turnId: previous.turn_id as string, messageId };
     }
     afterCommit(client, () => {
@@ -1390,7 +1395,7 @@ export async function reactToAssistantMessage(
   replyChannel?: string,
 ) {
   if (reaction !== null && !isMessageReaction(reaction))
-    throw httpError('Choose one emoji reaction.', 400);
+    throw httpError(t('Choose one emoji reaction.'), 400);
   validateSource(undefined, replyChannel);
   const arrival = stopSignal();
   const target =
@@ -1607,20 +1612,23 @@ const interrupted = 'Interrupted.';
 function interruption(paused: boolean, desktop: boolean | undefined) {
   if (!paused)
     return {
-      reason: 'It stopped partway because Linkoo was closed or restarted while it was running',
+      reason: t('It stopped partway because Linkoo was closed or restarted while it was running'),
     };
   return desktop
     ? {
-        reason:
+        reason: t(
           'It stopped partway because Linkoo was paused for more than a minute, usually because this computer went to sleep',
+        ),
         link: 'server' as const,
       }
-    : { reason: 'It stopped partway because Linkoo was paused for more than a minute' };
+    : { reason: t('It stopped partway because Linkoo was paused for more than a minute') };
 }
 
 const offlineCause =
   /\(transport cause: (ENOTFOUND|EAI_AGAIN|ENETUNREACH|EHOSTUNREACH|ENETDOWN)\)\s*\[request phase: [^\]]*\]$/;
-const offlineHint = `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, run Linkoo on a server.`;
+const offlineHint = t(
+  `Scheduled tasks run only while this computer is awake and online. To keep them running while it sleeps, run Linkoo on a server.`,
+);
 
 function offlineFailure(error: unknown, provider: string | undefined) {
   if (
@@ -1631,9 +1639,11 @@ function offlineFailure(error: unknown, provider: string | undefined) {
   const code = offlineCause.exec(error.message)?.[1];
   if (!code) return;
   const name =
-    (modelProviderNames as Record<string, string>)[provider ?? ''] ?? 'the model provider';
+    (modelProviderNames as Record<string, string>)[provider ?? ''] ?? t('the model provider');
   return {
-    reason: `Linkoo couldn't reach ${name} because this computer had no internet connection`,
+    reason: t("Linkoo couldn't reach {name} because this computer had no internet connection", {
+      name,
+    }),
     code,
   };
 }
@@ -1714,12 +1724,18 @@ function hostFailure(error: unknown) {
     if (code === 'ENOSPC' || code === 'EDQUOT')
       return {
         expected: true,
-        text: `This computer is out of disk space, so Linkoo couldn't save its work (${failureText(error)}). Free up some space, then reply to continue.`,
+        text: t(
+          "This computer is out of disk space, so Linkoo couldn't save its work ({reason}). Free up some space, then reply to continue.",
+          { reason: failureText(error) },
+        ),
       };
     if (syscall === 'connect' && typeof address === 'string' && loopbackHost(address))
       return {
         expected: false,
-        text: `Linkoo lost the connection to a service it runs on this computer (${failureText(error)}). Restart Linkoo, then reply to continue. If it keeps happening, restart this computer.`,
+        text: t(
+          'Linkoo lost the connection to a service it runs on this computer ({reason}). Restart Linkoo, then reply to continue. If it keeps happening, restart this computer.',
+          { reason: failureText(error) },
+        ),
       };
   }
 }
@@ -1831,15 +1847,28 @@ async function failTurn(
         undefined,
         turnId,
       ).catch(() => undefined);
+  const interruptedDetail = turn.outside_action
+    ? t(
+        'Something I started outside Linkoo may not have finished, so check it before you ask me to continue.',
+      )
+    : t('Nothing was sent, submitted or deleted since your last message. Reply to continue.');
+  const nextHint = next && (work || failure !== 'offline') ? ` ${next}` : '';
   const body =
     typeof presented === 'string' && presented.trim()
       ? presented
       : error === interrupted
-        ? `I was interrupted before I finished${work ? ` “${work}”` : ''}. ${turn.outside_action ? 'Something I started outside Linkoo may not have finished, so check it before you ask me to continue.' : 'Nothing was sent, submitted or deleted since your last message. Reply to continue.'}`
-        : `I couldn't finish ${work ? `“${work}”` : 'this'}. ${error}${next && (work || failure !== 'offline') ? ` ${next}` : ''}`;
+        ? work
+          ? t('I was interrupted before I finished “{work}”. {detail}', {
+              work,
+              detail: interruptedDetail,
+            })
+          : t('I was interrupted before I finished. {detail}', { detail: interruptedDetail })
+        : work
+          ? t("I couldn't finish “{work}”. {error}{next}", { work, error, next: nextHint })
+          : t("I couldn't finish this. {error}{next}", { error, next: nextHint });
   const message =
     failure === 'model'
-      ? `${body}\n\n[Change the model or check its connection in ${appPages['/settings/models']}](/settings/models).`
+      ? `${body}\n\n${t('[Change the model or check its connection in {page}](/settings/models).', { page: appPages['/settings/models'] })}`
       : body;
   await transaction(async (client) => {
     if ((await lockThread(client)).id !== turn.thread_id) return;
@@ -1896,7 +1925,7 @@ async function failTurn(
 function failAtLimit(turnId: string, monthlyUsd?: number) {
   const reason = monthlyUsd === undefined ? spendingLimitReached : spendingLimitText(monthlyUsd);
   return failTurn(turnId, undefined, reason, {
-    next: 'Raise or remove it in [Usage](/usage), or tell me here.',
+    next: t('Raise or remove it in [Usage](/usage), or tell me here.'),
     cause: { reason, link: 'usage' },
   });
 }
@@ -2688,7 +2717,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         result,
         async (text) => {
           if (dependencies.workspaceAvailable?.() === false)
-            throw new Error('Linkoo’s workspace is unavailable right now');
+            throw new Error(t('Linkoo’s workspace is unavailable right now'));
           return workspaceReference(
             await stage(
               randomUUID(),
@@ -2807,7 +2836,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         stored.size > maxBytes
       )
         throw new Error(
-          kind === 'audio/' ? 'This recording is unavailable.' : 'This attachment is unavailable.',
+          kind === 'audio/'
+            ? t('This recording is unavailable.')
+            : t('This attachment is unavailable.'),
         );
       const bytes = await artifacts.readArtifact(file.id);
       operation.throwIfAborted();

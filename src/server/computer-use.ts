@@ -6,6 +6,7 @@ import { IntegrationError } from './integration-connection.ts';
 import { addKeepOut, removeKeepOut } from './keep-out.ts';
 import { assertStartedByOwner as startedByOwner, type OwnedTurn } from './owner-started.ts';
 import { redactSecretText } from './redaction.ts';
+import { t } from '../shared/i18n.ts';
 
 type Query = Pick<Pool, 'query'>;
 
@@ -348,7 +349,7 @@ export function createComputerUse(
   let listing: { at: number; apps: Promise<App[]> } | undefined;
 
   function unavailable() {
-    return new IntegrationError('Computer use works only in the Linkoo desktop app.', 503);
+    return new IntegrationError(t('Computer use works only in the Linkoo desktop app.'), 503);
   }
 
   async function settings(database: Query = pool) {
@@ -1041,7 +1042,8 @@ export function createComputerUse(
     app.patch('/api/computer-use', async (request, reply) => {
       if (!desktop) return reply.code(503).send({ error: unavailable().message });
       const input = z.object({ enabled: z.boolean() }).strict().safeParse(request.body);
-      if (!input.success) return reply.code(400).send({ error: 'Send enabled as true or false.' });
+      if (!input.success)
+        return reply.code(400).send({ error: t('Send enabled as true or false.') });
       await pool.query(
         `INSERT INTO preferences(owner_id,computer_use) VALUES($1,$2)
          ON CONFLICT(owner_id) DO UPDATE SET computer_use=EXCLUDED.computer_use`,
@@ -1063,12 +1065,15 @@ export function createComputerUse(
         .object({ which: z.enum(['accessibility', 'screen']) })
         .strict()
         .safeParse(request.body);
-      if (!input.success) return reply.code(400).send({ error: 'Name accessibility or screen.' });
+      if (!input.success)
+        return reply.code(400).send({ error: t('Name accessibility or screen.') });
       try {
         await desktop.request({ op: 'request', which: input.data.which });
       } catch (error) {
         return reply.code(409).send({
-          error: `Linkoo couldn't ask for this permission: ${error instanceof Error ? error.message : String(error)}`,
+          error: t("Linkoo couldn't ask for this permission: {reason}", {
+            reason: error instanceof Error ? error.message : String(error),
+          }),
         });
       }
       return status();
@@ -1076,7 +1081,8 @@ export function createComputerUse(
     app.delete('/api/computer-use/keep-out', async (request, reply) => {
       if (!desktop) return reply.code(503).send({ error: unavailable().message });
       const input = z.object({ bundle }).strict().safeParse(request.body);
-      if (!input.success) return reply.code(400).send({ error: 'Name the app to let Linkoo use.' });
+      if (!input.success)
+        return reply.code(400).send({ error: t('Name the app to let Linkoo use.') });
       await removeKeepOut(pool, ownerId, 'computer_keep_out', input.data.bundle);
       return status();
     });

@@ -5,6 +5,7 @@ import { voiceLiveVoices } from '../shared/voice-live.ts';
 import { snapshotAnalytics, type CaptureAnalytics } from './analytics.ts';
 import { captureSettingChanges, type SettingActor } from './analytics-settings.ts';
 import { afterCommit, transaction } from './transaction.ts';
+import { t } from '../shared/i18n.ts';
 
 const hourCycles = ['auto', 'h12', 'h23'] as const;
 const preferencesSchema = z
@@ -92,10 +93,10 @@ export function ianaTimeZone(value: string) {
 export function validatePreferences(raw: unknown) {
   const patch = preferencesSchema.partial().parse(raw);
   if (typeof patch.timeZone === 'string' && !ianaTimeZone(patch.timeZone))
-    throw Object.assign(new Error('Choose a valid time zone.'), { statusCode: 400 });
+    throw Object.assign(new Error(t('Choose a valid time zone.')), { statusCode: 400 });
   if (patch.locale !== undefined && patch.locale !== null) {
     const locale = canonicalLocale(patch.locale);
-    if (!locale) throw Object.assign(new Error('Choose a valid region.'), { statusCode: 400 });
+    if (!locale) throw Object.assign(new Error(t('Choose a valid region.')), { statusCode: 400 });
     patch.locale = locale;
   }
   return patch;
@@ -167,7 +168,7 @@ export function createPreferencesStore(pool: Pool, ownerId: string, analytics?: 
         );
         if (!result.rows[0])
           throw Object.assign(
-            new Error('The saved owner instructions changed. Review them before asking again.'),
+            new Error(t('The saved owner instructions changed. Review them before asking again.')),
             {
               statusCode: 409,
               notRun: true,

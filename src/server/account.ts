@@ -6,6 +6,7 @@ import type { AccountStore } from './account-store.ts';
 import { analyticsModel, snapshotAnalytics, type Analytics } from './analytics.ts';
 import { captureSettingChanges } from './analytics-settings.ts';
 import { redactSecretText } from './redaction.ts';
+import { t } from '../shared/i18n.ts';
 
 const surveyActiveDays = 3;
 const notifyActiveDaysCap = 14;
@@ -170,7 +171,7 @@ export function createAccountSession(options: {
   function guard(request: FastifyRequest, reply: FastifyReply) {
     const expected = request.headers['x-nod-account'];
     if (expected !== undefined && expected !== owner) {
-      reply.code(401).send({ error: 'Sign in to continue.' });
+      reply.code(401).send({ error: t('Sign in to continue.') });
       return false;
     }
     return true;
@@ -187,7 +188,7 @@ export function createAccountSession(options: {
       await complete?.();
       return true;
     } catch (error) {
-      setupFailed(reply, error, 'Setup could not be completed.');
+      setupFailed(reply, error, t('Setup could not be completed.'));
       return false;
     }
   }
@@ -202,13 +203,13 @@ export function createAccountSession(options: {
         .strict()
         .parse(request.body ?? {});
       if ((await readAccount()).onboardingCompleted)
-        return reply.code(409).send({ error: 'Setup is already complete.' });
+        return reply.code(409).send({ error: t('Setup is already complete.') });
       const model = options.model?.();
       if (!model?.configured)
-        return reply.code(409).send({ error: 'Connect an AI provider before continuing.' });
+        return reply.code(409).send({ error: t('Connect an AI provider before continuing.') });
       const selected = analyticsModel(model.provider, model.name);
       if (!selected.model)
-        return reply.code(409).send({ error: 'Choose an AI model before continuing.' });
+        return reply.code(409).send({ error: t('Choose an AI model before continuing.') });
       snapshotAnalytics(options.analytics?.forOwner(owner))?.({
         event: 'model_setup_completed',
         properties: { provider: selected.provider, model: selected.model },
@@ -221,7 +222,7 @@ export function createAccountSession(options: {
       const input = accountUpdate.parse(request.body);
       const capture = snapshotAnalytics(options.analytics?.forOwner(owner));
       if (input.traces === true && options.traces !== true)
-        return reply.code(400).send({ error: 'Conversation traces are not available here.' });
+        return reply.code(400).send({ error: t('Conversation traces are not available here.') });
       let onboardingCompletedNow = false;
       let teamBotsNotifiedNow = false;
       if (input.onboardingCompleted) {
@@ -235,12 +236,12 @@ export function createAccountSession(options: {
               return reply.code(409).send({
                 error:
                   step === 'brain'
-                    ? 'Connect an AI provider before finishing setup.'
-                    : 'Connect Gmail before finishing setup.',
+                    ? t('Connect an AI provider before finishing setup.')
+                    : t('Connect Gmail before finishing setup.'),
                 step,
               });
           } catch (error) {
-            return setupFailed(reply, error, 'Could not verify setup.');
+            return setupFailed(reply, error, t('Could not verify setup.'));
           }
         }
         if (
@@ -321,7 +322,7 @@ export function createAccountSession(options: {
         .strict()
         .parse(request.body ?? {});
       if (!(await options.accounts.read(owner)).onboardingCompleted)
-        return reply.code(409).send({ error: 'Finish setup first.' });
+        return reply.code(409).send({ error: t('Finish setup first.') });
       if (!(await start(reply))) return;
       reply.header('cache-control', 'no-store');
       return { ok: true };

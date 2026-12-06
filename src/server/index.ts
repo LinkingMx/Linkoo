@@ -3,6 +3,7 @@ import { authToken, dataRoot, desktopMode, host, port, publicOrigin, webRoot } f
 import { accessKey } from './access.ts';
 import { createApplication, createDefaultAdapters } from './composition.ts';
 import { createComputerReadiness } from './computer-readiness.ts';
+import { t } from '../shared/i18n.ts';
 
 let stopping = false;
 let closeApplication: (() => Promise<void>) | undefined;
@@ -38,7 +39,7 @@ if (computer && parent) {
           message:
             typeof message.error.message === 'string'
               ? message.error.message
-              : 'It could not start.',
+              : t('It could not start.'),
         },
       });
     for (const key of computerEnvironment) {
@@ -103,7 +104,7 @@ if (!desktopMode && process.env.NODE_ENV !== 'production') {
   });
   app.setNotFoundHandler((request, reply) =>
     request.url.startsWith('/api/')
-      ? reply.code(404).send({ error: 'Route not found.' })
+      ? reply.code(404).send({ error: t('Route not found.') })
       : reply.sendFile('index.html'),
   );
 }

@@ -2,6 +2,7 @@ import { openVaultValue, sealVaultValue } from './vault-crypto.ts';
 import type { Pool, PoolClient } from 'pg';
 import { z } from 'zod';
 import type { CredentialKeyStore } from '../ports/key-store.ts';
+import { t } from '../shared/i18n.ts';
 
 const seal = (key: Buffer, owner: string, id: string, value: string) =>
   sealVaultValue(key, ['nod-app-grant-v1', owner, id], value);
@@ -37,7 +38,7 @@ export async function createAppGrantVault(
        WHERE vault_app_grants.owner_id=excluded.owner_id RETURNING id`,
       [validId, owner, seal(await key(), owner, validId, value), expiresAt],
     );
-    if (!result.rowCount) throw new Error('This app grant is unavailable.');
+    if (!result.rowCount) throw new Error(t('This app grant is unavailable.'));
   }
   async function read(id: string, client: Pool | PoolClient = pool) {
     const validId = z.uuid().parse(id);
@@ -47,7 +48,7 @@ export async function createAppGrantVault(
         [validId, owner],
       )
     ).rows[0];
-    if (!row) throw new Error('This app grant is unavailable.');
+    if (!row) throw new Error(t('This app grant is unavailable.'));
     return { value: open(await key(), owner, validId, row.ciphertext), version: row.version };
   }
   async function readMany(ids: string[], client: Pool | PoolClient = pool) {

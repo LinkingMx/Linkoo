@@ -60,6 +60,7 @@ import { logFailure } from './failure-log.ts';
 import { modelFailureReason } from '../shared/model-quota.ts';
 import { createTextRedactor, redactSecretText } from './redaction.ts';
 import { afterCommit } from './transaction.ts';
+import { t } from '../shared/i18n.ts';
 
 const keySchema = z
   .object({
@@ -122,9 +123,9 @@ export interface WorkOrigin {
 }
 
 const workNames = {
-  task: 'This task',
-  schedule: 'This schedule',
-  lane: { schedule: 'Schedules', background: 'Work Linkoo starts on its own' },
+  task: t('This task'),
+  schedule: t('This schedule'),
+  lane: { schedule: t('Schedules'), background: t('Work Linkoo starts on its own') },
 } as const;
 
 export function endpointAddress(address: string) {
@@ -174,7 +175,7 @@ export function modelKeyCredential(
   if (provider === 'openai') {
     const region = settings.region || 'global';
     if (!Object.hasOwn(openAIRegions, region))
-      throw new ConnectionError('Choose an OpenAI API region.');
+      throw new ConnectionError(t('Choose an OpenAI API region.'));
     return {
       type: 'api_key',
       key,
@@ -184,22 +185,22 @@ export function modelKeyCredential(
   if (provider === 'anthropic') {
     const workspaceId = settings.workspaceId?.trim();
     if (workspaceId && (workspaceId.length > 100 || !/^[\x21-\x7e]+$/.test(workspaceId)))
-      throw new ConnectionError('Enter a Workspace ID from the Claude Console.');
+      throw new ConnectionError(t('Enter a Workspace ID from the Claude Console.'));
     return { type: 'api_key', key, ...(workspaceId ? { workspaceId } : {}) };
   }
   if (provider === 'amazon-bedrock') {
     if (!settings.region || !bedrockRegionPattern.test(settings.region))
-      throw new ConnectionError('Enter an AWS Region, such as us-east-1.');
+      throw new ConnectionError(t('Enter an AWS Region, such as us-east-1.'));
     return { type: 'bedrock', key, region: settings.region };
   }
   if (provider === 'cloudflare-workers-ai' || provider === 'cloudflare-ai-gateway') {
     if (!settings.accountId || !cloudflareAccountPattern.test(settings.accountId))
-      throw new ConnectionError('Enter your 32-character Cloudflare account ID.');
+      throw new ConnectionError(t('Enter your 32-character Cloudflare account ID.'));
     if (
       provider === 'cloudflare-ai-gateway' &&
       (!settings.gatewayId || !cloudflareGatewayPattern.test(settings.gatewayId))
     )
-      throw new ConnectionError('Enter your Cloudflare AI Gateway ID.');
+      throw new ConnectionError(t('Enter your Cloudflare AI Gateway ID.'));
     return {
       type: 'cloudflare',
       key,
@@ -211,11 +212,11 @@ export function modelKeyCredential(
   const url = settings.url && azureAddress(settings.url);
   if (!url)
     throw new ConnectionError(
-      'Enter your Azure OpenAI endpoint, such as https://your-resource.openai.azure.com.',
+      t('Enter your Azure OpenAI endpoint, such as https://your-resource.openai.azure.com.'),
     );
   const deployment = settings.deployment || settings.model;
   if (!settings.model || !deployment || !azureDeploymentPattern.test(deployment))
-    throw new ConnectionError('Choose the model and enter its deployment name.');
+    throw new ConnectionError(t('Choose the model and enter its deployment name.'));
   return { type: 'azure', url, key, model: settings.model, deployment };
 }
 
@@ -432,7 +433,7 @@ export function createModelService(options: {
       attempt.expires < Date.now() ||
       attempts.get(attempt.state) !== attempt
     )
-      throw new ConnectionError('This sign-in request has expired. Start a new connection.');
+      throw new ConnectionError(t('This sign-in request has expired. Start a new connection.'));
   }
   function remember(value: ModelCredential) {
     const values = (
@@ -762,7 +763,7 @@ export function createModelService(options: {
       row?.status === 'connected' &&
       row.models.find((item) => item.choice.id === value.modelId && !item.choice.audio);
     if (!row || !definition || !definition.choice.efforts.includes(value.effort))
-      throw Object.assign(new ConnectionError('Choose an available text model and effort.'), {
+      throw Object.assign(new ConnectionError(t('Choose an available text model and effort.')), {
         statusCode: 400,
       });
     return { row, definition };
@@ -810,7 +811,7 @@ export function createModelService(options: {
           throw new ConnectionError(
             error instanceof ModelAuthError
               ? error.message
-              : 'The model service is temporarily unavailable. Try again.',
+              : t('The model service is temporarily unavailable. Try again.'),
           );
         row.status = 'reconnect';
         return { reconnect: row };
@@ -892,13 +893,13 @@ export function createModelService(options: {
   async function checkStorage() {
     if (!options.keyStore.configured)
       throw new ConnectionError(
-        'Configure NOD_VAULT_KEY in server settings before saving a connection.',
+        t('Configure NOD_VAULT_KEY in server settings before saving a connection.'),
       );
     try {
       await options.keyStore.getKey();
     } catch (cause) {
       throw new ConnectionError(
-        'Linkoo cannot open its credential storage. Check your server settings, then try again.',
+        t('Linkoo cannot open its credential storage. Check your server settings, then try again.'),
         { cause },
       );
     }
@@ -924,23 +925,23 @@ export function createModelService(options: {
     remember(value);
     if (!managed && !options.keyStore.configured)
       throw new ConnectionError(
-        'Configure NOD_VAULT_KEY in server settings before saving a connection.',
+        t('Configure NOD_VAULT_KEY in server settings before saving a connection.'),
       );
     if (status === 'connected' && !definitions.length && !modelProviderInfo[provider].speechOnly)
-      throw new ConnectionError('This connection has no supported models.');
+      throw new ConnectionError(t('This connection has no supported models.'));
     const saved = await store.change((state) => {
       const previous = state.connections.find((row) =>
         id ? row.id === id : !managed && sameAccount(row, provider, method, value),
       );
       if (replace && !previous)
-        throw new ConnectionError('This model connection was removed. Start a new connection.');
+        throw new ConnectionError(t('This model connection was removed. Start a new connection.'));
       const duplicates = managed
         ? []
         : state.connections.filter(
             (row) => row !== previous && sameAccount(row, provider, method, value),
           );
       if (!previous && state.connections.length - duplicates.length >= 80)
-        throw new ConnectionError('Remove an unused model connection before adding another.');
+        throw new ConnectionError(t('Remove an unused model connection before adding another.'));
       const working = status === 'loading' && previous?.status === 'connected';
       const row: ModelRecord = {
         id: previous?.id ?? id ?? randomUUID(),
@@ -1004,20 +1005,20 @@ export function createModelService(options: {
   async function updateCatalog(id: string, signal?: AbortSignal) {
     signal?.throwIfAborted();
     const snapshot = (await store.read()).connections.find((item) => item.id === id);
-    if (!snapshot) throw new ConnectionError('This model connection is unavailable.');
+    if (!snapshot) throw new ConnectionError(t('This model connection is unavailable.'));
     if (!snapshot.managed && snapshot.status === 'reconnect') throw attention(snapshot);
     const value = credential(snapshot);
-    if (!value) throw new ConnectionError('This model connection is unavailable.');
+    if (!value) throw new ConnectionError(t('This model connection is unavailable.'));
     const previous = JSON.stringify(snapshot);
     const definitions = await catalog(snapshot.provider, snapshot.method, value, () =>
       needsReconnect(id, snapshot),
     );
     if (!definitions.length && !modelProviderInfo[snapshot.provider].speechOnly)
-      throw new ConnectionError('This connection has no supported models.');
+      throw new ConnectionError(t('This connection has no supported models.'));
     await store.change((state) => {
       const row = state.connections.find((item) => item.id === id);
       if (!row || JSON.stringify(row) !== previous)
-        throw new ConnectionError('This model connection changed. Refresh its models again.');
+        throw new ConnectionError(t('This model connection changed. Refresh its models again.'));
       signal?.throwIfAborted();
       row.models = definitions;
       row.status = 'connected';
@@ -1028,7 +1029,7 @@ export function createModelService(options: {
   }
   async function refreshCatalog(id: string) {
     const row = rows.find((row) => row.id === id);
-    if (!row) throw new ConnectionError('This model connection is unavailable.');
+    if (!row) throw new ConnectionError(t('This model connection is unavailable.'));
     if (!row.managed) await read(id);
     await updateCatalog(id);
   }
@@ -1045,7 +1046,7 @@ export function createModelService(options: {
     const state = callback.searchParams.get('state') ?? '';
     const attempt = attempts.get(state);
     if (!attempt || attempt.status !== 'waiting')
-      throw new ConnectionError('This sign-in request has expired. Start a new connection.');
+      throw new ConnectionError(t('This sign-in request has expired. Start a new connection.'));
     active(attempt);
     attempt.status = 'completing';
     if (attempt.provider === 'openai') {
@@ -1087,7 +1088,7 @@ export function createModelService(options: {
         attempt.error =
           error instanceof ConnectionError
             ? error.message
-            : 'Account connected. Refresh the connection to load its models.';
+            : t('Account connected. Refresh the connection to load its models.');
       }
       active(attempt);
       attempt.status = 'connected';
@@ -1134,7 +1135,7 @@ export function createModelService(options: {
     return result;
   }
   async function begin(provider: 'openai' | 'openrouter', connectionId?: string) {
-    if (closed) throw new ConnectionError('Model connections have stopped.');
+    if (closed) throw new ConnectionError(t('Model connections have stopped.'));
     await checkStorage();
     const saved = await store.read();
     await reload();
@@ -1143,7 +1144,7 @@ export function createModelService(options: {
           (row) => row.id === connectionId && row.provider === provider && row.method !== 'api_key',
         )
       : undefined;
-    if (connectionId && !row) throw new ConnectionError('This model connection is unavailable.');
+    if (connectionId && !row) throw new ConnectionError(t('This model connection is unavailable.'));
     for (const [state, attempt] of attempts)
       if (
         attempt.expires < Date.now() ||
@@ -1152,7 +1153,7 @@ export function createModelService(options: {
           (attempt.controller.signal.aborted || ['waiting', 'completing'].includes(attempt.status)))
       )
         await cancel(state, attempt.expires < Date.now() ? 'timeout' : 'superseded');
-    if (closed) throw new ConnectionError('Model connections have stopped.');
+    if (closed) throw new ConnectionError(t('Model connections have stopped.'));
     const controller = new AbortController();
     pendingControllers.add(controller);
     let flow: Awaited<ReturnType<ModelBackend['signIn']>> | undefined;
@@ -1546,7 +1547,7 @@ export function createModelService(options: {
     ) {
       const url = endpointAddress(address);
       if (!url)
-        throw new ConnectionError('Enter a server address such as http://localhost:11434/v1.');
+        throw new ConnectionError(t('Enter a server address such as http://localhost:11434/v1.'));
       const value: ModelCredential = { type: 'endpoint', url, ...(key ? { key } : {}) };
       remember(value);
       return tracked(provider, 'api_key', async () => {
@@ -1554,7 +1555,7 @@ export function createModelService(options: {
         const definitions = await catalog(provider, 'api_key', value);
         if (!definitions.length)
           throw new ConnectionError(
-            'This server has no models Linkoo can use. Linkoo needs models with tool support.',
+            t('This server has no models Linkoo can use. Linkoo needs models with tool support.'),
           );
         return save(provider, 'api_key', value, definitions);
       });
@@ -1570,7 +1571,7 @@ export function createModelService(options: {
             row?.status === 'connected' &&
             row.models.find((item) => item.choice.id === value.modelId);
           if (!row || !model || !model.choice.efforts.includes(value.effort))
-            throw new ConnectionError('Choose an available model and effort.');
+            throw new ConnectionError(t('Choose an available model and effort.'));
           if (model.choice.audio && !textCompanion(row)) throw missingTextCompanion();
           const changed = {
             model:
@@ -1607,7 +1608,7 @@ export function createModelService(options: {
       const removed = await store.change((state) => {
         const row = state.connections.find((item) => item.id === id);
         if (row?.managed)
-          throw new ConnectionError('This connection is managed in server settings.');
+          throw new ConnectionError(t('This connection is managed in server settings.'));
         state.connections = state.connections.filter((item) => item.id !== id);
         const selectionCleared = state.selection?.connectionId === id;
         if (selectionCleared) state.selection = null;
@@ -1667,7 +1668,8 @@ export function createModelService(options: {
     },
     async resolveImage(): Promise<ModelAccess> {
       const candidate = imageModel();
-      if (!candidate) throw new ConnectionError('Connect a model that accepts images in Models.');
+      if (!candidate)
+        throw new ConnectionError(t('Connect a model that accepts images in Models.'));
       const { row, definition } = candidate;
       return {
         provider: row.provider,
@@ -1739,7 +1741,7 @@ export function createModelService(options: {
       void app.register(async (routes) => {
         routes.setErrorHandler((error, _request, reply) => {
           if (error instanceof z.ZodError)
-            return reply.code(400).send({ error: 'Check the supplied values.' });
+            return reply.code(400).send({ error: t('Check the supplied values.') });
           if (!(error instanceof ConnectionError || error instanceof ModelAuthError)) throw error;
           return reply.code(400).send({
             error: error.message,

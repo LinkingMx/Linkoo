@@ -13,6 +13,7 @@ import {
 import type { OnboardingEmailProfile } from '../ports/onboarding-email.ts';
 import type { MemoryService } from './memory.ts';
 import { archive, locate, unsafe } from './memory-tree.ts';
+import { t } from '../shared/i18n.ts';
 
 function choice<T extends string>(list: readonly { id: T }[]) {
   return z.enum(list.map((option) => option.id) as [T, ...T[]]);
@@ -32,9 +33,9 @@ const profileInput = z
   .strict()
   .superRefine((profile, context) => {
     if (new Set(profile.roles).size !== profile.roles.length)
-      context.addIssue({ code: 'custom', path: ['roles'], message: 'Choose each role once.' });
+      context.addIssue({ code: 'custom', path: ['roles'], message: t('Choose each role once.') });
     if (new Set(profile.jobs).size !== profile.jobs.length)
-      context.addIssue({ code: 'custom', path: ['jobs'], message: 'Choose each task once.' });
+      context.addIssue({ code: 'custom', path: ['jobs'], message: t('Choose each task once.') });
     if (
       profile.scope !== 'personal' &&
       profile.roles.some((role) => role === 'student' || role === 'not_working')
@@ -84,7 +85,7 @@ const fixedProfileInput = z
       context.addIssue({
         code: 'custom',
         path: ['onboarding_who_for'],
-        message: 'Invalid answer.',
+        message: t('Invalid answer.'),
       });
     if (
       (profile.onboarding_company_size === 'not_asked') !==
@@ -93,13 +94,17 @@ const fixedProfileInput = z
       context.addIssue({
         code: 'custom',
         path: ['onboarding_company_size'],
-        message: 'Invalid answer.',
+        message: t('Invalid answer.'),
       });
     if (
       profile.onboarding_scope !== 'personal' &&
       profile.onboarding_roles.some((role) => role === 'student' || role === 'not_working')
     )
-      context.addIssue({ code: 'custom', path: ['onboarding_roles'], message: 'Invalid answer.' });
+      context.addIssue({
+        code: 'custom',
+        path: ['onboarding_roles'],
+        message: t('Invalid answer.'),
+      });
   });
 
 const updatesEmailInput = z
@@ -172,8 +177,9 @@ export function createOnboardingProfile(options: {
         const enabled = options.profileAnalytics.enabled();
         if (!saved && enabled)
           return response.code(502).send({
-            error:
+            error: t(
               'Linkoo couldn’t confirm your choices reached analytics. Try again, or continue without retrying.',
+            ),
           });
         shared = saved && enabled && version === options.profileAnalytics.version();
       }
@@ -185,21 +191,23 @@ export function createOnboardingProfile(options: {
       if (!options.updatesEmail)
         return response
           .code(404)
-          .send({ error: 'Email updates aren’t available in this version of Linkoo.' });
+          .send({ error: t('Email updates aren’t available in this version of Linkoo.') });
       if (!options.updatesEmail.enabled())
         return response
           .code(403)
-          .send({ error: 'Turn on Share usage data before signing up for updates.' });
+          .send({ error: t('Turn on Share usage data before signing up for updates.') });
       const saved = await options.updatesEmail.submit(email, profile).catch(() => false);
       if (!options.updatesEmail.enabled())
         return response.code(409).send({
-          error:
+          error: t(
             'Sharing was turned off while submitting. Your email may already have been saved. Write to privacy@n8n.io to request deletion.',
+          ),
         });
       if (!saved)
         return response.code(502).send({
-          error:
+          error: t(
             'Linkoo couldn’t finish signing you up. Your email may already be saved. Try again, or write to privacy@n8n.io to request deletion.',
+          ),
         });
       return { ok: true };
     });

@@ -12,6 +12,7 @@ import {
   type IntegrationConnectionBrowser,
 } from '../ports/integrations.ts';
 import { logFailure } from './failure-log.ts';
+import { t } from '../shared/i18n.ts';
 
 const token = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 const browserKeySchema = z.object({
@@ -32,10 +33,11 @@ function renderIntegrationBrowser(
   const broker = JSON.stringify(brokerOrigin).replaceAll('<', '\\u003c');
   const secret = JSON.stringify(bridgeKey).replaceAll('<', '\\u003c');
   const expected = JSON.stringify(continuation).replaceAll('<', '\\u003c');
+  const embedded = (text: string) => JSON.stringify(text).replaceAll('<', '\\u003c');
   const introduction = continuation.id
     ? ''
     : `<div id="introduction">${notice.body}<button id="connect" type="button">${notice.button}</button></div>`;
-  return String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${continuation.id ? 'Connect your app' : notice.title} · Linkoo</title><style nonce="${nonce}">${integrationPageStyle}</style></head><body><main${continuation.id ? ' hidden' : ''}>${continuation.id ? '' : notice.route}<h1 id="heading">${continuation.id ? 'Opening sign-in…' : notice.title}</h1>${introduction}<p id="status" role="status"></p></main><script nonce="${nonce}">
+  return String.raw`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${continuation.id ? t('Connect your app') : notice.title} · Linkoo</title><style nonce="${nonce}">${integrationPageStyle}</style></head><body><main${continuation.id ? ' hidden' : ''}>${continuation.id ? '' : notice.route}<h1 id="heading">${continuation.id ? t('Opening sign-in…') : notice.title}</h1>${introduction}<p id="status" role="status"></p></main><script nonce="${nonce}">
 const brokerOrigin=${broker};
 const bridgeKey=${secret};
 const expected=${expected};
@@ -55,7 +57,7 @@ if(!expected.id){
 await new Promise(resolve=>document.getElementById('connect').addEventListener('click',resolve,{once:true}));
 document.getElementById('connect').disabled=true;
 document.getElementById('introduction').hidden=true;
-document.getElementById('heading').textContent='Opening sign-in…';
+document.getElementById('heading').textContent=${embedded(t('Opening sign-in…'))};
 }
 valid();database=await open();valid();
 if(expected.id){
@@ -85,7 +87,7 @@ location.replace(target.href);
 }
 }catch(error){
 try{sessionStorage.removeItem(slot);if(database)await stored('take');}catch{}
-content.hidden=false;document.body.classList.add('failed');document.title='Sign-in could not be completed · Linkoo';document.getElementById('heading').textContent='Sign-in could not be completed';document.getElementById('status').textContent=error?.reply||'Return to Linkoo and try again.';
+content.hidden=false;document.body.classList.add('failed');document.title=${embedded(`${t('Sign-in could not be completed')} · Linkoo`)};document.getElementById('heading').textContent=${embedded(t('Sign-in could not be completed'))};document.getElementById('status').textContent=error?.reply||${embedded(t('Return to Linkoo and try again.'))};
 }finally{clearTimeout(waiting);database?.close();}})();
 </script></body></html>`;
 }
@@ -133,7 +135,7 @@ export function createIntegrationBrowser(options?: {
     async open(id, brokerOrigin, start, app) {
       token.parse(id);
       if (closed || attempts.has(id) || opening.has(id) || attempts.size + opening.size >= 20)
-        throw new Error('Another app connection is already being opened.');
+        throw new Error(t('Another app connection is already being opened.'));
       opening.add(id);
       const capability = randomBytes(32).toString('base64url');
       const bridgeKey = randomBytes(32).toString('base64url');
@@ -169,7 +171,7 @@ export function createIntegrationBrowser(options?: {
                 request.headers.origin === brokerOrigin
               ))
           )
-            return send(403, { error: 'This app connection is unavailable.' });
+            return send(403, { error: t('This app connection is unavailable.') });
           if (request.method === 'GET' && request.url === `/${capability}` && !starting) {
             bootstrapped = true;
             response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -199,7 +201,7 @@ export function createIntegrationBrowser(options?: {
             request.headers['sec-fetch-site'] === 'cross-site' ||
             request.headers['x-nod-bridge'] !== bridgeKey
           )
-            return send(403, { error: 'This app connection is unavailable.' });
+            return send(403, { error: t('This app connection is unavailable.') });
           starting = true;
           const { browserKey } = await readBody(request);
           if (!live()) throw new Error();
@@ -226,7 +228,7 @@ export function createIntegrationBrowser(options?: {
             error:
               error instanceof IntegrationConnectionError
                 ? error.message
-                : 'The app connection could not be started. Return to Linkoo and try again.',
+                : t('The app connection could not be started. Return to Linkoo and try again.'),
           });
         }
       });
@@ -244,7 +246,7 @@ export function createIntegrationBrowser(options?: {
       const address = server.address();
       if (!address || typeof address === 'string' || closed) {
         server.close();
-        throw new Error('This app connection is unavailable.');
+        throw new Error(t('This app connection is unavailable.'));
       }
       origin = `http://127.0.0.1:${address.port}`;
       const url = `${origin}/${capability}`;
