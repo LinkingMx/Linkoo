@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo, pendientes]
 ---
 # Pendientes
@@ -33,8 +33,17 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] Borrar `src/server/turn-manage.ts.bak`, commiteado por error en `9a885ab`.
 - [ ] Restos de n8n: `NOD_FEEDBACK_URL` de n8n en el `.env.example` de la raíz; correo de privacidad de n8n en mensajes de `src/server/onboarding-profile.ts`; links `nod.n8n.io` en `src/providers/attribution.ts`; Composio sigue vía n8n. Ver [[Privacidad, telemetría y soporte]].
 
+## App iOS y español (nuevo)
+- [ ] Live Activities / isla dinámica: primero la llamada, luego tareas y aprobaciones con push. Ver [[App iOS nativa]].
+- [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
+- [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
+- [ ] Firma y distribución en App Store (TestFlight). Ver [[App iOS nativa]].
+- [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].
+- [ ] Títulos de aprobación dinámicos (de apps conectadas o del modelo) siguen en inglés. Ver [[Interfaz en español (es-MX)]].
+- [ ] Opcional: traducir `docs/`. Ver [[Interfaz en español (es-MX)]].
+- [ ] Al actualizar upstream, traducir las páginas nuevas (el auditor no ve mapas de etiquetas a nivel módulo).
+
 ## Después
-- [ ] Interfaz en español (hoy inglés).
 - [ ] Integración privada con el MCP del ERP.
 - [ ] Base de conocimiento del negocio (patrón "LLM Wiki" de Karpathy: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f). Guardado como pendiente por el dueño, no iniciado.
   - Idea: en vez de buscar en documentos crudos cada vez (RAG), Linkoo compila y mantiene una wiki en markdown enlazada por cliente: procesos, productos, clientes, políticas, minutas, después datos del ERP. Al recibir una fuente: la lee, actualiza páginas de temas/entidades, marca contradicciones y mantiene el índice.
@@ -48,4 +57,3 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 Por decisión del dueño (2026-12-05) lo móvil queda en pausa: se considera suficiente por ahora y el foco está en lo demás. No se borra; se retoma solo si el dueño lo pide. Ver [[Decisiones]].
 - [ ] Header móvil (liberado y verificado a ~556 px): falta revisar 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
 - [ ] **¿Ícono de app (PWA) en variante oscura?** Los PNG de pantalla de inicio no pueden seguir el tema; hoy son la variante clara (cumple el brand book). Se puede hacer una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca) si el dueño la quiere. Ver [[Marca e interfaz]].
-- [ ] App móvil propia por cliente. Con un envoltorio nativo se ganarían lo que la PWA no puede: hápticos, cerrar el teclado arrastrando de forma interactiva y sincronía exacta con la animación del teclado. Ver [[PWA y teclado móvil]].

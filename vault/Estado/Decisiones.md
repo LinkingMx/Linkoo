@@ -1,6 +1,6 @@
 ---
 tipo: decisiones
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo, decisiones]
 ---
 # Decisiones
@@ -49,3 +49,10 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-05 | El teclado se cierra solo con arrastre >10 px o toque en espacio vacío, nunca al hacer scroll ni en `touchstart` | Evita cerrarlo sin querer; ver [[PWA y teclado móvil]] |
 | 2026-12-05 | Hápticos, cierre interactivo del teclado y sincronía exacta quedan para la app nativa, no para la PWA | Límites de la web app; nota en el pendiente "App móvil propia por cliente" |
 | 2026-12-05 | Suavizar la aparición de respuestas en el cliente (dosificador de texto) en vez de cambiar el buffer por oraciones del runtime | Deja el runtime de upstream intacto: menor riesgo de conflicto al mergear; ver [[Marca e interfaz]] |
+| 2026-12-05 | Interfaz en español latinoamericano (es-MX) por `NOD_LOCALE`; el inglés es la llave del diccionario | Cliente en México; vacío = inglés; ver [[Interfaz en español (es-MX)]] |
+| 2026-12-05 | Solo se traduce lo que se muestra; lo que el código compara, guarda, parsea o manda al modelo queda en inglés; aprobaciones siguen requiriendo botón | Evita romper lógica y mantiene la seguridad de aprobaciones |
+| 2026-12-05 | Glosario: Ajustes, Bóveda, Programaciones, Habilidades, Accesos, Sobre ti, Aprendizajes, Descartados, Falla, Registros de diagnóstico, Aprobar/Rechazar; tuteo | Consistencia de terminología |
+| 2026-12-05 | La muestra de voz de Ajustes dice "Hola, soy Linkoo…" | Ya no se nombra "nod" |
+| 2026-12-05 | Kit de actualización (`scripts/linkoo-upgrade.sh`, auditoría i18n, prueba de marca) para mantener traducción y marca en cada merge de upstream | Simulacro: 16 bloques en conflicto y 29 textos nuevos manejables |
+| 2026-12-06 | El teclado lo anima la página solo en altura, con altura y duración exactas enviadas por la app nativa; `top` no se anima; una sola fuente de área segura en móvil | Medido con trazas en iPhone; elimina rebotes; ver [[App iOS nativa]] |
+| 2026-12-06 | Una sola app de App Store para todos los clientes (un VPS por cliente); el cliente escribe la dirección del servidor en "Conecta tu Linkoo" | Evita una compilación por cliente; `LINKOO_SERVER_URL` solo prellena |

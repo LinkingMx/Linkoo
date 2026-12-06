@@ -1,6 +1,6 @@
 ---
 tipo: referencia
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo, fork]
 ---
 # Estrategia de fork y actualizaciones
@@ -83,3 +83,6 @@ Cómo traemos releases de Nod (n8n) sin romper lo propio. Contexto: [[Linkoo]], 
 
 > [!question] Inferencia
 > `restore.sh` se usa de forma simétrica a `backup.sh` (mismo directorio de respaldo); no se ejecutó ni se leyó completo. Confirmar su sintaxis antes de depender de él, y probar un restore real una vez.
+
+## Kit de actualización
+Existe `scripts/linkoo-upgrade.sh <tag>`, `scripts/linkoo-i18n-audit.ts` y `tests/linkoo-brand.test.ts`. Detalle en [[Interfaz en español (es-MX)]].

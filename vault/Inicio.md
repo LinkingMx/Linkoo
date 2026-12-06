@@ -1,6 +1,6 @@
 ---
 tipo: indice
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo]
 ---
 # Inicio
@@ -25,6 +25,8 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 ## Módulos
 - [[Marca e interfaz]]
 - [[PWA y teclado móvil]]: teclado nativo en la PWA de iPhone (liberado).
+- [[App iOS nativa]]: envoltura WKWebView, hápticos, teclado suave, conexión al servidor (liberado).
+- [[Interfaz en español (es-MX)]]: traducción completa y kit de actualización (liberado).
 - [[Privacidad, telemetría y soporte]]
 - [[Avatar y header del chat]]
 - [[Documentación del agente]]

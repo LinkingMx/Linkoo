@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo, pwa, movil, teclado, ui]
 ---
 
@@ -24,6 +24,9 @@ Comportamiento nativo del teclado en la PWA instalada en iPhone (liberado 2026-1
 - **Salto al último mensaje** al abrir el teclado: reutiliza la lógica de "Back to latest" (`jumpToLatest` en `src/web/pages/chat.tsx`).
 - `index.html`: `viewport-fit=cover`, `interactive-widget=resizes-content`, `apple-mobile-web-app-capable`, barra de estado `default`; paddings con safe-area.
 - Efecto colateral: el dueño tuvo que volver a agregar el ícono a la pantalla de inicio.
+
+## Actualización 2026-12-06
+El teclado se suavizó más (app iOS y PWA): la app nativa envía altura y duración exactas, `top` ya no se anima y hay una sola fuente de área segura. Los hápticos y la sincronía exacta ya existen en la app nativa. Detalle en [[App iOS nativa]].
 
 ## Límites de una web app
 Solo con envoltorio nativo: hápticos, cerrar el teclado arrastrando de forma interactiva y sincronía exacta con la animación del teclado. Ver "App móvil propia por cliente" en [[Pendientes]].
