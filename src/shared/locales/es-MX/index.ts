@@ -6,6 +6,7 @@ import { webPages0 } from './web-pages-0.ts';
 import { webPages1 } from './web-pages-1.ts';
 import { webShell } from './web-shell.ts';
 import { server } from './server.ts';
+import { approvals } from './approvals.ts';
 import { shared } from './shared.ts';
 
 export const esMX: Record<string, string> = {
@@ -18,4 +19,5 @@ export const esMX: Record<string, string> = {
   ...webShell,
   ...server,
   ...shared,
+  ...approvals,
 };

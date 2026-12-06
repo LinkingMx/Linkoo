@@ -6,7 +6,110 @@ import { AlertCircle, ArrowDown, Check, LoaderCircle, X } from './icons';
 import { ServiceLogo } from './service-logo';
 import { Button } from './ui';
 import { haptic } from '../lib/native-app';
-import { t } from '../../shared/i18n';
+import { t, tc } from '../../shared/i18n';
+
+function shownLabel(text: string) {
+  switch (text) {
+    case 'Approve':
+      return tc('approval', 'Approve');
+    case 'Cancel':
+      return t('Cancel');
+    case 'No':
+      return t('No');
+    case 'Skip this step':
+      return tc('approval', 'Skip this step');
+    case 'Stop the task':
+      return tc('approval', 'Stop the task');
+    case 'Read source observations':
+      return tc('approval', 'Read source observations');
+    case 'Call a connected API':
+      return tc('approval', 'Call a connected API');
+    case 'Run a tool on a connected app':
+      return tc('approval', 'Run a tool on a connected app');
+    case 'Run a connected command line tool':
+      return tc('approval', 'Run a connected command line tool');
+    case 'Delete an email permanently':
+      return tc('approval', 'Delete an email permanently');
+    case 'Delete an unsent draft permanently':
+      return tc('approval', 'Delete an unsent draft permanently');
+    case 'Continue in the browser':
+      return tc('approval', 'Continue in the browser');
+    case 'Use a saved sign-in':
+      return tc('approval', 'Use a saved sign-in');
+    case 'Change spending limits':
+      return tc('approval', 'Change spending limits');
+    case 'Send a bug report to Linking support':
+      return tc('approval', 'Send a bug report to Linking support');
+    case 'Change the model':
+      return tc('approval', 'Change the model');
+    case 'Change Linkoo settings':
+      return tc('approval', 'Change Linkoo settings');
+    case 'Pause a schedule':
+      return tc('approval', 'Pause a schedule');
+    case 'Create a schedule':
+      return tc('approval', 'Create a schedule');
+    case 'Change a schedule':
+      return tc('approval', 'Change a schedule');
+    case 'Change memory':
+      return tc('approval', 'Change memory');
+    case 'Change your rules':
+      return tc('approval', 'Change your rules');
+    case 'Change a Linkoo setting':
+      return tc('approval', 'Change a Linkoo setting');
+    case 'Run an action':
+      return tc('approval', 'Run an action');
+    default:
+      return text;
+  }
+}
+
+function shownVerb(verb: string) {
+  switch (verb) {
+    case 'Send':
+      return t('Send');
+    case 'Delete':
+      return t('Delete');
+    case 'Remove':
+      return tc('approval', 'Remove');
+    case 'Create':
+      return tc('approval', 'Create');
+    case 'Update':
+      return tc('approval', 'Update');
+    case 'Add':
+      return tc('approval', 'Add');
+    case 'Reply':
+      return tc('approval', 'Reply');
+    case 'Forward':
+      return tc('approval', 'Forward');
+    case 'Archive':
+      return tc('approval', 'Archive');
+    case 'Move':
+      return tc('approval', 'Move');
+    case 'Post':
+      return tc('approval', 'Post');
+    case 'Share':
+      return tc('approval', 'Share');
+    default:
+      return shownLabel(verb);
+  }
+}
+
+function shownField(label: string) {
+  switch (label) {
+    case 'To':
+      return tc('approval', 'To');
+    case 'Cc':
+      return t('Cc');
+    case 'Bcc':
+      return tc('approval', 'Bcc');
+    case 'Channel':
+      return tc('approval', 'Channel');
+    case 'Subject':
+      return tc('approval', 'Subject');
+    default:
+      return label;
+  }
+}
 
 export function ActionCard({
   label,
@@ -58,7 +161,7 @@ export function ApprovalFields({
       <dl className="action-card-fields">
         {fields.map((field) => (
           <Fragment key={field.label}>
-            <dt>{field.label}</dt>
+            <dt>{shownField(field.label)}</dt>
             <dd>{field.value}</dd>
           </Fragment>
         ))}
@@ -250,7 +353,7 @@ export function ApprovalChoiceCard({
               }}
             >
               <ChoiceBadge index={index} />
-              <ChoiceCopy label={stopping && index === 2 ? t('Stopping…') : label} />
+              <ChoiceCopy label={stopping && index === 2 ? t('Stopping…') : shownLabel(label)} />
             </button>
           ))}
         </div>
@@ -266,7 +369,7 @@ export function ApprovalChoiceCard({
                     ? approval.failure
                       ? t('Not run')
                       : t('Expired')
-                    : rows[chosen]!
+                    : shownLabel(rows[chosen]!)
               }
             />
             {(state === 'working' || state === 'done') && <ApprovalStatus state={state} />}
@@ -305,8 +408,10 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
   const refusal = declineLabel(approval);
   return (
     <ActionCard
-      label={approval.app ? `${approval.app}: ${approval.title}` : approval.title}
-      title={approval.title}
+      label={
+        approval.app ? `${approval.app}: ${shownLabel(approval.title)}` : shownLabel(approval.title)
+      }
+      title={shownLabel(approval.title)}
       logo={approval.slug ? <ServiceLogo slug={approval.slug} size={20} /> : undefined}
       settled={state !== 'pending'}
       footer={
@@ -323,7 +428,7 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
               aria-disabled={locked}
               onClick={() => void answer(false, refusal)}
             >
-              {refusal}
+              {shownLabel(refusal)}
             </Button>
             <Button
               type="button"
@@ -331,7 +436,7 @@ export function ApprovalCard({ approval, disabled = false, onAnswer, children }:
               aria-disabled={locked}
               onClick={() => void answer(true, verb)}
             >
-              {verb}
+              {shownVerb(verb)}
             </Button>
           </div>
         ) : state === 'uncertain' ? (
