@@ -1,0 +1,4 @@
+LINKOO_APP_NAME = Linkoo
+LINKOO_BUNDLE_ID = mx.linking.linkoo
+LINKOO_SERVER_URL = https:/$()/example.invalid
+DEVELOPMENT_TEAM =

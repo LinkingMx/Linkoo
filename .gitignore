@@ -15,3 +15,8 @@ dist/
 coverage/
 .astro/
 /postgres/
+
+/ios/Config/Client.xcconfig
+xcuserdata/
+DerivedData/
+/ios/build/
