@@ -105,7 +105,7 @@ export function createAccountStore(
         result.rows[0] ?? {
           theme: 'system',
           onboardingCompleted: false,
-          usageData: true,
+          usageData: false,
           traces: false,
           teamBotsNotified: false,
           teamBotsDismissed: false,
@@ -116,7 +116,7 @@ export function createAccountStore(
       if (!input.onboardingCompleted) return save(database, ownerId, input);
       return transaction(async (connection) => {
         await connection.query(
-          'INSERT INTO account_settings (owner_id,usage_data,usage_data_revision) VALUES ($1,true,1) ON CONFLICT (owner_id) DO NOTHING',
+          'INSERT INTO account_settings (owner_id,usage_data,usage_data_revision) VALUES ($1,false,0) ON CONFLICT (owner_id) DO NOTHING',
           [ownerId],
         );
         const previous = await connection.query<{ onboardingCompleted: boolean }>(

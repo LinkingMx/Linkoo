@@ -10,6 +10,7 @@ import { server } from './server.ts';
 import { approvals } from './approvals.ts';
 import { shared } from './shared.ts';
 import { push } from './push.ts';
+import { ascCleanup } from './asc-cleanup.ts';
 
 export const esMX: Record<string, string> = {
   ...webComponents0,
@@ -24,4 +25,5 @@ export const esMX: Record<string, string> = {
   ...shared,
   ...approvals,
   ...push,
+  ...ascCleanup,
 };

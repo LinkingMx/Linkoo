@@ -734,7 +734,7 @@ function Canvas({ workflow }: { workflow: Workflow }) {
           <Button variant="outline" size="sm" asChild>
             <a href={workflow.url} target="_blank" rel="noopener noreferrer">
               <ExternalLink size={16} aria-hidden="true" />
-              {t('Open in n8n')}
+              {t('Open workflow')}
             </a>
           </Button>
         )}

@@ -571,7 +571,7 @@ export function AppDiscoveryDialog({
                   maxLength={2048}
                   placeholder={
                     discovery.service === 'n8n'
-                      ? 'https://you.app.n8n.cloud'
+                      ? 'https://tu-servidor.ejemplo.com'
                       : 'https://app.example.com'
                   }
                   autoComplete="off"

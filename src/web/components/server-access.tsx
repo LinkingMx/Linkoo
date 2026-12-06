@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { apiResponse, responseError } from '../lib/api';
 import { shorten } from '../../shared/text.ts';
 import { NodGlyph } from './motion';
-import { brandCredit, docsUrl, supportEmail } from '../../shared/brand.ts';
+import { brandCredit, docsUrl, legalLinks, supportEmail } from '../../shared/brand.ts';
 import { Button, Field, Input, Notice } from './ui';
 
 export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> }) {
@@ -89,6 +89,17 @@ export function ServerAccess({ onConnected }: { onConnected(): Promise<boolean> 
           )}{' '}
           {t('Need help?')} <a href={`mailto:${supportEmail}`}>{supportEmail}</a>
         </p>
+        {legalLinks && (
+          <p className="server-access-credit">
+            <a href={legalLinks.terms} target="_blank" rel="noreferrer">
+              {t('Terms of Use')}
+            </a>
+            {' · '}
+            <a href={legalLinks.privacy} target="_blank" rel="noreferrer">
+              {t('Privacy policy')}
+            </a>
+          </p>
+        )}
         <p className="server-access-credit">{brandCredit}</p>
       </form>
     </main>

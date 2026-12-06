@@ -21,7 +21,12 @@ export const bugReportWhatsappLink = (summary: string) => {
 // Hidden until Linking publishes its own pages.
 export const communityLinks = null as { discord: string; forum: string } | null;
 export const docsUrl = null as string | null;
-export const legalLinks = null as { terms: string; privacy: string } | null;
+export const privacyUrl = 'https://linking.com.mx/linkoo/privacidad';
+export const termsUrl = 'https://linking.com.mx/linkoo/terminos';
+export const legalLinks = { terms: termsUrl, privacy: privacyUrl } as {
+  terms: string;
+  privacy: string;
+} | null;
 
 // Report bug opens Linking support, never n8n.
 export const showReportBug = true;

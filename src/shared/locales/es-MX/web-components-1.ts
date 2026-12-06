@@ -223,7 +223,6 @@ export const webComponents1: Record<string, string> = {
   'Open at login': 'Abrir al iniciar sesión',
   'Open in OpenStreetMap': 'Abrir en OpenStreetMap',
   'Open in gallery': 'Abrir en la galería',
-  'Open in n8n': 'Abrir en n8n',
   'Open in {app}': 'Abrir en {app}',
   'Open on {host}': 'Abrir en {host}',
   'Open setup guide': 'Abrir guía de configuración',

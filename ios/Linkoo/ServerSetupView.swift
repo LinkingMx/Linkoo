@@ -104,6 +104,11 @@ struct ServerSetupView: View {
                 .background(ink.opacity(canConnect || isChecking ? 1 : 0.35))
             }
             .disabled(!canConnect)
+            if let privacyURL = URL(string: "https://linking.com.mx/linkoo/privacidad") {
+                Link("Aviso de privacidad", destination: privacyURL)
+                    .font(.footnote)
+                    .foregroundStyle(ink.opacity(0.7))
+            }
         }
         .padding(.horizontal, 28)
         .frame(maxWidth: 480)
