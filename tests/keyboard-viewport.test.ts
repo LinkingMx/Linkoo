@@ -7,6 +7,7 @@ import {
   keyboardInset,
   keyboardTarget,
   keyboardTiming,
+  nativeKeyboardTarget,
   pinnedToBottom,
 } from '../src/web/hooks/use-keyboard-viewport';
 
@@ -85,4 +86,10 @@ describe('isContinuous', () => {
     assert.equal(isContinuous(116, 100), true);
     assert.equal(isContinuous(300, 100), false);
   });
+});
+
+test('native keyboard target subtracts the keyboard overlap from the full height', () => {
+  assert.equal(nativeKeyboardTarget(894, 415), 479);
+  assert.equal(nativeKeyboardTarget(894, 0), 894);
+  assert.equal(nativeKeyboardTarget(300, 415), 0);
 });

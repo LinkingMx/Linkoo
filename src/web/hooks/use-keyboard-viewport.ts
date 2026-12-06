@@ -32,6 +32,10 @@ export function keyboardTarget(open: boolean, layoutHeight: number, visualHeight
   return Math.round(open ? visualHeight : layoutHeight);
 }
 
+export function nativeKeyboardTarget(fullHeight: number, keyboardHeight: number) {
+  return Math.max(0, Math.round(fullHeight - Math.max(0, keyboardHeight)));
+}
+
 export function pinnedToBottom(
   scrollHeight: number,
   scrollTop: number,
@@ -54,6 +58,8 @@ let motionTimer: ReturnType<typeof setTimeout> | undefined;
 let frame = 0;
 let closing = false;
 let pinned: HTMLElement | null = null;
+let fullHeight = 0;
+let nativeUntil = 0;
 
 function measure() {
   const viewport = typeof window === 'undefined' ? undefined : window.visualViewport;
@@ -95,6 +101,7 @@ function startPin() {
 function finish() {
   const root = document.documentElement;
   motionTimer = undefined;
+  nativeUntil = 0;
   stopPin();
   delete root.dataset.keyboardMotion;
   if (closing) {
@@ -122,7 +129,15 @@ function apply() {
   const next = measure();
   const now = performance.now();
   const wasShown = root.dataset.keyboard === 'open';
-  if (!next.open && !wasShown) return;
+  if (!next.open && !wasShown) {
+    if (next.layout) fullHeight = next.layout;
+    return;
+  }
+  if (now < nativeUntil) {
+    root.style.setProperty('--app-top', `${next.open ? next.top : 0}px`);
+    if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
+    return;
+  }
   const continuous = isContinuous(now, lastEvent);
   lastEvent = now;
   if (next.open) {
@@ -146,13 +161,13 @@ function apply() {
     if (window.scrollX || window.scrollY) window.scrollTo(0, 0);
   } else if (!closing) {
     const timing = keyboardTiming(hint, Date.now(), reducedMotion());
-    const layout = document.documentElement.clientHeight || window.innerHeight;
+    const layout = fullHeight || document.documentElement.clientHeight || window.innerHeight;
     root.style.setProperty('--keyboard-duration', `${timing.duration}ms`);
     root.style.setProperty('--keyboard-ease', timing.ease);
     closing = true;
     if (timing.duration > 0) {
       root.dataset.keyboardMotion = 'close';
-      startPin();
+      stopPin();
       setHeight(root, keyboardTarget(false, layout, 0), 0, 0);
       schedule(timing.duration);
     } else {
@@ -161,6 +176,46 @@ function apply() {
   }
   if (next.open !== open) {
     open = next.open;
+    for (const listener of listeners) listener();
+  }
+}
+
+export function nativeKeyboard(change: { height: number; duration: number }) {
+  const root = document.documentElement;
+  if (!touchKeyboard()) return;
+  const opening = change.height > KEYBOARD_MIN_INSET;
+  const wasShown = root.dataset.keyboard === 'open';
+  if (!opening && !wasShown) return;
+  if (!wasShown) fullHeight = document.documentElement.clientHeight || window.innerHeight;
+  const timing = keyboardTiming(
+    { duration: change.duration, ease: keyboardDefaultEase, at: Date.now() },
+    Date.now(),
+    reducedMotion(),
+  );
+  root.style.setProperty('--keyboard-duration', `${timing.duration}ms`);
+  root.style.setProperty('--keyboard-ease', timing.ease);
+  nativeUntil = performance.now() + timing.duration + 60;
+  lastEvent = 0;
+  if (opening) {
+    closing = false;
+    if (!wasShown) {
+      setHeight(root, fullHeight, 0, 0);
+      root.dataset.keyboard = 'open';
+      void root.offsetHeight;
+    }
+    root.dataset.keyboardMotion = 'open';
+    startPin();
+    setHeight(root, nativeKeyboardTarget(fullHeight, change.height), 0, Math.round(change.height));
+  } else {
+    closing = true;
+    root.dataset.keyboardMotion = 'close';
+    stopPin();
+    setHeight(root, fullHeight, 0, 0);
+  }
+  if (timing.duration > 0) schedule(timing.duration);
+  else finish();
+  if (opening !== open) {
+    open = opening;
     for (const listener of listeners) listener();
   }
 }
@@ -178,6 +233,8 @@ export function installKeyboardViewport() {
   window.addEventListener('orientationchange', apply);
   (window as unknown as { linkooKeyboardHint?: typeof setKeyboardHint }).linkooKeyboardHint =
     setKeyboardHint;
+  (window as unknown as { linkooKeyboard?: typeof nativeKeyboard }).linkooKeyboard = nativeKeyboard;
+  fullHeight = document.documentElement.clientHeight || window.innerHeight;
 }
 
 export function keyboardOpen() {

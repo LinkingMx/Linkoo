@@ -122,9 +122,8 @@ body {
 }
 :root[data-keyboard-motion='open'] .app-shell,
 :root[data-keyboard-motion='close'] .app-shell {
-  transition:
-    height var(--keyboard-duration, 280ms) var(--keyboard-ease, cubic-bezier(0.38, 0.7, 0.125, 1)),
-    top var(--keyboard-duration, 280ms) var(--keyboard-ease, cubic-bezier(0.38, 0.7, 0.125, 1));
+  transition: height var(--keyboard-duration, 280ms)
+    var(--keyboard-ease, cubic-bezier(0.38, 0.7, 0.125, 1));
 }
 :root[data-keyboard-motion='open'] .chat-bottom,
 :root[data-keyboard-motion='close'] .chat-bottom {
