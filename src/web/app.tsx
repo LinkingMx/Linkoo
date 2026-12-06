@@ -134,9 +134,18 @@ function Workspace({
   settings: ReactNode;
   onReturnToMemory?(): void;
 }) {
-  const { state, streams, error, connected, refresh, resetConversation } = useAppState(
+  const { state, streams, error, connected, refresh, retry, resetConversation } = useAppState(
     session.user!.id,
   );
+  const [offline, setOffline] = useState(false);
+  useEffect(() => {
+    if (connected) {
+      setOffline(false);
+      return;
+    }
+    const timer = setTimeout(() => setOffline(true), 5_000);
+    return () => clearTimeout(timer);
+  }, [connected]);
   const unread = useChatUnread(session.user!.id, state);
   useBrowserNotifications(session.user!.id, state);
   useNativePush(session.user!.id);
@@ -340,9 +349,19 @@ function Workspace({
                   </Button>
                 </div>
               )}
-            {state && (error || !connected) && (
+            {state && (error || offline) && (
               <div className="connection-notice">
-                <Notice kind={error ? 'error' : 'info'}>{error || t('Reconnecting…')}</Notice>
+                <Notice kind={error ? 'error' : 'info'}>
+                  {error || t('Offline')}
+                  {!error && (
+                    <>
+                      {' · '}
+                      <button type="button" className="connection-retry" onClick={retry}>
+                        {t('Retry')}
+                      </button>
+                    </>
+                  )}
+                </Notice>
               </div>
             )}
           </main>

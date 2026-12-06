@@ -40,10 +40,10 @@ export function subscribeAppEvents(
     source?.close();
     feedbackClient.sources = feedbackClient.sources.filter((item) => item !== source);
   }
-  function wake() {
+  function wake(force = false) {
     if (!current()) return;
     delay = 1000;
-    if (!source || source.readyState === EventSource.CLOSED) {
+    if (force || !source || source.readyState === EventSource.CLOSED) {
       clearRetry();
       connect();
     }
@@ -91,18 +91,27 @@ export function subscribeAppEvents(
       handlers.message(event);
     };
   }
+  let hiddenAt = 0;
+  function onOnline() {
+    wake(true);
+  }
   function onVisibility() {
-    if (typeof document !== 'undefined' && document.visibilityState === 'visible') wake();
+    if (document.visibilityState === 'hidden') {
+      hiddenAt = Date.now();
+      return;
+    }
+    wake(hiddenAt > 0 && Date.now() - hiddenAt >= 5_000);
+    hiddenAt = 0;
   }
   if (typeof window !== 'undefined') {
-    window.addEventListener('online', wake);
+    window.addEventListener('online', onOnline);
     if (typeof document !== 'undefined')
       document.addEventListener('visibilitychange', onVisibility);
   }
   function dispose() {
     disposed = true;
     if (typeof window !== 'undefined') {
-      window.removeEventListener('online', wake);
+      window.removeEventListener('online', onOnline);
       if (typeof document !== 'undefined')
         document.removeEventListener('visibilitychange', onVisibility);
     }
@@ -115,5 +124,5 @@ export function subscribeAppEvents(
     if (!current()) dispose();
   });
   connect();
-  return dispose;
+  return Object.assign(dispose, { retry: () => wake(true) });
 }

@@ -19,6 +19,7 @@ export function useAppState(accountId?: string) {
   const retiredThreads = useRef(new Set<string>());
   const resetRequest = useRef<Promise<string> | null>(null);
   const active = useRef(false);
+  const retryEvents = useRef<(() => void) | null>(null);
   const stateRequest = useRef<AbortController | null>(null);
   const activitySeen = useRef(0);
   const stateRequestDone = useRef<Promise<void> | null>(null);
@@ -238,7 +239,9 @@ export function useAppState(accountId?: string) {
         }
       },
     });
+    retryEvents.current = closeEvents.retry;
     return () => {
+      retryEvents.current = null;
       active.current = false;
       subscribed = false;
       if (flushFrame.current !== null) {
@@ -270,5 +273,6 @@ export function useAppState(accountId?: string) {
       ),
     [streamState.active],
   );
-  return { state, streams, error, connected, refresh, resetConversation };
+  const retry = useCallback(() => retryEvents.current?.(), []);
+  return { state, streams, error, connected, refresh, retry, resetConversation };
 }
