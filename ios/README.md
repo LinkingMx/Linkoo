@@ -81,3 +81,15 @@ La extensión "Compartir con Linkoo" (target `LinkooShare`) envía archivos, fot
 - La cookie de acceso `nod-access-*`, en el llavero compartido (grupo `$(AppIdentifierPrefix)$(LINKOO_BUNDLE_ID).shared`). La app la copia de la web tras cargar y la borra al cambiar de servidor o si la sesión desaparece.
 
 Ambos targets declaran `com.apple.security.application-groups` y `keychain-access-groups` en sus entitlements, y las claves `LinkooAppGroup` y `LinkooKeychainGroup` en su `Info.plist`. Con firma automática y `-allowProvisioningUpdates`, Xcode registra el App Group y el grupo de llavero en tu cuenta. Si la sesión caduca, vuelve a abrir Linkoo para renovar la credencial.
+
+## Llamada nativa (CallKit)
+
+La llamada de voz en vivo corre en la app, no en el `WKWebView`, para que siga funcionando con la app en segundo plano y con el teléfono bloqueado (iOS suspende el micrófono y el audio del webview).
+
+- La app inyecta `window.linkooNativeCall = 1` al inicio del documento (solo frame principal). Con esa bandera la web envía `{ type: 'call', action: 'start' | 'stop' | 'mute' }` por el puente `linkoo` y recibe el estado en `window.linkooCall({ phase })` con `connecting`, `session`, `connected`, `muted`, `ended` y `failed`.
+- `NativeCall` (`Linkoo/NativeCall.swift`) abre la llamada con CallKit (`CXProvider` y `CXCallController`), crea la conexión WebRTC (paquete Swift `stasel/WebRTC`, solo en el target de la app) con una pista de micrófono y el canal de datos `oai-events`, y hace `POST /api/voice/live/start` y `/stop` con la dirección del servidor y la cookie del llavero compartido, igual que la extensión de compartir. Los eventos y transcripciones siguen llegando a la web por SSE con el `sessionId`.
+- El audio usa `RTCAudioSession` en modo manual: se activa solo cuando CallKit activa la sesión de audio. `UIBackgroundModes` incluye `audio`. Silenciar y colgar funcionan también desde la pantalla de bloqueo y la interfaz de CallKit.
+- Si la web no está lista o está suspendida, la app guarda el último estado y lo reenvía al recibir `ready` y al volver a primer plano.
+- Si la conexión falla, o queda desconectada más de 8 s, la llamada termina con `failed` y un mensaje en español.
+
+App Store: las apps que usan CallKit no pueden distribuirse en China continental. En App Store Connect, en Disponibilidad, excluye ese territorio.

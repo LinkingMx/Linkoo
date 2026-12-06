@@ -23,6 +23,11 @@ final class WebController: NSObject, ObservableObject {
         configuration.mediaTypesRequiringUserActionForPlayback = []
         let scripts = WKUserContentController()
         configuration.userContentController = scripts
+        scripts.addUserScript(WKUserScript(
+            source: "window.linkooNativeCall = 1;",
+            injectionTime: .atDocumentStart,
+            forMainFrameOnly: true
+        ))
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
         scripts.add(WeakScriptHandler(self), name: "linkoo")
@@ -49,6 +54,7 @@ final class WebController: NSObject, ObservableObject {
             scrollView.contentOffset = .zero
         }
         PushRelay.shared.controller = self
+        Task { @MainActor in NativeCall.shared.controller = self }
         load()
         if let url = Self.pendingURL {
             Self.pendingURL = nil
@@ -123,14 +129,24 @@ final class WebController: NSObject, ObservableObject {
         }
     }
 
-    func deliver(_ function: String, _ payload: [String: Any], attempt: Int = 0) {
+    func deliver(_ function: String, _ payload: [String: Any], attempt: Int = 0, completion: ((Bool) -> Void)? = nil) {
         guard let data = try? JSONSerialization.data(withJSONObject: payload),
-              let json = String(data: data, encoding: .utf8) else { return }
+              let json = String(data: data, encoding: .utf8) else {
+            completion?(false)
+            return
+        }
         let script = "(function(){if(typeof window.\(function)!=='function')return false;window.\(function)(\(json));return true;})()"
         webView.evaluateJavaScript(script) { [weak self] result, _ in
-            guard result as? Bool != true, attempt < 33 else { return }
+            guard result as? Bool != true else {
+                completion?(true)
+                return
+            }
+            guard attempt < 33 else {
+                completion?(false)
+                return
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                self?.deliver(function, payload, attempt: attempt + 1)
+                self?.deliver(function, payload, attempt: attempt + 1, completion: completion)
             }
         }
     }
@@ -353,6 +369,9 @@ extension WebController: WKScriptMessageHandler {
             syncCredential()
             webReady = true
             flushPending()
+            Task { @MainActor in NativeCall.shared.redeliver() }
+        case "call":
+            Task { @MainActor in NativeCall.shared.handle(body) }
         case "haptic":
             Haptics.play(body["style"] as? String, in: webView)
         case "server":
