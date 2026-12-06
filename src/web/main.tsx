@@ -5,6 +5,8 @@ import { AppRoot } from './components/app-boundary';
 import { initializeTheme } from './lib/theme';
 import { isNativeApp, postNative } from './lib/native-app';
 import { signalNativeReady } from './lib/native-ready';
+import { installNativeActions } from './lib/native-actions';
+import { navigate } from './lib/navigation';
 import { initializeFocusVisibility } from './lib/focus';
 import { installKeyboardViewport } from './hooks/use-keyboard-viewport';
 import { configureAnalytics } from './lib/analytics';
@@ -83,6 +85,9 @@ initializeTheme();
 if (isNativeApp()) {
   document.documentElement.classList.add('native-app');
   signalNativeReady(document.getElementById('root') ?? document.body, postNative);
+  installNativeActions(() => {
+    if (window.location.pathname !== '/') navigate('/');
+  });
 }
 initializeFocusVisibility();
 installKeyboardViewport();

@@ -51,6 +51,7 @@ import { ownedArtifactUrl as validArtifact } from '../lib/attachment-url';
 import { useArtifactDrawer } from './artifact-context';
 import { usePageData } from '../hooks/use-page-data';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
+import { subscribeNativeActions } from '../lib/native-actions';
 import { MicrophonePicker, VoiceRecorder, VoiceSetup } from './voice-recorder';
 import { MessageQuote } from './message';
 import { locale, t } from '../../shared/i18n';
@@ -854,6 +855,30 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (recorder.phase === 'recording') recorder.stop();
     else void startRecording(source);
   }
+  const nativeActions = useRef({
+    focus: () => {},
+    voice: () => {},
+    call: () => {},
+    upload: (_files: File[]) => {},
+  });
+  nativeActions.current = {
+    focus,
+    voice: () => {
+      if (recorder.phase === 'idle') void startRecording();
+    },
+    call: () => {
+      if (onCall && !callActive) onCall();
+      else if (!onCall && recorder.phase === 'idle') void startRecording();
+    },
+    upload: (files) => upload(files, 'picker'),
+  };
+  useEffect(() => {
+    if (!active) return;
+    return subscribeNativeActions({
+      action: (action) => nativeActions.current[action === 'ask' ? 'focus' : action](),
+      attach: (files) => nativeActions.current.upload(files),
+    });
+  }, [active]);
   useEffect(() => {
     const release = () => releaseRecording();
     const pointer = () => {
