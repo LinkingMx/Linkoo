@@ -5,6 +5,7 @@ import { webComponents3 } from './web-components-3.ts';
 import { webPages0 } from './web-pages-0.ts';
 import { webPages1 } from './web-pages-1.ts';
 import { webShell } from './web-shell.ts';
+import { pushWeb } from './push-web.ts';
 import { server } from './server.ts';
 import { approvals } from './approvals.ts';
 import { shared } from './shared.ts';
@@ -17,6 +18,7 @@ export const esMX: Record<string, string> = {
   ...webPages0,
   ...webPages1,
   ...webShell,
+  ...pushWeb,
   ...server,
   ...shared,
   ...approvals,

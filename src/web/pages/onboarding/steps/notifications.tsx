@@ -2,7 +2,10 @@ import { useNotificationChoice } from '../../../components/browser-notifications
 import { useDesktopSettings } from '../../../components/desktop-settings';
 import { Ellipsis, X } from '../../../components/icons';
 import { Rise } from '../../../components/motion';
+import { useNativePushChoice } from '../../../components/native-push-settings';
 import { Button } from '../../../components/ui';
+import { isNativeApp } from '../../../lib/native-app';
+import { useNativePush } from '../../../lib/native-push';
 import { desktopSettingsAvailable } from '../../../lib/desktop';
 import type { StepProps } from '..';
 import { Bubble, Footer, Messages, useReveal, type RevealStep } from '../motion';
@@ -57,6 +60,7 @@ function SampleBanner() {
 }
 
 export function Notifications(props: StepProps) {
+  if (isNativeApp()) return <NativeNotifications {...props} />;
   return desktopSettingsAvailable() ? (
     <DesktopNotifications {...props} />
   ) : (
@@ -76,6 +80,25 @@ function DesktopNotifications(props: StepProps) {
         error: native.error,
         enable: () =>
           native.settings ? native.save({ notifications: true }).catch(() => {}) : native.refresh(),
+        dismiss() {},
+      }}
+    />
+  );
+}
+
+function NativeNotifications(props: StepProps) {
+  useNativePush(props.ownerId);
+  const native = useNativePushChoice(props.ownerId);
+  return (
+    <NotificationsStep
+      {...props}
+      choice={{
+        on: native.on,
+        busy: native.busy,
+        error: native.denied
+          ? t('Notifications are off for Linkoo in iOS. Turn them on in Settings > Notifications.')
+          : native.error,
+        enable: native.enable,
         dismiss() {},
       }}
     />

@@ -19,6 +19,8 @@ import { useBrowserTimeZone } from '../../hooks/use-browser-time-zone';
 import { modelReady } from '../../hooks/use-models';
 import { usePageData } from '../../hooks/use-page-data';
 import { api, ApiError, errorMessage } from '../../lib/api';
+import { isNativeApp } from '../../lib/native-app';
+import { readPushDevice } from '../../lib/native-push';
 import { subscribeAppEvents } from '../../lib/app-events';
 import { pageDataCache } from '../../lib/page-data-cache';
 import { analyticsForCurrentSession, captureAnalytics } from '../../lib/analytics';
@@ -59,6 +61,7 @@ const screens: Record<OnboardingStep, ComponentType<StepProps>> = {
 
 function notificationsOff(ownerId: string) {
   if (desktopSettingsAvailable()) return true;
+  if (isNativeApp()) return !readPushDevice(ownerId);
   const status = browserNotificationStatus(ownerId);
   return status.available && status.permission !== 'denied' && !status.enabled;
 }
