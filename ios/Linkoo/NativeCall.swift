@@ -7,15 +7,30 @@ private enum CallError: Error {
     case unauthorized
     case consent
     case noModel
-    case network
-    case server
+    case network(String)
+    case server(Int, String)
+    case webrtc(String)
+
+    var detail: String? {
+        switch self {
+        case .unauthorized, .consent, .noModel: return nil
+        case .network(let detail): return detail
+        case .server(let status, let detail): return "HTTP \(status): \(detail)"
+        case .webrtc(let detail): return detail
+        }
+    }
 
     var message: String {
         switch self {
         case .unauthorized: return "Abre Linkoo de nuevo para iniciar sesión"
         case .consent: return "Acepta el uso de datos en Linkoo"
         case .noModel: return "Configura un modelo en Linkoo"
-        case .network, .server: return "No se pudo conectar la llamada"
+        case .network, .server, .webrtc:
+            let base = "No se pudo conectar la llamada"
+            #if DEBUG
+            if let detail { return "\(base) · \(detail)" }
+            #endif
+            return base
         }
     }
 }
@@ -145,7 +160,11 @@ final class NativeCall: NSObject {
                 Task { @MainActor in
                     guard self.callId == id else { return }
                     self.teardown()
-                    self.send(["phase": "failed", "message": CallError.network.message], terminal: true)
+                    let failure = CallError.webrtc("callKit: \(error?.localizedDescription ?? "unknown")")
+                    #if DEBUG
+                    print("[NativeCall] \(failure.detail ?? "")")
+                    #endif
+                    self.send(["phase": "failed", "message": failure.message], terminal: true)
                 }
             }
         }
@@ -181,6 +200,7 @@ final class NativeCall: NSObject {
     }
 
     private func connect(id: UUID) async {
+        var stage = "audioSession"
         do {
             let audio = RTCAudioSession.sharedInstance()
             audio.useManualAudio = true
@@ -191,15 +211,17 @@ final class NativeCall: NSObject {
             config.categoryOptions = [.defaultToSpeaker, .allowBluetoothHFP]
             RTCAudioSessionConfiguration.setWebRTC(config)
 
+            stage = "peerConnection"
             let factory = RTCPeerConnectionFactory()
             self.factory = factory
             let rtcConfig = RTCConfiguration()
             rtcConfig.sdpSemantics = .unifiedPlan
             let constraints = RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)
             guard let peer = factory.peerConnection(with: rtcConfig, constraints: constraints, delegate: self) else {
-                throw CallError.network
+                throw CallError.webrtc("peerConnection: creation failed")
             }
             self.peer = peer
+            stage = "audioTrack"
             let audioConstraints = RTCMediaConstraints(
                 mandatoryConstraints: nil,
                 optionalConstraints: [
@@ -220,28 +242,39 @@ final class NativeCall: NSObject {
                 mandatoryConstraints: ["OfferToReceiveAudio": "true", "OfferToReceiveVideo": "false"],
                 optionalConstraints: nil
             )
+            stage = "createOffer"
             let offer = try await createOffer(peer, offerConstraints)
             guard callId == id else { return }
+            stage = "setLocal"
             try await setLocal(peer, offer)
+            stage = "iceGathering"
             await waitForGathering(peer)
             guard callId == id, let sdp = peer.localDescription?.sdp else { return }
 
             var body: [String: Any] = ["sdp": sdp]
             if let voice, !voice.isEmpty { body["voice"] = voice }
+            stage = "start"
             let data = try await post("/api/voice/live/start", body: body)
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let session = json["sessionId"] as? String,
-                  let answer = json["sdp"] as? String else { throw CallError.server }
+                  let answer = json["sdp"] as? String else {
+                throw CallError.server(200, "invalid start response: \(Self.snippet(data))")
+            }
             guard callId == id else {
                 stop(session: session)
                 return
             }
             sessionId = session
             send(["phase": "session", "sessionId": session])
+            stage = "setRemote"
             try await setRemote(peer, RTCSessionDescription(type: .answer, sdp: answer))
         } catch {
             guard callId == id else { return }
-            fail((error as? CallError)?.message ?? CallError.network.message)
+            let failure = (error as? CallError) ?? CallError.webrtc("\(stage): \(error.localizedDescription)")
+            #if DEBUG
+            print("[NativeCall] stage=\(stage) \(failure.detail ?? String(describing: failure))")
+            #endif
+            fail(failure.message)
         }
     }
 
@@ -251,7 +284,7 @@ final class NativeCall: NSObject {
                 if let description {
                     continuation.resume(returning: description)
                 } else {
-                    continuation.resume(throwing: error ?? CallError.network)
+                    continuation.resume(throwing: CallError.webrtc("createOffer: \(error?.localizedDescription ?? "no description")"))
                 }
             }
         }
@@ -309,18 +342,33 @@ final class NativeCall: NSObject {
         do {
             (data, response) = try await http.data(for: request)
         } catch {
-            throw CallError.network
+            let ns = error as NSError
+            throw CallError.network("\(ns.domain) \(ns.code): \(ns.localizedDescription)")
         }
-        guard let status = (response as? HTTPURLResponse)?.statusCode else { throw CallError.server }
+        guard let status = (response as? HTTPURLResponse)?.statusCode else {
+            throw CallError.server(0, "no HTTP response")
+        }
         switch status {
         case 200..<300: return data
         case 401: throw CallError.unauthorized
         case 409:
             if String(decoding: data, as: UTF8.self).contains("ai_consent_required") { throw CallError.consent }
-            throw CallError.server
+            throw CallError.server(status, Self.serverDetail(data))
         case 503: throw CallError.noModel
-        default: throw CallError.server
+        default: throw CallError.server(status, Self.serverDetail(data))
         }
+    }
+
+    private static func snippet(_ data: Data) -> String {
+        String(String(decoding: data, as: UTF8.self).prefix(200))
+    }
+
+    private static func serverDetail(_ data: Data) -> String {
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            if let error = json["error"] as? String { return String(error.prefix(200)) }
+            if let message = json["message"] as? String { return String(message.prefix(200)) }
+        }
+        return snippet(data)
     }
 
     private func stop(session: String) {
