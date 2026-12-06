@@ -11,12 +11,7 @@ import {
   type DesktopUpdateStatus,
 } from '../lib/desktop';
 import { docsUrl } from '../../shared/brand';
-
-const steps: Partial<Record<DesktopUpdateStatus['phase'], string>> = {
-  checking: 'Checking…',
-  preparing: 'Preparing…',
-  downloading: 'Downloading…',
-};
+import { t } from '../../shared/i18n';
 
 export function DesktopUpdateToast() {
   const [status, setStatus] = useState<DesktopUpdateStatus>();
@@ -42,23 +37,28 @@ export function DesktopUpdateToast() {
   const version = status?.readyVersion ?? '';
   if (!status || (!failure && (!version || version === status.dismissedVersion))) return null;
   const busy = pending || status.checking;
+  const steps: Partial<Record<DesktopUpdateStatus['phase'], string>> = {
+    checking: t('Checking…'),
+    preparing: t('Preparing…'),
+    downloading: t('Downloading…'),
+  };
   const step =
     status.phase === 'downloading' && status.progress !== undefined
-      ? `Downloading ${status.progress}%`
-      : (steps[status.phase] ?? 'Please wait…');
+      ? t('Downloading {progress}%', { progress: status.progress })
+      : (steps[status.phase] ?? t('Please wait…'));
   const title = failure
     ? pending
-      ? 'Linkoo is trying again'
+      ? t('Linkoo is trying again')
       : {
-          checking: 'Linkoo could not check for updates',
-          preparing: 'Linkoo could not prepare the update',
-          downloading: 'Linkoo could not download the update',
-          restart: 'Linkoo could not restart to update',
+          checking: t('Linkoo could not check for updates'),
+          preparing: t('Linkoo could not prepare the update'),
+          downloading: t('Linkoo could not download the update'),
+          restart: t('Linkoo could not restart to update'),
         }[failure.phase]
-    : `Linkoo ${version} is ready`;
+    : t('Linkoo {version} is ready', { version });
 
   return (
-    <aside className="desktop-update-toast" role="status" aria-label="Linkoo update">
+    <aside className="desktop-update-toast" role="status" aria-label={t('Linkoo update')}>
       <span className="desktop-update-toast-icon" aria-hidden="true">
         <ArrowUp size={14} />
       </span>
@@ -68,18 +68,18 @@ export function DesktopUpdateToast() {
           !pending && (
             <>
               <p role="alert">{failure.message}</p>
-              <p>You can keep using Linkoo.</p>
+              <p>{t('You can keep using Linkoo.')}</p>
             </>
           )
         ) : (
           <p>
-            Linkoo will update when you quit. You can also restart now.{' '}
+            {t('Linkoo will update when you quit. You can also restart now.')}{' '}
             <a
               href={`https://github.com/n8n-io/nod/releases/tag/nod-v${encodeURIComponent(version)}`}
               target="_blank"
               rel="noreferrer"
             >
-              Release notes
+              {t('Release notes')}
             </a>
           </p>
         )}
@@ -101,9 +101,9 @@ export function DesktopUpdateToast() {
               ? step
               : failure
                 ? failure.phase === 'restart'
-                  ? 'Retry restart'
-                  : 'Try again'
-                : 'Restart to update'}
+                  ? t('Retry restart')
+                  : t('Try again')
+                : t('Restart to update')}
           </Button>
           {failure && (
             <Button asChild variant="outline" size="sm">
@@ -118,7 +118,7 @@ export function DesktopUpdateToast() {
                     .catch((error) => setFailed({ key: statusKey, message: error.message }));
                 }}
               >
-                Download Linkoo
+                {t('Download Linkoo')}
               </a>
             </Button>
           )}
@@ -133,7 +133,7 @@ export function DesktopUpdateToast() {
               );
             }}
           >
-            {failure ? 'Dismiss' : 'Later'}
+            {failure ? t('Dismiss') : t('Later')}
           </Button>
         </div>
       </div>

@@ -3,6 +3,7 @@ import type { VoiceLiveStatus, VoiceLiveVoice } from '../../shared/voice-live';
 import { api, errorMessage, post } from '../lib/api';
 import { SearchPicker } from './search-picker';
 import { Button, Notice } from './ui';
+import { t } from '../../shared/i18n';
 
 const pollMs = 3000;
 
@@ -52,19 +53,19 @@ export function VoiceLiveSettings() {
   return (
     <div className="live-call-section" aria-labelledby={`${id}-title`} role="group">
       <div className="account-preference-row">
-        <span id={`${id}-title`}>Live voice</span>
+        <span id={`${id}-title`}>{t('Live voice')}</span>
         <span className="field-hint">
           {!status
-            ? 'Unavailable'
+            ? t('Unavailable')
             : !status.enabled
-              ? 'Turned off on this server'
+              ? t('Turned off on this server')
               : account?.state === 'ready'
-                ? [account.email, account.plan].filter(Boolean).join(' · ') || 'Signed in'
+                ? [account.email, account.plan].filter(Boolean).join(' · ') || t('Signed in')
                 : account?.state === 'signing_in'
-                  ? 'Waiting for sign-in'
+                  ? t('Waiting for sign-in')
                   : account?.state === 'unavailable'
-                    ? (account.reason ?? 'Unavailable')
-                    : 'Signed out'}
+                    ? (account.reason ?? t('Unavailable'))
+                    : t('Signed out')}
         </span>
       </div>
       {status?.enabled && account?.state === 'signed_out' && (
@@ -75,7 +76,7 @@ export function VoiceLiveSettings() {
             disabled={busy}
             onClick={() => void run(() => post<VoiceLiveStatus>('/api/voice/live/account/sign-in'))}
           >
-            Sign in with ChatGPT
+            {t('Sign in with ChatGPT')}
           </Button>
         </div>
       )}
@@ -84,19 +85,31 @@ export function VoiceLiveSettings() {
           <p className="field-hint">
             {account.verificationUrl ? (
               <>
-                Open{' '}
-                <a href={account.verificationUrl} target="_blank" rel="noreferrer noopener">
-                  {account.verificationUrl}
-                </a>{' '}
-                and enter this code.
+                {t('Open {url} and enter this code.')
+                  .split('{url}')
+                  .flatMap((part, index) =>
+                    index === 0
+                      ? [part]
+                      : [
+                          <a
+                            key={index}
+                            href={account.verificationUrl}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                          >
+                            {account.verificationUrl}
+                          </a>,
+                          part,
+                        ],
+                  )}
               </>
             ) : (
-              'Preparing your sign-in code…'
+              t('Preparing your sign-in code…')
             )}
           </p>
           {account.userCode && (
             <div className="live-call-code">
-              <code aria-label="Sign-in code">{account.userCode}</code>
+              <code aria-label={t('Sign-in code')}>{account.userCode}</code>
               <Button
                 type="button"
                 variant="outline"
@@ -108,7 +121,7 @@ export function VoiceLiveSettings() {
                     .catch(() => setCopied(false));
                 }}
               >
-                {copied ? 'Copied' : 'Copy code'}
+                {copied ? t('Copied') : t('Copy code')}
               </Button>
             </div>
           )}
@@ -122,7 +135,7 @@ export function VoiceLiveSettings() {
                 void run(() => post<VoiceLiveStatus>('/api/voice/live/account/cancel'))
               }
             >
-              Cancel
+              {t('Cancel')}
             </Button>
           </div>
         </>
@@ -130,7 +143,7 @@ export function VoiceLiveSettings() {
       {status?.enabled && account?.state === 'ready' && (
         <>
           <div className="account-preference-row">
-            <span id={`${id}-voice`}>Call voice</span>
+            <span id={`${id}-voice`}>{t('Call voice')}</span>
             <div className="voice-settings-choice">
               <SearchPicker
                 labelledBy={`${id}-voice`}
@@ -147,12 +160,12 @@ export function VoiceLiveSettings() {
                 }
                 options={status.voices.map((voice) => ({ value: voice, label: voice }))}
                 labels={{
-                  choose: 'Choose call voice',
-                  search: 'Search voices',
-                  placeholder: 'Search voices',
-                  clear: 'Clear voice search',
-                  list: 'Call voices',
-                  empty: 'No voices found.',
+                  choose: t('Choose call voice'),
+                  search: t('Search voices'),
+                  placeholder: t('Search voices'),
+                  clear: t('Clear voice search'),
+                  list: t('Call voices'),
+                  empty: t('No voices found.'),
                 }}
               />
             </div>
@@ -167,7 +180,7 @@ export function VoiceLiveSettings() {
                 void run(() => post<VoiceLiveStatus>('/api/voice/live/account/sign-out'))
               }
             >
-              Sign out
+              {t('Sign out')}
             </Button>
           </div>
         </>

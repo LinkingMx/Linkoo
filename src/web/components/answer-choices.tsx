@@ -8,6 +8,7 @@ import type { Message } from '../../shared/contracts';
 import { errorMessage } from '../lib/api';
 import { analyticsForCurrentSession, observeAnalyticsView } from '../lib/analytics';
 import { Check, PenLine } from './icons';
+import { t } from '../../shared/i18n';
 
 export interface AnswerChoicesProps {
   choices: AnswerChoicesValue;
@@ -125,7 +126,7 @@ export function AnswerChoices({
           );
         return;
       }
-      if (mounted.current) setError('Your answer could not be sent. Try again.');
+      if (mounted.current) setError(t('Your answer could not be sent. Try again.'));
     } catch (cause) {
       if (mounted.current) setError(errorMessage(cause));
     }
@@ -164,7 +165,7 @@ export function AnswerChoices({
         if (mounted.current) setSubmitted('unavailable');
         return;
       }
-      if (mounted.current) setError('Could not dismiss this prompt. Try again.');
+      if (mounted.current) setError(t('Could not dismiss this prompt. Try again.'));
     } catch (cause) {
       if (mounted.current) setError(errorMessage(cause));
     }
@@ -193,7 +194,7 @@ export function AnswerChoices({
           )}
           {multiple && (
             <p className="choice-card-count" aria-live="polite">
-              {count ? `${count} selected` : 'Pick one or more'}
+              {count ? t('{count} selected', { count }) : t('Pick one or more')}
             </p>
           )}
         </div>
@@ -250,8 +251,8 @@ export function AnswerChoices({
             className="answer-choices-write"
             value={text}
             maxLength={4000}
-            placeholder="Type your own answer"
-            aria-label="Type your own answer"
+            placeholder={t('Type your own answer')}
+            aria-label={t('Type your own answer')}
             readOnly={locked}
             onChange={(event) => {
               setText(event.target.value);
@@ -277,7 +278,7 @@ export function AnswerChoices({
           aria-disabled={locked || undefined}
           onClick={() => void dismiss()}
         >
-          Dismiss
+          {t('Dismiss')}
         </button>
         <button
           type="button"
@@ -285,7 +286,7 @@ export function AnswerChoices({
           aria-disabled={locked || !count}
           onClick={finish}
         >
-          Send
+          {t('Send')}
         </button>
       </div>
     </section>
@@ -308,7 +309,7 @@ export function ChoiceAnswer({
           <div className="choice-card-title">{title}</div>
         </div>
       )}
-      <div className="choice-card-list" role="group" aria-label="Your answer">
+      <div className="choice-card-list" role="group" aria-label={t('Your answer')}>
         {choices.options.map(
           (option) =>
             answer.choiceIds.includes(option.id) && (

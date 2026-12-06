@@ -1,16 +1,38 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import type { ChannelLinkStatus, ChannelSetupSummary } from '../../shared/contracts';
 import { api, errorMessage } from '../lib/api';
 import { Check, LoaderCircle } from './icons';
 import { Button, Checkbox, Notice } from './ui';
+import { t } from '../../shared/i18n';
 
 export type WhatsAppSetupStep = 'start' | 'link' | 'linked' | 'hello' | 'done' | 'reconnect';
 
-const linking = { title: 'Connect WhatsApp', description: 'Step 1 of 2 · Link your WhatsApp' };
+function rich(text: string, slots: Record<string, ReactNode> = {}) {
+  return text.split(/(<b>.*?<\/b>|\{\w+\})/).map((part, index) => {
+    const bold = /^<b>(.*)<\/b>$/.exec(part);
+    if (bold) return <strong key={index}>{bold[1]}</strong>;
+    const slot = /^\{(\w+)\}$/.exec(part);
+    if (slot && slot[1] in slots) return <Fragment key={index}>{slots[slot[1]]}</Fragment>;
+    return part;
+  });
+}
+
+const linking = {
+  get title() {
+    return t('Connect WhatsApp');
+  },
+  get description() {
+    return t('Step 1 of 2 · Link your WhatsApp');
+  },
+};
 const linked = {
-  title: 'WhatsApp is linked',
-  description: 'Keep Linkoo running to receive messages.',
+  get title() {
+    return t('WhatsApp is linked');
+  },
+  get description() {
+    return t('Keep Linkoo running to receive messages.');
+  },
 };
 export const whatsappSetupHeading: Record<
   WhatsAppSetupStep,
@@ -19,9 +41,23 @@ export const whatsappSetupHeading: Record<
   start: linking,
   link: linking,
   linked: linking,
-  hello: { title: 'WhatsApp is linked', description: 'Step 2 of 2 · Say hi to Linkoo' },
+  hello: {
+    get title() {
+      return t('WhatsApp is linked');
+    },
+    get description() {
+      return t('Step 2 of 2 · Say hi to Linkoo');
+    },
+  },
   done: linked,
-  reconnect: { title: 'WhatsApp', description: 'Keep Linkoo running to receive messages.' },
+  reconnect: {
+    get title() {
+      return 'WhatsApp';
+    },
+    get description() {
+      return t('Keep Linkoo running to receive messages.');
+    },
+  },
 };
 
 function Viewfinder({ done, children }: { done: boolean; children: ReactNode }) {
@@ -231,7 +267,7 @@ export function WhatsAppSetup({
     }
   }
 
-  const accountName = link?.accountName || setup?.accountName || 'your WhatsApp account';
+  const accountName = link?.accountName || setup?.accountName || t('your WhatsApp account');
   const accountHandle = link?.accountHandle || setup?.accountHandle;
   const linkedNumber = accountHandle?.replace(/^\+/, '');
   const chatUrl =
@@ -247,10 +283,10 @@ export function WhatsAppSetup({
   const problem = canRestart
     ? (link?.error ??
       (state === 'expired'
-        ? 'The QR setup expired. Start again to get a new code.'
+        ? t('The QR setup expired. Start again to get a new code.')
         : state === 'logged_out'
-          ? 'WhatsApp signed out this device. Link the account again.'
-          : 'WhatsApp could not connect. Check your connection, then try again.'))
+          ? t('WhatsApp signed out this device. Link the account again.')
+          : t('WhatsApp could not connect. Check your connection, then try again.')))
     : '';
   const startAgain = canRestart && (
     <Button
@@ -258,7 +294,7 @@ export function WhatsAppSetup({
       onClick={() => void restart()}
       disabled={busy || restarting || !link?.pairingId}
     >
-      {restarting ? 'Preparing connection…' : 'Start again'}
+      {restarting ? t('Preparing connection…') : t('Start again')}
     </Button>
   );
   const footer = (
@@ -266,7 +302,7 @@ export function WhatsAppSetup({
       <span>
         {step === 'done' && (
           <>
-            Linkoo’s number
+            {t('Linkoo’s number')}
             <br />
             <strong>{accountHandle}</strong> · {accountName}
           </>
@@ -274,11 +310,11 @@ export function WhatsAppSetup({
       </span>
       {onDisconnect && (
         <Button type="button" variant="ghost" disabled={busy || restarting} onClick={onDisconnect}>
-          Disconnect
+          {t('Disconnect')}
         </Button>
       )}
       <Button type="button" onClick={onDone}>
-        Done
+        {t('Done')}
       </Button>
     </div>
   );
@@ -294,12 +330,18 @@ export function WhatsAppSetup({
           }}
         >
           <p>
-            <strong>How it works.</strong> Linkoo links to your WhatsApp the way WhatsApp Web does. You
-            then chat with Linkoo in <strong>Message yourself</strong>, the chat with your own number.
+            {rich(
+              t(
+                '<b>How it works.</b> Linkoo links to your WhatsApp the way WhatsApp Web does. You then chat with Linkoo in <b>Message yourself</b>, the chat with your own number.',
+              ),
+            )}
           </p>
           <p>
-            <strong>Good to know.</strong> Your phone won’t notify you when Linkoo replies there. If
-            you want notifications, link a second number instead.
+            {rich(
+              t(
+                '<b>Good to know.</b> Your phone won’t notify you when Linkoo replies there. If you want notifications, link a second number instead.',
+              ),
+            )}
           </p>
           <label className="channel-policy whatsapp-consent">
             <Checkbox
@@ -309,26 +351,32 @@ export function WhatsAppSetup({
               onChange={(event) => setPolicy(event.target.checked)}
             />
             <span>
-              WhatsApp doesn’t officially support this kind of link, so there’s a small risk your
-              account gets restricted. I accept this and the{' '}
-              <a
-                href="https://www.whatsapp.com/legal/terms-of-service"
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                WhatsApp terms
-              </a>
-              .
+              {rich(
+                t(
+                  'WhatsApp doesn’t officially support this kind of link, so there’s a small risk your account gets restricted. I accept this and the {terms}.',
+                ),
+                {
+                  terms: (
+                    <a
+                      href="https://www.whatsapp.com/legal/terms-of-service"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {t('WhatsApp terms')}
+                    </a>
+                  ),
+                },
+              )}
             </span>
           </label>
           <div className="channel-wizard-actions">
             <Button type="submit" disabled={busy || !ready || !policy}>
-              {busy ? 'Preparing connection…' : 'Show QR code'}
+              {busy ? t('Preparing connection…') : t('Show QR code')}
             </Button>
           </div>
           {onCloud && (
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onCloud}>
-              Use Meta Cloud API instead
+              {t('Use Meta Cloud API instead')}
             </Button>
           )}
         </form>
@@ -339,19 +387,19 @@ export function WhatsAppSetup({
               <span className="whatsapp-step-marker">
                 {step === 'linked' ? <Check size={14} aria-hidden="true" /> : 1}
               </span>
-              <span>Open WhatsApp on your phone.</span>
+              <span>{t('Open WhatsApp on your phone.')}</span>
             </li>
             <li>
               <span className="whatsapp-step-marker">
                 {step === 'linked' ? <Check size={14} aria-hidden="true" /> : 2}
               </span>
               <div>
-                Go to <strong>Linked devices</strong>.
+                {rich(t('Go to <b>Linked devices</b>.'))}
                 <dl className="whatsapp-paths">
                   <dt>iPhone</dt>
-                  <dd>Settings → Linked Devices</dd>
+                  <dd>{t('Settings → Linked Devices')}</dd>
                   <dt>Android</dt>
-                  <dd>Three-dot menu → Linked devices</dd>
+                  <dd>{t('Three-dot menu → Linked devices')}</dd>
                 </dl>
               </div>
             </li>
@@ -359,9 +407,7 @@ export function WhatsAppSetup({
               <span className="whatsapp-step-marker">
                 {step === 'linked' ? <Check size={14} aria-hidden="true" /> : 3}
               </span>
-              <span>
-                Tap <strong>Link a device</strong> and scan this code.
-              </span>
+              <span>{rich(t('Tap <b>Link a device</b> and scan this code.'))}</span>
             </li>
           </ol>
           <section
@@ -377,7 +423,7 @@ export function WhatsAppSetup({
                   size={128}
                   marginSize={0}
                   level="M"
-                  title="Link WhatsApp to Linkoo"
+                  title={t('Link WhatsApp to Linkoo')}
                 />
               ) : (
                 <LoaderCircle className="whatsapp-spinner" size={28} aria-hidden="true" />
@@ -385,7 +431,7 @@ export function WhatsAppSetup({
             </Viewfinder>
             {step === 'linked' ? (
               <p className="whatsapp-pill" role="status">
-                Linked as {accountName}
+                {t('Linked as {name}', { name: accountName })}
               </p>
             ) : problem ? (
               <p className="whatsapp-pill" role="status">
@@ -393,25 +439,25 @@ export function WhatsAppSetup({
               </p>
             ) : rescan ? (
               <p className="whatsapp-pill" role="status" data-attention>
-                WhatsApp asked to scan again. Scan this new code.
+                {t('WhatsApp asked to scan again. Scan this new code.')}
               </p>
             ) : (
               <Waiting>
                 {qr && state === 'awaiting_scan'
-                  ? 'Waiting for you to scan…'
+                  ? t('Waiting for you to scan…')
                   : sawCode.current
-                    ? 'Linking your WhatsApp…'
-                    : 'Connecting to WhatsApp…'}
+                    ? t('Linking your WhatsApp…')
+                    : t('Connecting to WhatsApp…')}
               </Waiting>
             )}
           </section>
           {step === 'linked' ? (
-            <p className="whatsapp-setup-hint">Moving on to step 2…</p>
+            <p className="whatsapp-setup-hint">{t('Moving on to step 2…')}</p>
           ) : startAgain ? (
             <div className="channel-wizard-actions">{startAgain}</div>
           ) : (
             link?.pairingId && (
-              <p className="whatsapp-setup-hint">Closing this window cancels setup.</p>
+              <p className="whatsapp-setup-hint">{t('Closing this window cancels setup.')}</p>
             )
           )}
         </>
@@ -420,13 +466,13 @@ export function WhatsAppSetup({
           {step === 'hello' && (
             <div className="whatsapp-number">
               <span>
-                <strong>Linkoo’s number:</strong> {accountHandle} · {accountName}
+                <strong>{t('Linkoo’s number:')}</strong> {accountHandle} · {accountName}
               </span>
               {onPhone && !pairing && (
                 <span>
-                  Not your own number?{' '}
+                  {t('Not your own number?')}{' '}
                   <button type="button" disabled={busy} onClick={() => void pairPhone()}>
-                    Pair your phone
+                    {t('Pair your phone')}
                   </button>
                 </span>
               )}
@@ -436,11 +482,11 @@ export function WhatsAppSetup({
             <h3>
               {step === 'hello'
                 ? pairing
-                  ? 'Pair your phone'
-                  : 'Now say hi to Linkoo'
+                  ? t('Pair your phone')
+                  : t('Now say hi to Linkoo')
                 : paired
-                  ? 'Your phone is paired'
-                  : 'Linkoo got your message'}
+                  ? t('Your phone is paired')
+                  : t('Linkoo got your message')}
             </h3>
             <Viewfinder done={step === 'done'}>
               {(pairing ? phoneUrl : chatUrl) ? (
@@ -450,7 +496,11 @@ export function WhatsAppSetup({
                   size={128}
                   marginSize={0}
                   level="H"
-                  title={pairing ? 'Pair your phone with Linkoo' : 'Open your Linkoo chat in WhatsApp'}
+                  title={
+                    pairing
+                      ? t('Pair your phone with Linkoo')
+                      : t('Open your Linkoo chat in WhatsApp')
+                  }
                   imageSettings={{ src: '/favicon.svg', height: 32, width: 32, excavate: true }}
                 />
               ) : (
@@ -460,36 +510,41 @@ export function WhatsAppSetup({
             {step === 'done' ? (
               paired ? (
                 <p>
-                  Linkoo replies from <strong>{accountHandle}</strong>, so you get notifications like
-                  any other chat.
+                  {rich(
+                    t(
+                      'Linkoo replies from <b>{handle}</b>, so you get notifications like any other chat.',
+                      { handle: accountHandle ?? '' },
+                    ),
+                  )}
                 </p>
               ) : (
                 <p>
-                  You’re all set. Keep chatting with Linkoo in <strong>Message yourself</strong>.
+                  {rich(t('You’re all set. Keep chatting with Linkoo in <b>Message yourself</b>.'))}
                 </p>
               )
             ) : (
               <>
                 <ol className="whatsapp-hello-steps">
                   <li>
-                    <span>1</span>Scan with camera
+                    <span>1</span>
+                    {t('Scan with camera')}
                   </li>
                   <li>
                     <span>2</span>
-                    {pairing ? 'Send the code' : 'Open WhatsApp'}
+                    {pairing ? t('Send the code') : t('Open WhatsApp')}
                   </li>
                   <li>
                     <span>3</span>
-                    {pairing ? 'Chat with Linkoo' : 'Send “hi”'}
+                    {pairing ? t('Chat with Linkoo') : t('Send “hi”')}
                   </li>
                 </ol>
                 {pairingExpired ? (
                   <p className="whatsapp-pill" role="status">
-                    The code expired
+                    {t('The code expired')}
                   </p>
                 ) : (
                   <Waiting>
-                    {pairing ? 'Waiting for your phone…' : 'Waiting for your message…'}
+                    {pairing ? t('Waiting for your phone…') : t('Waiting for your message…')}
                   </Waiting>
                 )}
               </>
@@ -497,35 +552,38 @@ export function WhatsAppSetup({
           </section>
           {step === 'hello' && pairing ? (
             <p className="whatsapp-setup-hint">
-              Scan with the phone you’ll chat from. The code works for 15 minutes.
+              {t('Scan with the phone you’ll chat from. The code works for 15 minutes.')}
               <br />
               {pairingExpired && (
                 <>
                   <button type="button" disabled={busy} onClick={() => void pairPhone()}>
-                    Get a new code
+                    {t('Get a new code')}
                   </button>
                   {' · '}
                 </>
               )}
               <button type="button" onClick={() => setPairing(false)}>
-                Using your own number? Go back
+                {t('Using your own number? Go back')}
               </button>
             </p>
           ) : (
             chatUrl &&
             (step === 'done' ? (
               <a className="whatsapp-setup-link" href={chatUrl} target="_blank" rel="noreferrer">
-                Open WhatsApp on your computer
+                {t('Open WhatsApp on your computer')}
               </a>
             ) : (
               <p className="whatsapp-setup-hint">
-                You can also say hi in <strong>Message yourself</strong>
-                <br />
-                on your phone or{' '}
-                <a href={chatUrl} target="_blank" rel="noreferrer">
-                  open WhatsApp on your computer
-                </a>
-                .
+                {rich(
+                  t('You can also say hi in <b>Message yourself</b> on your phone or {computer}.'),
+                  {
+                    computer: (
+                      <a href={chatUrl} target="_blank" rel="noreferrer">
+                        {t('open WhatsApp on your computer')}
+                      </a>
+                    ),
+                  },
+                )}
               </p>
             ))
           )}
@@ -539,17 +597,18 @@ export function WhatsAppSetup({
                     size={152}
                     marginSize={4}
                     level="M"
-                    title="Open WhatsApp on your other phone"
+                    title={t('Open WhatsApp on your other phone')}
                   />
                 </div>
                 <p>
-                  Scan with your other phone and send the message that opens. The code works for 15
-                  minutes.
+                  {t(
+                    'Scan with your other phone and send the message that opens. The code works for 15 minutes.',
+                  )}
                 </p>
               </div>
             ) : (
               <>
-                {setup?.pairedUser && <p>Also from {setup.pairedUser}.</p>}
+                {setup?.pairedUser && <p>{t('Also from {name}.', { name: setup.pairedUser })}</p>}
                 {onPhone && (
                   <Button
                     type="button"
@@ -558,7 +617,7 @@ export function WhatsAppSetup({
                     disabled={busy}
                     onClick={async () => setPhoneUrl(await onPhone())}
                   >
-                    Write from another phone
+                    {t('Write from another phone')}
                   </Button>
                 )}
               </>
@@ -576,8 +635,8 @@ export function WhatsAppSetup({
           ) : (
             <Waiting>
               {state === 'disconnected'
-                ? (link?.error ?? 'WhatsApp is disconnected. Linkoo is trying to connect again.')
-                : 'Connecting to WhatsApp…'}
+                ? (link?.error ?? t('WhatsApp is disconnected. Linkoo is trying to connect again.'))
+                : t('Connecting to WhatsApp…')}
             </Waiting>
           )}
           <div className="channel-wizard-actions">
@@ -588,7 +647,7 @@ export function WhatsAppSetup({
                 disabled={busy || restarting}
                 onClick={onDisconnect}
               >
-                Disconnect
+                {t('Disconnect')}
               </Button>
             )}
             {startAgain}
