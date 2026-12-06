@@ -3,21 +3,14 @@ import Foundation
 import UIKit
 
 enum AppConfig {
-    static let serverURL: URL = {
-        var raw = Bundle.main.object(forInfoDictionaryKey: "LinkooServerURL") as? String ?? ""
-        #if DEBUG
-        if let override = ProcessInfo.processInfo.environment["LINKOO_SERVER_URL"], !override.isEmpty {
-            raw = override
-        }
-        #endif
-        return URL(string: raw) ?? URL(string: "https://example.invalid")!
-    }()
+    static var serverURL: URL? { ServerStore.stored }
 
     static let userAgentToken = "LinkooApp/1"
 
     static func isSameOrigin(scheme: String, host: String, port: Int) -> Bool {
-        let server = serverURL
-        guard let serverScheme = server.scheme?.lowercased(), let serverHost = server.host?.lowercased() else {
+        guard let server = serverURL,
+              let serverScheme = server.scheme?.lowercased(),
+              let serverHost = server.host?.lowercased() else {
             return false
         }
         return scheme.lowercased() == serverScheme

@@ -10,17 +10,25 @@ struct WebViewContainer: UIViewRepresentable {
 
 struct ContentView: View {
     @StateObject private var controller = WebController()
+    @ObservedObject private var store = ServerStore.shared
 
     var body: some View {
         ZStack {
             Color(Brand.background).ignoresSafeArea()
-            WebViewContainer(webView: controller.webView)
-                .opacity(controller.isLoaded ? 1 : 0)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .ignoresSafeArea(.keyboard)
-            if !controller.isLoaded {
+            if store.url == nil {
+                ServerSetupView(initial: ServerStore.prefill) { url in
+                    ServerStore.shared.save(url)
+                    controller.load()
+                }
+            } else {
+                WebViewContainer(webView: controller.webView)
+                    .opacity(controller.isLoaded ? 1 : 0)
+                    .ignoresSafeArea(.container, edges: .bottom)
+                    .ignoresSafeArea(.keyboard)
+            }
+            if store.url != nil && !controller.isLoaded {
                 if controller.hasFailed {
-                    ConnectionErrorView(onRetry: controller.retry)
+                    ConnectionErrorView(onRetry: controller.retry, onChangeServer: controller.resetServer)
                 } else {
                     Image("BrandMark")
                         .resizable()
@@ -34,6 +42,7 @@ struct ContentView: View {
 
 struct ConnectionErrorView: View {
     let onRetry: () -> Void
+    let onChangeServer: () -> Void
 
     var body: some View {
         VStack(spacing: 16) {
@@ -50,6 +59,7 @@ struct ConnectionErrorView: View {
                 .multilineTextAlignment(.center)
             Button("Reintentar", action: onRetry)
                 .buttonStyle(.borderedProminent)
+            Button("Cambiar servidor", action: onChangeServer)
         }
         .padding(32)
     }
