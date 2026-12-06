@@ -33,11 +33,21 @@ Fuente de verdad de lo que falta. **Al liberar algo a `main` de `origin`, se bor
 - [ ] Borrar `src/server/turn-manage.ts.bak`, commiteado por error en `9a885ab`.
 - [ ] Restos de n8n: `NOD_FEEDBACK_URL` de n8n en el `.env.example` de la raíz; correo de privacidad de n8n en mensajes de `src/server/onboarding-profile.ts`; links `nod.n8n.io` en `src/providers/attribution.ts`; Composio sigue vía n8n. Ver [[Privacidad, telemetría y soporte]].
 
-## App iOS y español (nuevo)
-- [ ] Live Activities / isla dinámica: primero la llamada, luego tareas y aprobaciones con push. Ver [[App iOS nativa]].
+## App Store y push (nuevo, 2026-12-06)
+Ver [[Preparación App Store]] y [[Notificaciones push]].
+- [ ] **BLOQUEA el envío**: servidor demo + token para App Review (guía 2.1).
+- [ ] **BLOQUEA el envío**: publicar las páginas de privacidad y términos en las URL de linking.com.mx tras revisión de un abogado (borradores en `docs/legal/`).
+- [ ] **BLOQUEA el envío**: decidir cómo llegan a Linking los reportes de contenido (correo a hola@linking.com.mx o servicio central de Linking).
+- [ ] **BLOQUEA el primer VPS de cliente**: relay central de Linking que guarde la llave APNs.
+- [ ] Subir 1.0 a TestFlight / App Store con nota de revisión "para distribución no listada" y luego pedir la distribución no listada.
+- [ ] Opcional para reforzar la guía 4.2: widget o atajo de Siri.
+- [ ] Revisar tras usar: posible doble push cuando un turno pasa a tarea; no se envía push al esperar credenciales (`waiting_reason='credentials'`); "Eliminar mis datos" deja `dataRoot/codex` (puede tener el acceso de ChatGPT): verificar y borrar; se recomienda reiniciar el servidor tras borrar datos.
+- [ ] Los fallos de envío de push (`logFailure`) no se ven desde el listener de `turnSettled`: agregar log visible si hace falta depurar.
+
+## App iOS y español
+- [ ] Live Activities / isla dinámica: primero la llamada, luego tareas y aprobaciones (el push base ya está liberado, ver [[Notificaciones push]]). Ver [[App iOS nativa]].
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
-- [ ] Firma y distribución en App Store (TestFlight). Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].
 - [ ] Títulos de aprobación dinámicos (de apps conectadas o del modelo) siguen en inglés. Ver [[Interfaz en español (es-MX)]].
 - [ ] Opcional: traducir `docs/`. Ver [[Interfaz en español (es-MX)]].

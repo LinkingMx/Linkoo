@@ -31,5 +31,16 @@ Solución:
 - Diseño: campo con borde, esquinas rectas, botón tinta. Validado por el dueño.
 - Para clientes, la dirección es la de Tailscale del VPS (ver [[Despliegue en VPS]]).
 
+## Notificaciones push (liberado 2026-12-06)
+Push nativo por APNs. Detalle en [[Notificaciones push]]. Lado iOS: `ios/Linkoo/Push.swift`, `ios/Linkoo/Linkoo.entitlements` (`aps-environment` por configuración). Los avisos no aparecen como banner con la app en primer plano, la insignia se limpia al abrir y "Cambiar servidor" da de baja el dispositivo antes de cambiar. Verificado de punta a punta en el iPhone del dueño (sandbox).
+
+## Ícono de app (liberado 2026-12-06)
+- `ios/Linkoo/AppIcon.icon`: documento de Icon Composer por capas, construido a partir de `RobotPixels` (grupos: rayos, ojos, cuerpo del robot con pantalla). Reemplaza al `AppIcon.appiconset`, ya borrado.
+- Claro: fondo crema. Oscuro: fondo noche con el robot crema. Las variantes clara-tintada y "clear" las genera iOS (Liquid Glass).
+- Se verificó renderizando con `ictool`.
+
+## Preparación para App Store
+Auditoría contra las App Review Guidelines (actualizadas el 2026-10-16) y correcciones ya liberadas: reporte de respuestas, consentimiento de datos de IA, "Eliminar mis datos", enlaces legales y limpieza. Detalle y pendientes en [[Preparación App Store]]. También: en iOS el texto del menú de pulsación larga de un mensaje ya no es seleccionable (`src/web/linking.css` y se limpia la selección al abrirlo).
+
 ## Pendiente
-Distribución y firma (TestFlight / App Store), Live Activities y QR: ver [[Pendientes]].
+Envío a TestFlight / App Store, Live Activities y QR: ver [[Pendientes]].

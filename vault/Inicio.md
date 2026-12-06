@@ -26,6 +26,8 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 - [[Marca e interfaz]]
 - [[PWA y teclado móvil]]: teclado nativo en la PWA de iPhone (liberado).
 - [[App iOS nativa]]: envoltura WKWebView, hápticos, teclado suave, conexión al servidor (liberado).
+- [[Notificaciones push]]: push nativo por APNs (liberado).
+- [[Preparación App Store]]: auditoría de App Review y correcciones; envío pendiente.
 - [[Interfaz en español (es-MX)]]: traducción completa y kit de actualización (liberado).
 - [[Privacidad, telemetría y soporte]]
 - [[Avatar y header del chat]]

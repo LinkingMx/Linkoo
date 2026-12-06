@@ -106,6 +106,27 @@ Posteriores a la medición de arriba (que no los incluye). Detalle en [[Interfaz
 - **~200 archivos upstream en `src/web`, `src/server` y `src/shared` llevan envolturas `t()` / `tc()` / `tn()`.** Riesgo: **alto y recurrente**: habrá conflictos donde upstream edite esas líneas. Resolver con las reglas de `scripts/linkoo-upgrade.sh` (rerere activado) y correr `scripts/linkoo-i18n-audit.ts --since <ref>` para textos nuevos o sin envolver.
 - Teclado: `src/web/hooks/use-keyboard-viewport.ts` y `src/web/linking.css` (más `ios/Linkoo/WebController.swift`, propio). Riesgo: medio-bajo.
 
+## Push, ícono y preparación App Store (2026-12-06)
+Ver [[Notificaciones push]] y [[Preparación App Store]].
+
+**Archivos propios de Linkoo (riesgo: bajo, nuevos):**
+- Push: `src/ports/push.ts`, `src/providers/apns/{token,push}.ts`, `src/server/push.ts`, `src/web/lib/native-push.ts`, `src/web/components/native-push-settings.tsx`, `ios/Linkoo/Push.swift`, `ios/Linkoo/Linkoo.entitlements`.
+- Ícono: `ios/Linkoo/AppIcon.icon` (reemplaza `AppIcon.appiconset`).
+- App Store: `src/server/content-reports.ts`, `src/web/components/report-response.tsx`, `src/web/components/ai-consent.tsx`, `src/server/delete-data.ts`, `src/web/components/delete-data-dialog.tsx`, `docs/legal/aviso-de-privacidad-linkoo.md`, `docs/legal/terminos-linkoo.md`.
+
+**Ediciones chicas a archivos upstream (riesgo de conflicto):**
+- `src/server/composition.ts`: registros de push, reportes y borrado (medio; archivo caliente).
+- `src/server/app.ts`: gancho de consentimiento de IA (medio-alto; archivo caliente).
+- `src/server/account-store.ts`: columna `ai_consent_at` (bajo).
+- `src/web/components/message.tsx`: opción "Reportar respuesta" en el menú (medio; caliente).
+- `src/web/components/account-settings.tsx`: ajustes de push, consentimiento y borrado (bajo-medio).
+- `src/web/components/n8n-canvas.tsx`: etiqueta "Abrir flujo de trabajo" (bajo).
+- `src/web/components/app-discovery-dialog.tsx`: URL de ejemplo neutra (bajo).
+- `src/web/components/browser-notifications.tsx`: rama nativa (bajo).
+- `src/web/app.tsx`: suscripción a `nod:focus-message` (medio; caliente).
+- Onboarding: paso de notificaciones (bajo-medio).
+- `src/shared/brand.ts` (propio) con los enlaces legales; `ios/Info.plist` (`ITSAppUsesNonExemptEncryption`); `src/web/linking.css` (texto no seleccionable).
+
 ## Archivos calientes
 
 Conteo real: `git log --oneline nod-v0.10.2..nod-v0.10.8 -- <archivo>` (único rango disponible, 6 tags; 108 commits upstream totales).
