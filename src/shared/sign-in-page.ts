@@ -1,3 +1,4 @@
+import { locale, t } from './i18n.ts';
 export function signInPage(succeeded: boolean, nonce: string, provider?: 'ChatGPT' | 'OpenRouter') {
   return {
     headers: {
@@ -7,11 +8,11 @@ export function signInPage(succeeded: boolean, nonce: string, provider?: 'ChatGP
       'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
     },
     html: `<!doctype html>
-<html lang="en">
+<html lang="${locale()}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${succeeded ? 'Signed in' : 'Sign-in failed'} · Linkoo</title>
+  <title>${succeeded ? t('Signed in') : t('Sign-in failed')} · Linkoo</title>
   <style nonce="${nonce}">
     :root { color-scheme: light dark; --background: #fdfcfe; --foreground: #211c28; --muted: #6d6273; }
     * { box-sizing: border-box; }
@@ -30,9 +31,9 @@ export function signInPage(succeeded: boolean, nonce: string, provider?: 'ChatGP
 <body>
   <main aria-labelledby="title">
     <div class="brand"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10" stroke="currentColor" stroke-width="4"/><circle cx="25" cy="6" r="4" fill="#ff91ac"/></svg><span>Linkoo</span></div>
-    <h1 id="title">${succeeded ? `${provider ?? 'Your model'} is connected` : 'Sign-in didn’t finish'}</h1>
-    <p>${succeeded ? 'You can close this tab and return to Linkoo.' : 'Return to Linkoo and try connecting again.'}</p>
-    ${succeeded ? '<button type="button" id="close">Close page</button>' : ''}
+    <h1 id="title">${succeeded ? (provider ? t('{provider} is connected', { provider }) : t('Your model is connected')) : t('Sign-in didn’t finish')}</h1>
+    <p>${succeeded ? t('You can close this tab and return to Linkoo.') : t('Return to Linkoo and try connecting again.')}</p>
+    ${succeeded ? `<button type="button" id="close">${t('Close page')}</button>` : ''}
   </main>
   <script nonce="${nonce}">
     try { history.replaceState(null, '', location.pathname); } catch {}

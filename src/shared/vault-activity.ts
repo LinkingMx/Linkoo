@@ -1,4 +1,5 @@
 import type { VaultActivityEntry, VaultActivityReason } from './contracts';
+import { t } from './i18n.ts';
 
 export const vaultReasons: Record<VaultActivityReason, string> = {
   owner: 'You requested it',
@@ -29,7 +30,7 @@ function site(origin: string) {
   try {
     return new URL(origin).host.replace(/^www\./, '');
   } catch {
-    return 'Website';
+    return t('Website');
   }
 }
 
@@ -39,22 +40,28 @@ export function vaultActivityTitle(entry: VaultActivityEntry, locale?: string) {
   const card = entry.itemKind === 'card';
   switch (entry.action) {
     case 'card':
-      return `Submitted card for ${amount}at ${where}`;
+      return t('Submitted card for {amount}at {where}', { amount, where });
     case 'uncertain':
-      return `Result unknown at ${where}`;
+      return t('Result unknown at {where}', { where });
     case 'permission':
-      return card ? 'Changed payment permission' : `Changed access to ${where}`;
+      return card ? t('Changed payment permission') : t('Changed access to {where}', { where });
     case 'reveal':
-      return card ? 'Revealed a saved card value' : `Revealed a saved value for ${where}`;
+      return card
+        ? t('Revealed a saved card value')
+        : t('Revealed a saved value for {where}', { where });
     case 'session':
-      return `Opened a saved session on ${where}`;
+      return t('Opened a saved session on {where}', { where });
     case 'code':
-      return `Entered a code on ${where}`;
+      return t('Entered a code on {where}', { where });
     case 'held':
-      return card ? `Didn’t pay at ${where}` : `Didn’t sign in to ${where}`;
+      return card
+        ? t('Didn’t pay at {where}', { where })
+        : t('Didn’t sign in to {where}', { where });
     case 'asked':
-      return card ? `Asked to pay ${amount}at ${where}` : `Asked to sign in to ${where}`;
+      return card
+        ? t('Asked to pay {amount}at {where}', { amount, where })
+        : t('Asked to sign in to {where}', { where });
     default:
-      return `Submitted a login to ${where}`;
+      return t('Submitted a login to {where}', { where });
   }
 }

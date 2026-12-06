@@ -1,3 +1,4 @@
+import { t } from './i18n.ts';
 type AuthenticatorAlgorithm = 'SHA1' | 'SHA256' | 'SHA512';
 
 interface AuthenticatorParameters {
@@ -71,7 +72,7 @@ export function authenticatorKey(value: string) {
 
 export function authenticatorParameters(key: string): AuthenticatorParameters {
   const normalized = authenticatorKey(key);
-  if (!normalized) throw new Error('The authenticator key is invalid.');
+  if (!normalized) throw new Error(t('The authenticator key is invalid.'));
   const url = new URL(normalized);
   return {
     secret: decode(url.searchParams.get('secret')!),

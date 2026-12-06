@@ -1,3 +1,4 @@
+import { t, tn } from './i18n.ts';
 export interface ModelFailureSummary {
   kind: 'credits_depleted' | 'zero_quota' | 'daily_quota' | 'tpm_limit' | 'rate_limit';
   title: string;
@@ -7,7 +8,7 @@ export interface ModelFailureSummary {
   details: string;
 }
 
-function formatRetryDelay(retryAfterMs?: number) {
+function formatRetryDelay(retryAfterMs?: number, localized = false) {
   const seconds = (retryAfterMs ?? 0) / 1000;
   if (!seconds) return '';
   const amount =
@@ -18,6 +19,14 @@ function formatRetryDelay(retryAfterMs?: number) {
         : seconds < 172800
           ? Math.ceil(seconds / 3600)
           : Math.ceil(seconds / 86400);
+  if (localized)
+    return seconds < 60
+      ? tn('about {count} second', 'about {count} seconds', amount)
+      : seconds < 3600
+        ? tn('about {count} minute', 'about {count} minutes', amount)
+        : seconds < 172800
+          ? tn('about {count} hour', 'about {count} hours', amount)
+          : tn('about {count} day', 'about {count} days', amount);
   const unit =
     seconds < 60 ? 'second' : seconds < 3600 ? 'minute' : seconds < 172800 ? 'hour' : 'day';
   return `about ${amount} ${unit}${amount === 1 ? '' : 's'}`;
@@ -83,9 +92,10 @@ export function describeModelFailure(text: string): ModelFailureSummary | undefi
   if (quota?.kind === 'credits_depleted') {
     return {
       kind: 'credits_depleted',
-      title: 'Prepayment credits depleted',
-      guidance:
+      title: t('Prepayment credits depleted'),
+      guidance: t(
         'This account has no prepayment credits. Add credits with the provider or choose another connection.',
+      ),
       model,
       status,
       details,
@@ -94,22 +104,28 @@ export function describeModelFailure(text: string): ModelFailureSummary | undefi
   if (quota?.kind === 'zero_quota') {
     return {
       kind: 'zero_quota',
-      title: 'No quota for this model',
-      guidance:
+      title: t('No quota for this model'),
+      guidance: t(
         'This account has no quota for this model. Check its access with the provider or choose another model.',
+      ),
       model,
       status,
       details,
     };
   }
   if (quota?.kind === 'daily_quota') {
-    const wait = formatRetryDelay(quota.retryAfterMs);
+    const wait = formatRetryDelay(quota.retryAfterMs, true);
     return {
       kind: 'daily_quota',
-      title: 'Daily quota reached',
+      title: t('Daily quota reached'),
       guidance: wait
-        ? `The provider’s retry delay is ${wait}. Check its daily limit or choose another model.`
-        : 'Check this connection’s daily limit or choose another model.',
+        ? t(
+            'The provider’s retry delay is {wait}. Check its daily limit or choose another model.',
+            {
+              wait,
+            },
+          )
+        : t('Check this connection’s daily limit or choose another model.'),
       model,
       status,
       details,
@@ -118,8 +134,10 @@ export function describeModelFailure(text: string): ModelFailureSummary | undefi
   if (isTpm) {
     return {
       kind: 'tpm_limit',
-      title: 'Tokens-per-minute limit exceeded',
-      guidance: 'Shorten the conversation or choose a model with a higher tokens-per-minute limit.',
+      title: t('Tokens-per-minute limit exceeded'),
+      guidance: t(
+        'Shorten the conversation or choose a model with a higher tokens-per-minute limit.',
+      ),
       model,
       status,
       details,
@@ -127,9 +145,10 @@ export function describeModelFailure(text: string): ModelFailureSummary | undefi
   }
   return {
     kind: 'rate_limit',
-    title: 'Rate limit reached',
-    guidance:
+    title: t('Rate limit reached'),
+    guidance: t(
       'The provider rejected this request due to rate or quota limits. Wait a moment and try again, or choose another model.',
+    ),
     model,
     status,
     details,
