@@ -26,6 +26,6 @@ Recomendada: **App Store no listada** (solo por enlace; pasa la revisión comple
 ## Pendiente
 - Bloquea el envío: servidor demo + token para App Review (2.1); publicar privacidad y términos tras revisión legal; decidir cómo llegan los reportes a Linking.
 - Subir 1.0 a TestFlight / App Store con la nota "para distribución no listada" y pedir la distribución no listada.
-- 4.2: ya hay widget (pendiente de validar) y una pantalla nativa de Ajustes SwiftUI (validada; ver [[App iOS nativa]]), que refuerza el valor nativo; atajo de Siri opcional. Por CallKit hay que excluir China continental en App Store Connect.
+- 4.2: ya hay widget (validado por el dueño) y una pantalla nativa de Ajustes SwiftUI (validada; ver [[App iOS nativa]]), que refuerza el valor nativo; atajo de Siri en pausa. Por CallKit hay que excluir China continental en App Store Connect.
 - "Eliminar mis datos" deja `dataRoot/codex`: verificar y borrar; reiniciar el servidor tras borrar.
 - Lista completa en [[Pendientes]].

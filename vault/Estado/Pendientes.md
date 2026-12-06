@@ -48,12 +48,6 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] El dueño: borrar el archivo .p8 de Descargas de la Mac y guardarlo en su gestor de contraseñas.
 
 ## App iOS y español
-- [ ] Validar en el iPhone el widget "Pregúntale a Linkoo" (pequeño, mediano, pantalla de bloqueo; accesos cámara, fotos, voz, llamar) y la recuperación automática de conexión (volver a primer plano, banner "Sin conexión · Reintentar", recarga si muere el proceso web). Ver [[App iOS nativa]].
-- [ ] Llamada nativa: configurar servidores STUN/TURN (hoy no hay ICE servers; funciona, pero puede fallar en redes restrictivas). Ver [[Voz en vivo]].
-- [ ] Llamada nativa: el mensaje de error en la barra de llamada se trunca con "…"; mostrar el texto completo (envolver o tooltip). Ver [[Voz en vivo]].
-- [ ] Siguiente función nativa: atajo de Siri. Ver [[App iOS nativa]].
-- [ ] Ramas remotas por borrar (requiere aprobación del dueño): `feat/ios-splash`, `docs/cierre-2026-12-06`, `docs/splash`, `feat/ios-share`, `feat/notif-reply`, `docs/ios-nativo-plus`, `feat/ios-settings`, `docs/notif-reply`, `docs/ios-settings` (`feat/ios-share`, `feat/notif-reply` y `feat/ios-settings` ya están en `main`).
-- [ ] Baja prioridad: interruptores de notificación por tipo de evento en Ajustes nativos; requiere cambio en el servidor (hoy solo guarda horas de silencio). Ver [[App iOS nativa]].
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].
@@ -75,3 +69,10 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 Por decisión del dueño (2026-12-05) lo móvil queda en pausa: se considera suficiente por ahora y el foco está en lo demás. No se borra; se retoma solo si el dueño lo pide. Ver [[Decisiones]].
 - [ ] Header móvil (liberado y verificado a ~556 px): falta revisar 320 y 375 px con las 3 acciones (la tercera podría envolver) y el orden de tabulación (acciones antes que menú en el DOM). Ver [[Avatar y header del chat]].
 - [ ] **¿Ícono de app (PWA) en variante oscura?** Los PNG de pantalla de inicio no pueden seguir el tema; hoy son la variante clara (cumple el brand book). Se puede hacer una variante oscura (contorno blanco, pantalla oscura, como la referencia de marca) si el dueño la quiere. Ver [[Marca e interfaz]].
+
+## Más adelante / en pausa
+Por decisión del dueño (2026-12-06) no hacen falta por ahora; se retoman solo si el dueño lo pide. Ver [[Decisiones]].
+- [ ] Atajo de Siri. Ver [[App iOS nativa]].
+- [ ] Llamada nativa: mostrar el texto completo del error en la barra de llamada (hoy se trunca con "…"). Ver [[Voz en vivo]].
+- [ ] Llamada nativa: servidores STUN/TURN (hoy no hay ICE servers; funciona, pero puede fallar en redes restrictivas). Ver [[Voz en vivo]].
+- [ ] Interruptores de notificación por tipo de evento en Ajustes nativos (requiere cambio en el servidor, que hoy solo guarda horas de silencio). Ver [[App iOS nativa]].

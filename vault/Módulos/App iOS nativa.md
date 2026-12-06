@@ -50,10 +50,10 @@ Commit `346693ed`. Estado: en `main` (vía `feat/ios-share`, `8a11e5dc`), desple
 Extensión de compartir con envío directo (target `LinkooShare`). App Group `group.<bundle>` y credencial en Keychain compartido, sincronizada desde la cookie de acceso de la web. La hoja SwiftUI sigue el estilo Linking: "VAS A ENVIAR", "¿QUÉ HAGO CON ESTO?", sugerencias en chips que se envuelven, botón inferior "Enviar a Linkoo" y "Te avisaremos cuando Linkoo termine". Sube por `/api/uploads` y `/api/messages`; al terminar llega el push "Linkoo te respondió". Commits `3f30b85f`, `c2a7e59c`, `44593ebe`. **Validado por el dueño** en el iPhone (envío y push).
 
 ## Widget "Pregúntale a Linkoo" (2026-12-06)
-Widget de pantalla de inicio (pequeño, mediano) y de pantalla de bloqueo, inspirado en el de ChatGPT. Enlaces profundos `linkoo://ask|camera|photos|voice|call`; la cámara y el selector de fotos nativos adjuntan al compositor; puente web `window.linkooAction` / `window.linkooAttach`. Commits `29e24103`, `18bb95de`. **Pendiente de validar en el dispositivo** (ver [[Pendientes]]).
+Widget de pantalla de inicio (pequeño, mediano) y de pantalla de bloqueo, inspirado en el de ChatGPT. Enlaces profundos `linkoo://ask|camera|photos|voice|call`; la cámara y el selector de fotos nativos adjuntan al compositor; puente web `window.linkooAction` / `window.linkooAttach`. Commits `29e24103`, `18bb95de`. **VALIDADO por el dueño en el iPhone (2026-12-06), todas las acciones.**
 
 ## Recuperación automática de conexión (2026-12-06)
-Sin pull-to-refresh (ver [[Decisiones]]). Al volver a primer plano tras más de 5 s oculta y en el evento `online` se reconecta y se vuelven a pedir los datos; tras 5 s sin conexión aparece el banner "Sin conexión · Reintentar"; si el proceso de contenido del WKWebView muere, se recarga. Commit `7f4767b6`. Pendiente de validar en el dispositivo.
+Sin pull-to-refresh (ver [[Decisiones]]). Al volver a primer plano tras más de 5 s oculta y en el evento `online` se reconecta y se vuelven a pedir los datos; tras 5 s sin conexión aparece el banner "Sin conexión · Reintentar"; si el proceso de contenido del WKWebView muere, se recarga. Commit `7f4767b6`. **VALIDADA por el dueño en el iPhone (2026-12-06).**
 
 ## Llamada de voz nativa (2026-12-06)
 CallKit + Google WebRTC (paquete SPM `stasel/WebRTC` 158.0.0) + audio en segundo plano. La app nativa posee el audio; la web conserva la interfaz de llamada y las transcripciones mediante el puente `window.linkooCall`. Funciona con la pantalla bloqueada. Error encontrado y corregido: CallKit rechazaba las solicitudes (`CXErrorCodeRequestTransactionError`, sin permiso) hasta que `UIBackgroundModes` incluyó `voip` junto a `audio`. Commits `af31c8a3`, `7c5733b4`, `97aace36`, `62d79847` (detalle de error solo en debug), `3d729ae3`. **Validado por el dueño**: la llamada funciona. El tamaño de la app pasó de ~5 MB a ~18 MB (Debug). Nota App Store: por CallKit se excluye China continental. Ver [[Voz en vivo]].
@@ -68,7 +68,7 @@ Pantalla SwiftUI "Ajustes" en hoja con botón "Listo"; al cerrarse llama a `wind
 - **Privacidad**: consentimiento de IA con confirmación, datos de uso, enlaces de privacidad y términos, "Eliminar mis datos" (exige escribir ELIMINAR; luego borra la credencial del `SharedStore` y recarga).
 - **Acerca de**: versión, "Linkoo by Nod", soporte y licencias (Apache-2.0, WebRTC BSD, OFL).
 - Archivos: `ios/Linkoo/SettingsAPI.swift`, `SettingsModel.swift`, `SettingsView.swift` (más `WebController`, `ContentView`, `Push`, `AppConfig`); web `account-settings.tsx`, `app.tsx`, `native-push.ts`.
-- Límite conocido: no hay interruptores por tipo de evento porque el servidor no guarda ninguno (solo vista previa del dispositivo y horas de silencio); ver [[Pendientes]].
+- Límite conocido: no hay interruptores por tipo de evento porque el servidor no guarda ninguno (solo vista previa del dispositivo y horas de silencio); ver [[Pendientes]] (en pausa por decisión del dueño).
 
 ## Pendiente
-Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Siguiente: atajo de Siri. Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).
+Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Atajo de Siri, STUN/TURN, error completo en la llamada e interruptores por evento quedan en pausa (ver [[Pendientes]], "Más adelante / en pausa"). Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).
