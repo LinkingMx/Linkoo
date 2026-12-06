@@ -556,7 +556,7 @@
 			repositoryURL = "https://github.com/stasel/WebRTC";
 			requirement = {
 				kind = upToNextMajorVersion;
-				minimumVersion = 96.0.0;
+				minimumVersion = 158.0.0;
 			};
 		};
 /* End XCRemoteSwiftPackageReference section */
