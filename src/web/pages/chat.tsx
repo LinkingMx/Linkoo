@@ -85,6 +85,7 @@ import {
   type ChatReadCursor,
 } from '../lib/chat-unread';
 import { isNewMessage } from '../lib/smooth-replies';
+import { haptic } from '../lib/native-app';
 
 type ComposerReply = NonNullable<Message['replyTo']> & { answerQuestion?: true };
 type UnreadVisit = {
@@ -1054,6 +1055,23 @@ export function Chat({
       arrivals.current.keys.add(key);
     return arrivals.current.keys.has(key);
   };
+  const replyFeedback = useRef<{ threadId: string; seen: Set<string> }>({
+    threadId,
+    seen: new Set(),
+  });
+  if (replyFeedback.current.threadId !== threadId)
+    replyFeedback.current = { threadId, seen: new Set() };
+  useEffect(() => {
+    const since = arrivals.current.since;
+    if (since === null) return;
+    let replied = false;
+    for (const message of persistedMessages) {
+      if (message.role !== 'assistant' || replyFeedback.current.seen.has(message.id)) continue;
+      replyFeedback.current.seen.add(message.id);
+      if ((Date.parse(message.createdAt) || 0) > since) replied = true;
+    }
+    if (replied) haptic('soft');
+  }, [persistedMessages]);
   for (const id of streamTimes.current.keys())
     if (!streamIds.has(id)) streamTimes.current.delete(id);
   const codeRequests = new Set(

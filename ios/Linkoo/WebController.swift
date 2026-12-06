@@ -15,9 +15,11 @@ final class WebController: NSObject, ObservableObject {
         configuration.applicationNameForUserAgent = AppConfig.userAgentToken
         configuration.allowsInlineMediaPlayback = true
         configuration.mediaTypesRequiringUserActionForPlayback = []
+        let scripts = WKUserContentController()
+        configuration.userContentController = scripts
         webView = WKWebView(frame: .zero, configuration: configuration)
         super.init()
-        configuration.userContentController.add(self, name: "linkoo")
+        scripts.add(WeakScriptHandler(self), name: "linkoo")
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = false
@@ -172,6 +174,7 @@ extension WebController: WKUIDelegate {
 extension WebController: WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         let frame = message.frameInfo
+        print("LINKOO_BRIDGE", frame.isMainFrame, frame.securityOrigin.protocol, frame.securityOrigin.host, frame.securityOrigin.port, message.body)
         guard frame.isMainFrame,
               AppConfig.isSameOrigin(
                   scheme: frame.securityOrigin.protocol,
@@ -180,7 +183,7 @@ extension WebController: WKScriptMessageHandler {
               ),
               let body = message.body as? [String: Any],
               body["type"] as? String == "haptic" else { return }
-        Haptics.play(body["style"] as? String)
+        Haptics.play(body["style"] as? String, in: webView)
     }
 }
 
@@ -216,18 +219,42 @@ extension WebController: WKDownloadDelegate {
 }
 
 enum Haptics {
-    static func play(_ style: String?) {
+    static func play(_ style: String?, in view: UIView) {
         switch style {
-        case "light": UIImpactFeedbackGenerator(style: .light).impactOccurred()
-        case "medium": UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        case "heavy": UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-        case "soft": UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-        case "rigid": UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        case "selection": UISelectionFeedbackGenerator().selectionChanged()
-        case "success": UINotificationFeedbackGenerator().notificationOccurred(.success)
-        case "warning": UINotificationFeedbackGenerator().notificationOccurred(.warning)
-        case "error": UINotificationFeedbackGenerator().notificationOccurred(.error)
+        case "light": impact(.light, in: view)
+        case "medium": impact(.medium, in: view)
+        case "heavy": impact(.heavy, in: view)
+        case "soft": impact(.soft, in: view)
+        case "rigid": impact(.rigid, in: view)
+        case "selection":
+            let generator = UISelectionFeedbackGenerator(view: view)
+            generator.selectionChanged()
+        case "success": notify(.success, in: view)
+        case "warning": notify(.warning, in: view)
+        case "error": notify(.error, in: view)
         default: break
         }
+    }
+
+    private static func impact(_ style: UIImpactFeedbackGenerator.FeedbackStyle, in view: UIView) {
+        let generator = UIImpactFeedbackGenerator(style: style, view: view)
+        generator.impactOccurred()
+    }
+
+    private static func notify(_ type: UINotificationFeedbackGenerator.FeedbackType, in view: UIView) {
+        let generator = UINotificationFeedbackGenerator(view: view)
+        generator.notificationOccurred(type)
+    }
+}
+
+final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
+    private weak var target: WKScriptMessageHandler?
+
+    init(_ target: WKScriptMessageHandler) {
+        self.target = target
+    }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(userContentController, didReceive: message)
     }
 }

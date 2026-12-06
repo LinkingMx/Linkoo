@@ -40,6 +40,7 @@ enum AudioSetup {
     static func configure() {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP])
+        try? session.setAllowHapticsAndSystemSoundsDuringRecording(true)
     }
 }
 
