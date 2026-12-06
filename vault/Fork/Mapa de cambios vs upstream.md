@@ -1,6 +1,6 @@
 ---
 tipo: referencia
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo, fork]
 ---
 # Mapa de cambios vs upstream
@@ -89,6 +89,22 @@ tags: [linkoo, fork]
 
 ### Deployment y raíz
 - `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.
+
+## Cambios propios del 2026-12-05/06 (es-MX, kit de actualización, iOS, teclado)
+Posteriores a la medición de arriba (que no los incluye). Detalle en [[Interfaz en español (es-MX)]] y [[App iOS nativa]].
+
+**Archivos nuevos (propios de Linkoo; sin conflicto de merge, pero hay que conservarlos):**
+- `src/shared/i18n.ts`, `src/shared/i18n-keys.ts`, `src/shared/locales/es-MX/*` (diccionario por área, `approvals.ts`, `server.ts`, `shared.ts`).
+- `src/web/lib/rich-text.tsx`.
+- `tests/i18n.test.ts`, `tests/linkoo-brand.test.ts`.
+- `scripts/linkoo-upgrade.sh`, `scripts/linkoo-i18n-audit.ts`.
+- `ios/` (carpeta completa: app nativa WKWebView).
+
+**Archivos upstream tocados (riesgo de conflicto):**
+- Ruta `/locale.js` en `src/server/index.ts` y la etiqueta `<script>` en `index.html`. Riesgo: bajo.
+- `NOD_LOCALE` en los `.env.example`. Riesgo: bajo.
+- **~200 archivos upstream en `src/web`, `src/server` y `src/shared` llevan envolturas `t()` / `tc()` / `tn()`.** Riesgo: **alto y recurrente**: habrá conflictos donde upstream edite esas líneas. Resolver con las reglas de `scripts/linkoo-upgrade.sh` (rerere activado) y correr `scripts/linkoo-i18n-audit.ts --since <ref>` para textos nuevos o sin envolver.
+- Teclado: `src/web/hooks/use-keyboard-viewport.ts` y `src/web/linking.css` (más `ios/Linkoo/WebController.swift`, propio). Riesgo: medio-bajo.
 
 ## Archivos calientes
 
