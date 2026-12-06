@@ -8,6 +8,8 @@ final class WebController: NSObject, ObservableObject {
 
     let webView: WKWebView
     private var downloadDestination: URL?
+    private var keyboardVisible = false
+    private var offsetObservation: NSKeyValueObservation?
 
     override init() {
         let configuration = WKWebViewConfiguration()
@@ -58,6 +60,10 @@ final class WebController: NSObject, ObservableObject {
                 print("KBLOG native \(Date().timeIntervalSince1970) \(name.rawValue) endY=\(end.origin.y) h=\(end.height) d=\(duration) curve=\(curve)")
             }
         }
+        offsetObservation = webView.scrollView.observe(\.contentOffset, options: [.new]) { [weak self] scrollView, _ in
+            guard let self, self.keyboardVisible, scrollView.contentOffset != .zero else { return }
+            scrollView.contentOffset = .zero
+        }
         load()
     }
 
@@ -70,6 +76,8 @@ final class WebController: NSObject, ObservableObject {
               let end = info[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect,
               let duration = info[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double else { return }
         let hiding = note.name == UIResponder.keyboardWillHideNotification
+        keyboardVisible = !hiding
+        if !hiding { webView.scrollView.contentOffset = .zero }
         var overlap: CGFloat = 0
         if !hiding, let window = webView.window {
             let frame = webView.convert(webView.bounds, to: window)
