@@ -9,6 +9,7 @@ import { ConnectRow, SignInActions, signInIssue } from './connect-row';
 import { ServiceLogo } from './service-logo';
 import { Button, Notice } from './ui';
 import type { Ref } from 'react';
+import { t, tc } from '../../shared/i18n';
 
 export function ConnectApps({
   visual,
@@ -59,18 +60,22 @@ export function ConnectApps({
               error={mine ? signInIssue(signIn) || signIn.error : ''}
               actions={
                 linked(slug) ? (
-                  <span className="connect-row-done">Connected</span>
+                  <span className="connect-row-done">{tc('app', 'Connected')}</span>
                 ) : mine && signIn.pending ? (
                   <SignInActions signIn={signIn} onRestart={() => start(slug)} />
                 ) : (
                   <Button
                     variant="secondary"
                     size="sm"
-                    aria-label={`${mine && signIn.error ? 'Try again' : 'Connect'} ${name(slug)}`}
+                    aria-label={
+                      mine && signIn.error
+                        ? t('Try again {name}', { name: name(slug) })
+                        : t('Connect {name}', { name: name(slug) })
+                    }
                     disabled={Boolean(signIn.pending)}
                     onClick={() => start(slug)}
                   >
-                    {mine && signIn.error ? 'Try again' : 'Connect'}
+                    {mine && signIn.error ? t('Try again') : t('Connect')}
                   </Button>
                 )
               }
@@ -89,15 +94,15 @@ export function ConnectApps({
               void catalog.refresh();
             }}
           >
-            Try again
+            {t('Try again')}
           </Button>
         </Notice>
       )}
       {unavailable && (
         <Notice kind="info">
-          Open Apps to see the available connections.{' '}
+          {t('Open Apps to see the available connections.')}{' '}
           <Button variant="ghost" onClick={() => navigate('/apps')}>
-            Open Apps
+            {t('Open Apps')}
           </Button>
         </Notice>
       )}

@@ -11,6 +11,7 @@ import {
   useActionMenuNavigation,
   useActionMenuViewport,
 } from './action-menu';
+import { t } from '../../shared/i18n';
 
 export function MicrophonePicker({
   recorder,
@@ -47,10 +48,10 @@ export function MicrophonePicker({
   const microphoneAccess = recorder.microphoneAccess;
   const choices = microphoneAccess
     ? [
-        { id: '', label: 'System default' },
+        { id: '', label: t('System default') },
         ...recorder.microphones.map((device, index) => ({
           id: device.deviceId,
-          label: device.label || `Microphone ${index + 1}`,
+          label: device.label || t('Microphone {n}', { n: index + 1 }),
         })),
       ]
     : [];
@@ -133,7 +134,7 @@ export function MicrophonePicker({
           className={setupOpen ? 'microphone-setup' : 'microphone-picker menu action-menu-surface'}
           data-analytics-private
           role={setupOpen ? 'dialog' : 'menu'}
-          aria-label={setupOpen ? 'Audio messages' : 'Microphone'}
+          aria-label={setupOpen ? t('Audio messages') : t('Microphone')}
           align="end"
           side="top"
           sideOffset={8}
@@ -158,7 +159,7 @@ export function MicrophonePicker({
               panel.current?.querySelector<HTMLButtonElement>(
                 setupOpen
                   ? 'button'
-                  : '[aria-checked="true"], [aria-label="Allow microphone access"]',
+                  : `[aria-checked="true"], [aria-label="${t('Allow microphone access')}"]`,
               ),
             );
             if (setupOpen || (microphoneAccess && (!recorder.microphoneId || selected)))
@@ -196,7 +197,7 @@ export function MicrophonePicker({
             setup
           ) : (
             <>
-              <p className="microphone-picker-heading">Microphone</p>
+              <p className="microphone-picker-heading">{t('Microphone')}</p>
               {choices.map((choice) => (
                 <ActionMenuItem
                   key={choice.id}
@@ -215,7 +216,7 @@ export function MicrophonePicker({
               ))}
               {!microphoneAccess && (
                 <ActionMenuItem
-                  aria-label="Allow microphone access"
+                  aria-label={t('Allow microphone access')}
                   aria-disabled={recorder.discovering}
                   onClick={() => {
                     awaitSelected.current = true;
@@ -227,7 +228,9 @@ export function MicrophonePicker({
                   ) : (
                     <Mic size={14} />
                   )}
-                  {recorder.discovering ? 'Waiting for permission…' : 'Allow microphone access'}
+                  {recorder.discovering
+                    ? t('Waiting for permission…')
+                    : t('Allow microphone access')}
                 </ActionMenuItem>
               )}
               {recorder.microphoneFailure && <p role="alert">{recorder.microphoneFailure}</p>}
@@ -304,7 +307,7 @@ function RecordingPreview({
     setWaiting(false);
   }
   return (
-    <div className="recording-preview" role="group" aria-label="Preview recording">
+    <div className="recording-preview" role="group" aria-label={t('Preview recording')}>
       <audio
         ref={audio}
         src={recording.url}
@@ -336,7 +339,7 @@ function RecordingPreview({
         ref={playButton}
         type="button"
         className="audio-player-play"
-        aria-label={playing ? 'Pause recording' : 'Play recording'}
+        aria-label={playing ? t('Pause recording') : t('Play recording')}
         disabled={sending}
         onClick={() => {
           const element = audio.current;
@@ -369,7 +372,10 @@ function RecordingPreview({
       >
         <span
           className="recording-preview-time"
-          aria-label={`${recordingTime(current * 1000)} of ${recordingTime(Math.ceil(duration) * 1000)}`}
+          aria-label={t('{current} of {duration}', {
+            current: recordingTime(current * 1000),
+            duration: recordingTime(Math.ceil(duration) * 1000),
+          })}
         >
           {recordingTime((current > 0 || playing ? current : Math.ceil(duration)) * 1000)}
         </span>
@@ -383,8 +389,11 @@ function RecordingPreview({
           step={0.05}
           value={Math.min(current, duration)}
           disabled={sending || !duration || failed}
-          aria-label="Seek recording"
-          aria-valuetext={`${recordingTime(current * 1000)} of ${recordingTime(Math.ceil(duration) * 1000)}`}
+          aria-label={t('Seek recording')}
+          aria-valuetext={t('{current} of {duration}', {
+            current: recordingTime(current * 1000),
+            duration: recordingTime(Math.ceil(duration) * 1000),
+          })}
           onChange={(event) => {
             if (!audio.current) return;
             audio.current.currentTime = Number(event.target.value);
@@ -392,7 +401,7 @@ function RecordingPreview({
           }}
         />
       </div>
-      {failed && <p role="alert">Preview unavailable. You can still send this recording.</p>}
+      {failed && <p role="alert">{t('Preview unavailable. You can still send this recording.')}</p>}
     </div>
   );
 }
@@ -429,10 +438,15 @@ export function VoiceRecorder({
     );
   }, [phase, elapsed, level]);
   if (phase === 'idle') return null;
+  const discardLabel = preparing
+    ? t('Cancel sending')
+    : phase === 'requesting'
+      ? t('Cancel recording')
+      : t('Discard recording');
   return (
     <section
       className="voice-recorder voice-recorder-inline"
-      aria-label="Audio message"
+      aria-label={t('Audio message')}
       data-analytics-private
     >
       <div className="voice-recorder-bar">
@@ -446,13 +460,13 @@ export function VoiceRecorder({
         ) : phase === 'recording' ? (
           <div className="voice-recorder-input">
             <span className="voice-recorder-dot" aria-hidden="true" />
-            <span className="voice-recorder-time" role="timer" aria-label="Recording duration">
+            <span className="voice-recorder-time" role="timer" aria-label={t('Recording duration')}>
               {recordingTime(elapsed)}
             </span>
             <div
               className="voice-recorder-level"
               role="meter"
-              aria-label="Microphone input level"
+              aria-label={t('Microphone input level')}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={Math.round(level * 100)}
@@ -465,12 +479,14 @@ export function VoiceRecorder({
             <LoaderCircle size={16} className="spin" />
             <span>
               {phase === 'requesting'
-                ? 'Waiting for microphone…'
+                ? t('Waiting for microphone…')
                 : preparing
-                  ? `Preparing audio messages${progress === undefined ? '…' : ` · ${progress}%`}`
+                  ? progress === undefined
+                    ? t('Preparing audio messages…')
+                    : t('Preparing audio messages… · {progress}%', { progress })
                   : sending
-                    ? 'Sending…'
-                    : 'Preparing audio…'}
+                    ? t('Sending…')
+                    : t('Preparing audio…')}
             </span>
           </div>
         )}
@@ -480,20 +496,8 @@ export function VoiceRecorder({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={
-              preparing
-                ? 'Cancel sending'
-                : phase === 'requesting'
-                  ? 'Cancel recording'
-                  : 'Discard recording'
-            }
-            title={
-              preparing
-                ? 'Cancel sending'
-                : phase === 'requesting'
-                  ? 'Cancel recording'
-                  : 'Discard recording'
-            }
+            aria-label={discardLabel}
+            title={discardLabel}
             onClick={preparing ? onCancel : onDiscard}
             disabled={sending && !preparing}
           >
@@ -511,7 +515,7 @@ export function VoiceSetup({ error, onRetry }: { error: string; onRetry(): void 
     <div className="voice-setup">
       <p role="alert">{error}</p>
       <Button type="button" size="sm" onClick={onRetry}>
-        Try again
+        {t('Try again')}
       </Button>
     </div>
   );

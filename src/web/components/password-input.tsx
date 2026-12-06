@@ -9,6 +9,7 @@ import {
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Tooltip } from './tooltip';
+import { t } from '../../shared/i18n';
 
 export const PasswordInput = forwardRef<
   HTMLInputElement,
@@ -17,7 +18,17 @@ export const PasswordInput = forwardRef<
   const [visible, setVisible] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle(ref, () => input.current!, []);
-  const label = revealLabel ?? (props.name === 'password' ? 'password' : 'value');
+  const toggleLabel = revealLabel
+    ? visible
+      ? t('Hide {label}', { label: revealLabel })
+      : t('Show {label}', { label: revealLabel })
+    : props.name === 'password'
+      ? visible
+        ? t('Hide password')
+        : t('Show password')
+      : visible
+        ? t('Hide value')
+        : t('Show value');
   useEffect(() => {
     const hide = () => setVisible(false);
     const form = input.current?.form;
@@ -44,12 +55,12 @@ export const PasswordInput = forwardRef<
         data-secret-input
         data-analytics-private
       />
-      <Tooltip content={`${visible ? 'Hide' : 'Show'} ${label}`}>
+      <Tooltip content={toggleLabel}>
         <button
           type="button"
           className="button button-ghost button-icon password-input-toggle"
           disabled={disabled}
-          aria-label={`${visible ? 'Hide' : 'Show'} ${label}`}
+          aria-label={toggleLabel}
           aria-pressed={visible}
           onClick={(event) => {
             event.preventDefault();

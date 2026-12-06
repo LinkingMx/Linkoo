@@ -8,6 +8,7 @@ import {
   usesTwelveHourClock,
   type DateFormat,
 } from '../lib/date-format';
+import { t } from '../../shared/i18n';
 
 type Segment = 'hours' | 'minutes';
 type TimePickerProps = {
@@ -159,9 +160,13 @@ export function TimePicker({
     setAnnouncement(
       fullTime
         ? twelveHour
-          ? 'Enter a valid 12-hour time, such as 9:30 AM.'
-          : 'Enter a valid 24-hour time, such as 09:30.'
-        : `${segment === 'hours' ? (twelveHour ? 'Hours must be from 1 to 12' : 'Hours must be from 00 to 23') : 'Minutes must be from 00 to 59'}. Your time is unchanged.`,
+          ? t('Enter a valid 12-hour time, such as 9:30 AM.')
+          : t('Enter a valid 24-hour time, such as 09:30.')
+        : segment === 'hours'
+          ? twelveHour
+            ? t('Hours must be from 1 to 12. Your time is unchanged.')
+            : t('Hours must be from 00 to 23. Your time is unchanged.')
+          : t('Minutes must be from 00 to 59. Your time is unchanged.'),
     );
     selectAfterRender(segment);
   }
@@ -256,7 +261,9 @@ export function TimePicker({
         spellCheck={false}
         disabled={disabled}
         value={draft[segment]}
-        aria-label={`${label} ${segment}`}
+        aria-label={
+          segment === 'hours' ? t('{label} hours', { label }) : t('{label} minutes', { label })
+        }
         aria-valuemin={segment === 'hours' && twelveHour ? 1 : 0}
         aria-valuemax={segment === 'hours' ? (twelveHour ? 12 : 23) : 59}
         aria-valuenow={
@@ -306,7 +313,11 @@ export function TimePicker({
           {label}
         </label>
         <span className="settings-time-edited" id={editedId}>
-          {changed ? (saved ? `Was ${formatClockTime(saved, format)}` : 'Edited') : ''}
+          {changed
+            ? saved
+              ? t('Was {time}', { time: formatClockTime(saved, format) })
+              : t('Edited')
+            : ''}
         </span>
       </div>
       <div
@@ -328,15 +339,19 @@ export function TimePicker({
             size="sm"
             className="settings-time-period"
             disabled={disabled}
-            aria-label={`${label} period: ${shownPeriod}. Switch to ${shownNextPeriod}`}
-            title={`Switch to ${shownNextPeriod}`}
+            aria-label={t('{label} period: {period}. Switch to {next}', {
+              label,
+              period: shownPeriod,
+              next: shownNextPeriod,
+            })}
+            title={t('Switch to {next}', { next: shownNextPeriod })}
             onClick={() => accept(nextPeriodTime)}
           >
             {shownPeriod}
           </Button>
         )}
         <ActionMenu
-          label={`Choose ${label.toLowerCase()} time`}
+          label={t('Choose {label} time', { label: label.toLowerCase() })}
           contentClassName="settings-time-menu"
           open={open}
           onOpenChange={setOpen}
@@ -346,7 +361,9 @@ export function TimePicker({
               variant="ghost"
               size="icon"
               className="settings-time-toggle"
-              title={disabled ? undefined : `Choose ${label.toLowerCase()} time`}
+              title={
+                disabled ? undefined : t('Choose {label} time', { label: label.toLowerCase() })
+              }
               disabled={disabled}
             >
               <ChevronDown size={14} aria-hidden="true" />
@@ -373,9 +390,12 @@ export function TimePicker({
       </div>
       <span className="sr-only" id={hintId}>
         {twelveHour
-          ? '12-hour time. Type hours and minutes, then choose AM or PM. '
-          : '24-hour time. Type hours and minutes. '}
-        Up and down change the value; left and right move between hours and minutes.
+          ? t(
+              '12-hour time. Type hours and minutes, then choose AM or PM. Up and down change the value; left and right move between hours and minutes.',
+            )
+          : t(
+              '24-hour time. Type hours and minutes. Up and down change the value; left and right move between hours and minutes.',
+            )}
       </span>
       <span className="sr-only" role="status" aria-live="polite">
         {announcement}

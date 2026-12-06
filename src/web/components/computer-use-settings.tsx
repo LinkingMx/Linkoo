@@ -3,6 +3,7 @@ import { KeepOutList } from './keep-out-list';
 import { Button, Notice, Switch } from './ui';
 import { api, errorMessage, post } from '../lib/api';
 import { usePageData } from '../hooks/use-page-data';
+import { t } from '../../shared/i18n';
 
 type Permission = 'granted' | 'denied' | 'not_required' | 'unknown';
 type Status = {
@@ -20,12 +21,20 @@ type Status = {
 const path = '/api/computer-use';
 const permissionText = {
   accessibility: {
-    label: 'Accessibility',
-    hint: 'Lets Linkoo read app windows and press their controls.',
+    get label() {
+      return t('Accessibility');
+    },
+    get hint() {
+      return t('Lets Linkoo read app windows and press their controls.');
+    },
   },
   screen: {
-    label: 'Screen Recording',
-    hint: 'Lets Linkoo take a picture of one app window when its controls aren’t enough.',
+    get label() {
+      return t('Screen Recording');
+    },
+    get hint() {
+      return t('Lets Linkoo take a picture of one app window when its controls aren’t enough.');
+    },
   },
 } as const;
 
@@ -38,14 +47,14 @@ export function ComputerUseSettings() {
       <section className="account-region">
         <Notice>{loadError}</Notice>
         <Button variant="secondary" size="sm" onClick={() => void refresh()}>
-          Try again
+          {t('Try again')}
         </Button>
       </section>
     ) : null;
   if (!data.available)
     return (
       <section className="account-region">
-        <p className="field-hint">Computer use works in the Linkoo desktop app.</p>
+        <p className="field-hint">{t('Computer use works in the Linkoo desktop app.')}</p>
       </section>
     );
 
@@ -63,12 +72,20 @@ export function ComputerUseSettings() {
   }
 
   const mac = data.platform === 'darwin';
-  const label = mac ? 'Let Linkoo use apps on this Mac' : 'Let Linkoo use apps on this computer';
-  const fileManager = mac
-    ? 'Finder'
+  const label = mac
+    ? t('Let Linkoo use apps on this Mac')
+    : t('Let Linkoo use apps on this computer');
+  const hint = mac
+    ? t(
+        'Experimental. Linkoo opens an app only when your request names it or needs it, and asks before a step that sends, saves over, deletes or buys anything. Browsers and code editors stay view-only; known terminals, system settings, Finder and password managers are never used. To keep Linkoo out of any other app, tell Linkoo.',
+      )
     : data.platform === 'win32'
-      ? 'File Explorer'
-      : 'file managers';
+      ? t(
+          'Experimental. Linkoo opens an app only when your request names it or needs it, and asks before a step that sends, saves over, deletes or buys anything. Browsers and code editors stay view-only; known terminals, system settings, File Explorer and password managers are never used. To keep Linkoo out of any other app, tell Linkoo.',
+        )
+      : t(
+          'Experimental. Linkoo opens an app only when your request names it or needs it, and asks before a step that sends, saves over, deletes or buys anything. Browsers and code editors stay view-only; known terminals, system settings, file managers and password managers are never used. To keep Linkoo out of any other app, tell Linkoo.',
+        );
   const permissions = (['accessibility', 'screen'] as const).filter(
     (which) => data.permissions[which] !== 'not_required' && (mac || which === 'accessibility'),
   );
@@ -89,19 +106,18 @@ export function ComputerUseSettings() {
             }
           />
         </div>
-        <p className="field-hint">
-          Experimental. Linkoo opens an app only when your request names it or needs it, and asks
-          before a step that sends, saves over, deletes or buys anything. Browsers and code editors
-          stay view-only; known terminals, system settings, {fileManager} and password managers are
-          never used. To keep Linkoo out of any other app, tell Linkoo.
-        </p>
+        <p className="field-hint">{hint}</p>
       </section>
       {data.enabled && data.platform === 'linux' && !data.permissions.ready && (
         <section className="account-region">
           <p className="field-hint">
             {data.permissions.sandboxed
-              ? 'Computer use doesn’t work in the Flatpak app yet: its sandbox can’t reach other apps.'
-              : 'Linkoo can’t reach the accessibility service on this computer. On Linux, install at-spi2-core, turn on assistive technologies in your desktop’s accessibility settings, then sign out and back in.'}
+              ? t(
+                  'Computer use doesn’t work in the Flatpak app yet: its sandbox can’t reach other apps.',
+                )
+              : t(
+                  'Linkoo can’t reach the accessibility service on this computer. On Linux, install at-spi2-core, turn on assistive technologies in your desktop’s accessibility settings, then sign out and back in.',
+                )}
           </p>
         </section>
       )}
@@ -111,9 +127,9 @@ export function ComputerUseSettings() {
             <div className="account-preference-row">
               <span>{permissionText[which].label}</span>
               {data.permissions[which] === 'granted' ? (
-                <span className="field-hint">Allowed</span>
+                <span className="field-hint">{t('Allowed')}</span>
               ) : !mac ? (
-                <span className="field-hint">Not available</span>
+                <span className="field-hint">{t('Not available')}</span>
               ) : (
                 <Button
                   variant="secondary"
@@ -121,7 +137,7 @@ export function ComputerUseSettings() {
                   disabled={busy}
                   onClick={() => void save(() => post<Status>(`${path}/permission`, { which }))}
                 >
-                  Allow
+                  {t('Allow')}
                 </Button>
               )}
             </div>
@@ -129,11 +145,12 @@ export function ComputerUseSettings() {
               {permissionText[which].hint}
               {mac && data.permissions[which] !== 'granted' && (
                 <>
-                  {
-                    ' macOS opens System Settings, Privacy & Security; turn on Linkoo there, then come back.'
-                  }
+                  {' '}
+                  {t(
+                    'macOS opens System Settings, Privacy & Security; turn on Linkoo there, then come back.',
+                  )}
                   {which === 'screen' &&
-                    ' If you already turned it on, quit and reopen Linkoo; macOS applies it only after a restart.'}
+                    ` ${t('If you already turned it on, quit and reopen Linkoo; macOS applies it only after a restart.')}`}
                 </>
               )}
             </p>
@@ -142,10 +159,12 @@ export function ComputerUseSettings() {
       {data.keptOut.length > 0 && (
         <section className="account-region">
           <KeepOutList
-            title="Kept out of computer use"
-            hint="Linkoo never uses these apps. Tell Linkoo to add one; only you can remove it here."
+            title={t('Kept out of computer use')}
+            hint={t(
+              'Linkoo never uses these apps. Tell Linkoo to add one; only you can remove it here.',
+            )}
             items={data.keptOut}
-            removeLabel={(bundle) => `Let Linkoo use ${bundle} again`}
+            removeLabel={(bundle) => t('Let Linkoo use {bundle} again', { bundle })}
             disabled={busy}
             onRemove={(bundle) =>
               void save(() =>
