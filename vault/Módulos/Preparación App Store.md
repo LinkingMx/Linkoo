@@ -26,6 +26,6 @@ Recomendada: **App Store no listada** (solo por enlace; pasa la revisión comple
 ## Pendiente
 - Bloquea el envío: servidor demo + token para App Review (2.1); publicar privacidad y términos tras revisión legal; decidir cómo llegan los reportes a Linking.
 - Subir 1.0 a TestFlight / App Store con la nota "para distribución no listada" y pedir la distribución no listada.
-- Opcional (4.2): widget o atajo de Siri.
+- 4.2: ya hay widget (pendiente de validar); atajo de Siri opcional. Por CallKit hay que excluir China continental en App Store Connect.
 - "Eliminar mis datos" deja `dataRoot/codex`: verificar y borrar; reiniciar el servidor tras borrar.
 - Lista completa en [[Pendientes]].

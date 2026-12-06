@@ -7,7 +7,7 @@ tags: [linkoo, ios, movil, teclado]
 
 # App iOS nativa
 
-Envoltura WKWebView en `ios/` (liberada 2026-12-05/06 en `main`, head `8cfa48bd`). Probada en el iPhone del dueño con cuenta Apple Developer de pago. Sustituye en lo móvil a la PWA descrita en [[PWA y teclado móvil]].
+Envoltura WKWebView en `ios/` (liberada 2026-12-05/06 en `main`, head `8cfa48bd`; compartir, widget, recuperación, splash y llamada nativa están en la rama `feat/ios-share`, aún sin pasar a `main`). Probada en el iPhone del dueño con cuenta Apple Developer de pago. Sustituye en lo móvil a la PWA descrita en [[PWA y teclado móvil]].
 
 ## Qué es
 - Bundle `mx.linking.linkoo`; user agent `LinkooApp/1`.
@@ -44,7 +44,19 @@ Auditoría contra las App Review Guidelines (actualizadas el 2026-10-16) y corre
 
 ## Pantalla de inicio (2026-12-06)
 La app mantiene el `BrandMark` sobre el fondo de marca hasta que la web envía un mensaje `ready` por el puente (esqueleto de arranque desaparecido y DOM quieto 350 ms, tope de 5 s; `src/web/lib/native-ready.ts`, llamado desde `src/web/main.tsx`; `postNative` en `src/web/lib/native-app.ts`). Entonces aparece con un fundido de 0.25 s. Respaldo nativo: 6 s después de `didFinish` (`ios/Linkoo/WebController.swift`). Corrige el salto del chat en el arranque en frío.
-Estado: en la rama `feat/ios-splash`, desplegado en el VPS del dueño; falta su validación antes de pasar a `main`.
+Commit `346693ed`. Estado: en la rama `feat/ios-share` (incluye `feat/ios-splash`), desplegado en el VPS del dueño; aún no está en `main`.
+
+## Compartir con Linkoo (2026-12-06)
+Extensión de compartir con envío directo (target `LinkooShare`). App Group `group.<bundle>` y credencial en Keychain compartido, sincronizada desde la cookie de acceso de la web. La hoja SwiftUI sigue el estilo Linking: "VAS A ENVIAR", "¿QUÉ HAGO CON ESTO?", sugerencias en chips que se envuelven, botón inferior "Enviar a Linkoo" y "Te avisaremos cuando Linkoo termine". Sube por `/api/uploads` y `/api/messages`; al terminar llega el push "Linkoo te respondió". Commits `3f30b85f`, `c2a7e59c`, `44593ebe`. **Validado por el dueño** en el iPhone (envío y push).
+
+## Widget "Pregúntale a Linkoo" (2026-12-06)
+Widget de pantalla de inicio (pequeño, mediano) y de pantalla de bloqueo, inspirado en el de ChatGPT. Enlaces profundos `linkoo://ask|camera|photos|voice|call`; la cámara y el selector de fotos nativos adjuntan al compositor; puente web `window.linkooAction` / `window.linkooAttach`. Commits `29e24103`, `18bb95de`. **Pendiente de validar en el dispositivo** (ver [[Pendientes]]).
+
+## Recuperación automática de conexión (2026-12-06)
+Sin pull-to-refresh (ver [[Decisiones]]). Al volver a primer plano tras más de 5 s oculta y en el evento `online` se reconecta y se vuelven a pedir los datos; tras 5 s sin conexión aparece el banner "Sin conexión · Reintentar"; si el proceso de contenido del WKWebView muere, se recarga. Commit `7f4767b6`. Pendiente de validar en el dispositivo.
+
+## Llamada de voz nativa (2026-12-06)
+CallKit + Google WebRTC (paquete SPM `stasel/WebRTC` 158.0.0) + audio en segundo plano. La app nativa posee el audio; la web conserva la interfaz de llamada y las transcripciones mediante el puente `window.linkooCall`. Funciona con la pantalla bloqueada. Error encontrado y corregido: CallKit rechazaba las solicitudes (`CXErrorCodeRequestTransactionError`, sin permiso) hasta que `UIBackgroundModes` incluyó `voip` junto a `audio`. Commits `af31c8a3`, `7c5733b4`, `97aace36`, `62d79847` (detalle de error solo en debug), `3d729ae3`. **Validado por el dueño**: la llamada funciona. El tamaño de la app pasó de ~5 MB a ~18 MB (Debug). Nota App Store: por CallKit se excluye China continental. Ver [[Voz en vivo]].
 
 ## Pendiente
-Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).
+Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Siguiente: atajo de Siri. Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).

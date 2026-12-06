@@ -40,7 +40,7 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] **BLOQUEA el envío**: decidir cómo llegan a Linking los reportes de contenido (correo a hola@linking.com.mx o servicio central de Linking).
 - [ ] **BLOQUEA el primer VPS de cliente**: relay central de Linking que guarde la llave APNs.
 - [ ] Subir 1.0 a TestFlight / App Store con nota de revisión "para distribución no listada" y luego pedir la distribución no listada.
-- [ ] Opcional para reforzar la guía 4.2: widget o atajo de Siri.
+- [ ] Excluir China continental de las regiones de venta en App Store Connect (la app usa CallKit). Ver [[Preparación App Store]].
 - [ ] Revisar tras usar: posible doble push cuando un turno pasa a tarea; no se envía push al esperar credenciales (`waiting_reason='credentials'`); "Eliminar mis datos" deja `dataRoot/codex` (puede tener el acceso de ChatGPT): verificar y borrar; se recomienda reiniciar el servidor tras borrar datos.
 - [ ] Los fallos de envío de push (`logFailure`) no se ven desde el listener de `turnSettled`: agregar log visible si hace falta depurar.
 - [ ] Verificar push real: pedir algo a Linkoo, salir de la app y confirmar que llega 'Linkoo te respondió' y que al tocarlo abre ese mensaje (la prueba manual y la directa a Apple sí llegaron; el aviso de una respuesta real aún no se confirmó).
@@ -48,7 +48,12 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] El dueño: borrar el archivo .p8 de Descargas de la Mac y guardarlo en su gestor de contraseñas.
 
 ## App iOS y español
-- [ ] Validar la pantalla de inicio (splash) en el iPhone y pasar la rama `feat/ios-splash` (346693ed) a `main`. El VPS ya corre esa rama. Ver [[App iOS nativa]].
+- [ ] **Pasar `feat/ios-share` a `main`** (incluye el splash `feat/ios-splash`, compartir, widget, recuperación automática y llamada nativa; ya desplegada en el VPS del dueño e instalada en su iPhone). Ver [[App iOS nativa]].
+- [ ] Validar en el iPhone el widget "Pregúntale a Linkoo" (pequeño, mediano, pantalla de bloqueo; accesos cámara, fotos, voz, llamar) y la recuperación automática de conexión (volver a primer plano, banner "Sin conexión · Reintentar", recarga si muere el proceso web). Ver [[App iOS nativa]].
+- [ ] Llamada nativa: configurar servidores STUN/TURN (hoy no hay ICE servers; funciona, pero puede fallar en redes restrictivas). Ver [[Voz en vivo]].
+- [ ] Llamada nativa: el mensaje de error en la barra de llamada se trunca con "…"; mostrar el texto completo (envolver o tooltip). Ver [[Voz en vivo]].
+- [ ] Siguiente función nativa: atajo de Siri. Ver [[App iOS nativa]].
+- [ ] Ramas remotas por borrar (requiere aprobación del dueño): `feat/ios-splash`, `docs/cierre-2026-12-06`, `docs/splash`.
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].

@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-05
+actualizado: 2026-12-06
 tags: [linkoo, voz]
 ---
 # Voz en vivo
@@ -42,3 +42,6 @@ Ver [[Pendientes]]: puede cortar audio que aún suena, tareas fallidas/cancelada
 
 ## Plan original (resumen)
 Fases 0 (viabilidad), 5 (ajustes), 6 (pruebas), 7 (docs) y 8 (broker Codex) se ejecutaron; el plan inicial con puerto `RealtimeVoiceProvider` genérico y canal lateral (sideband) quedó reemplazado por el broker Codex. Las preguntas abiertas de duración máxima, `cancel_agent` por voz y estados propios de mascota (`listening`, `speaking`) siguen sin resolver.
+
+## Llamada nativa en iOS (2026-12-06)
+En la app iOS la llamada usa CallKit + WebRTC nativo (funciona con pantalla bloqueada); la web conserva la interfaz y transcripciones. Detalle en [[App iOS nativa]]. Pendientes: STUN/TURN y mensaje de error truncado en la barra (ver [[Pendientes]]).
