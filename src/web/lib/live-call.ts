@@ -64,6 +64,52 @@ export function liveCallReducer(state: LiveCallState, action: LiveCallAction): L
   }
 }
 
+export interface NativeCallPayload {
+  phase?: unknown;
+  sessionId?: unknown;
+  startedAt?: unknown;
+  muted?: unknown;
+  message?: unknown;
+}
+
+export function nativeCallActions(
+  payload: unknown,
+  state: Pick<LiveCallState, 'phase' | 'sessionId'>,
+): LiveCallAction[] {
+  if (!payload || typeof payload !== 'object') return [];
+  const { phase, sessionId, muted, message } = payload as NativeCallPayload;
+  const actions: LiveCallAction[] = [];
+  const idle = !callActive(state.phase);
+  const id = typeof sessionId === 'string' ? sessionId : '';
+  switch (phase) {
+    case 'connecting':
+      return idle ? [{ type: 'start' }] : [];
+    case 'session':
+      if (!id) return [];
+      if (idle) actions.push({ type: 'start' });
+      if (idle || state.sessionId !== id) actions.push({ type: 'session', sessionId: id });
+      return actions;
+    case 'connected':
+      if (idle) actions.push({ type: 'start' });
+      if (id && (idle || state.sessionId !== id)) actions.push({ type: 'session', sessionId: id });
+      actions.push({ type: 'connected' });
+      return actions;
+    case 'muted':
+      return typeof muted === 'boolean' ? [{ type: 'mute', muted }] : [];
+    case 'ended':
+      return idle ? [] : [{ type: 'hangup' }];
+    case 'failed':
+      return [
+        {
+          type: 'fail',
+          message: typeof message === 'string' && message ? message : lostConnectionMessage(),
+        },
+      ];
+    default:
+      return [];
+  }
+}
+
 export function callStatusText(state: Pick<LiveCallState, 'phase' | 'error' | 'muted'>) {
   switch (state.phase) {
     case 'connecting':

@@ -7,10 +7,12 @@ import {
   initialLiveCall,
   insecureContextMessage,
   liveCallReducer,
+  type LiveCallState,
   lostConnectionMessage,
+  nativeCallActions,
   voiceLiveEventName,
 } from '../lib/live-call';
-import { haptic } from '../lib/native-app';
+import { haptic, postNative } from '../lib/native-app';
 import { savedMicrophone } from './use-voice-recorder';
 
 const silentWav =
@@ -35,6 +37,10 @@ interface Live {
   graceTimer?: number;
   sessionId: string;
   pending: VoiceLiveEvent[];
+}
+
+function nativeCall() {
+  return Boolean((window as unknown as { linkooNativeCall?: unknown }).linkooNativeCall);
 }
 
 function iceComplete(pc: RTCPeerConnection) {
@@ -76,8 +82,11 @@ export function useLiveCall() {
   const live = useRef<Live>({ sessionId: '', pending: [] });
   const [media, setMedia] = useState<CallMedia>({});
   const attempt = useRef(0);
+  const nativeSession = useRef('');
   const phase = useRef(state.phase);
   phase.current = state.phase;
+  const nativeState = useRef<LiveCallState>(state);
+  nativeState.current = state;
 
   const release = useCallback(() => {
     const current = live.current;
@@ -115,6 +124,13 @@ export function useLiveCall() {
 
   const start = useCallback(() => {
     if (callActive(phase.current)) return;
+    if (nativeCall()) {
+      release();
+      attempt.current++;
+      dispatch({ type: 'start' });
+      postNative({ type: 'call', action: 'start' });
+      return;
+    }
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       dispatch({ type: 'start' });
       dispatch({ type: 'fail', message: insecureContextMessage() });
@@ -209,6 +225,7 @@ export function useLiveCall() {
 
   const hangUp = useCallback(() => {
     attempt.current++;
+    if (nativeCall()) postNative({ type: 'call', action: 'stop' });
     stopSession(live.current.sessionId);
     release();
     dispatch({ type: 'hangup' });
@@ -221,6 +238,7 @@ export function useLiveCall() {
   }, [release]);
 
   const setMuted = useCallback((muted: boolean) => {
+    if (nativeCall()) postNative({ type: 'call', action: 'mute', muted });
     for (const track of live.current.stream?.getAudioTracks() ?? []) track.enabled = !muted;
     dispatch({ type: 'mute', muted });
   }, []);
@@ -229,6 +247,11 @@ export function useLiveCall() {
     const onEvent = (event: Event) => {
       const detail = (event as CustomEvent<VoiceLiveEvent>).detail;
       const current = live.current;
+      if (nativeCall()) {
+        if (nativeSession.current === detail.sessionId) dispatch({ type: 'event', event: detail });
+        else if (!nativeSession.current) current.pending.push(detail);
+        return;
+      }
       if (!current.sessionId) {
         if (current.pc) current.pending.push(detail);
         return;
@@ -237,6 +260,37 @@ export function useLiveCall() {
     };
     window.addEventListener(voiceLiveEventName, onEvent);
     return () => window.removeEventListener(voiceLiveEventName, onEvent);
+  }, []);
+
+  useEffect(() => {
+    if (!nativeCall()) return;
+    const w = window as unknown as { linkooCall?: (payload: unknown) => void };
+    const handler = (payload: unknown) => {
+      let local = nativeState.current;
+      for (const action of nativeCallActions(payload, local)) {
+        if (action.type === 'start') nativeSession.current = '';
+        local = liveCallReducer(local, action);
+        dispatch(action);
+        if (action.type === 'session') {
+          nativeSession.current = action.sessionId;
+          for (const event of live.current.pending.splice(0))
+            if (event.sessionId === action.sessionId) dispatch({ type: 'event', event });
+        }
+        if (action.type === 'connected') {
+          const startedAt = (payload as { startedAt?: unknown }).startedAt;
+          setMedia((previous) => ({
+            ...previous,
+            startedAt:
+              previous.startedAt ?? (typeof startedAt === 'number' ? startedAt : Date.now()),
+          }));
+        }
+      }
+      nativeState.current = local;
+    };
+    w.linkooCall = handler;
+    return () => {
+      if (w.linkooCall === handler) delete w.linkooCall;
+    };
   }, []);
 
   const hapticPhase = useRef(state.phase);
@@ -250,6 +304,7 @@ export function useLiveCall() {
 
   useEffect(() => {
     if (state.phase !== 'closed' && state.phase !== 'error') return;
+    nativeSession.current = '';
     stopSession(live.current.sessionId);
     release();
   }, [state.phase, release, stopSession]);
@@ -257,6 +312,7 @@ export function useLiveCall() {
   useEffect(
     () => () => {
       attempt.current++;
+      if (nativeCall() && callActive(phase.current)) postNative({ type: 'call', action: 'stop' });
       stopSession(live.current.sessionId);
       release();
     },
