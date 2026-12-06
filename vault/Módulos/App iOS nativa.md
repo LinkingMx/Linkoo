@@ -61,5 +61,14 @@ CallKit + Google WebRTC (paquete SPM `stasel/WebRTC` 158.0.0) + audio en segundo
 ## Responder desde la notificación (2026-12-06)
 Acción de texto "Responder" (`UNTextInputNotificationAction`, `.authenticationRequired`) en las notificaciones con categoría `LINKOO_REPLY`. Envía en segundo plano `POST /api/messages` con `{text, threadId, clientMessageId}` usando la credencial del `SharedStore`. Si falla, muestra una notificación local: "No se pudo enviar tu respuesta. Abre Linkoo para reintentar.". Commit `68dac897`, en `main`, desplegado y **validado por el dueño en el iPhone**. Las aprobaciones nunca son accionables desde la notificación. Ver [[Notificaciones push]].
 
+## Ajustes nativos (2026-12-06)
+Pantalla SwiftUI "Ajustes" en hoja con botón "Listo"; al cerrarse llama a `window.linkooRefresh`. Se abre desde Ajustes web → fila "Ajustes de la app" (solo en la app nativa) o con `linkoo://settings`. Commit `e7b2286f`, en `main` (`b975d88b`), desplegado y **validado por el dueño en el iPhone**.
+- **Servidor**: host, estado Conectado / Sin conexión y "Cambiar servidor" con confirmación.
+- **Notificaciones**: estado del permiso de iOS y "Abrir Ajustes de iOS"; interruptor del dispositivo (reutiliza el flujo push web vía `window.linkooPushSet` / `linkooPushState`), vista previa, horas de silencio (`/api/preferences`) y notificación de prueba.
+- **Privacidad**: consentimiento de IA con confirmación, datos de uso, enlaces de privacidad y términos, "Eliminar mis datos" (exige escribir ELIMINAR; luego borra la credencial del `SharedStore` y recarga).
+- **Acerca de**: versión, "Linkoo by Nod", soporte y licencias (Apache-2.0, WebRTC BSD, OFL).
+- Archivos: `ios/Linkoo/SettingsAPI.swift`, `SettingsModel.swift`, `SettingsView.swift` (más `WebController`, `ContentView`, `Push`, `AppConfig`); web `account-settings.tsx`, `app.tsx`, `native-push.ts`.
+- Límite conocido: no hay interruptores por tipo de evento porque el servidor no guarda ninguno (solo vista previa del dispositivo y horas de silencio); ver [[Pendientes]].
+
 ## Pendiente
 Envío a TestFlight / App Store y QR: ver [[Pendientes]]. Siguiente: atajo de Siri. Live Activities / isla dinámica descartadas por el dueño (2026-12-06); el push cubre el aviso (ver [[Decisiones]]).

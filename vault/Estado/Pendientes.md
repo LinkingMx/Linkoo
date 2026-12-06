@@ -52,7 +52,8 @@ Ver [[Preparación App Store]] y [[Notificaciones push]].
 - [ ] Llamada nativa: configurar servidores STUN/TURN (hoy no hay ICE servers; funciona, pero puede fallar en redes restrictivas). Ver [[Voz en vivo]].
 - [ ] Llamada nativa: el mensaje de error en la barra de llamada se trunca con "…"; mostrar el texto completo (envolver o tooltip). Ver [[Voz en vivo]].
 - [ ] Siguiente función nativa: atajo de Siri. Ver [[App iOS nativa]].
-- [ ] Ramas remotas por borrar (requiere aprobación del dueño): `feat/ios-splash`, `docs/cierre-2026-12-06`, `docs/splash`, `feat/ios-share`, `feat/notif-reply`, `docs/ios-nativo-plus` (`feat/ios-share` y `feat/notif-reply` ya están en `main`).
+- [ ] Ramas remotas por borrar (requiere aprobación del dueño): `feat/ios-splash`, `docs/cierre-2026-12-06`, `docs/splash`, `feat/ios-share`, `feat/notif-reply`, `docs/ios-nativo-plus`, `feat/ios-settings`, `docs/notif-reply`, `docs/ios-settings` (`feat/ios-share`, `feat/notif-reply` y `feat/ios-settings` ya están en `main`).
+- [ ] Baja prioridad: interruptores de notificación por tipo de evento en Ajustes nativos; requiere cambio en el servidor (hoy solo guarda horas de silencio). Ver [[App iOS nativa]].
 - [ ] Código QR para conectar el servidor en "Conecta tu Linkoo". Ver [[App iOS nativa]].
 - [ ] Confirmar vibración al recibir una respuesta. Ver [[App iOS nativa]].
 - [ ] Revisar textos en inglés que el dueño encuentre en uso. Ver [[Interfaz en español (es-MX)]].
