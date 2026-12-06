@@ -54,3 +54,21 @@ Si el servidor solo es accesible dentro de una tailnet, el iPhone necesita Tails
 
 - El user agent incluye `LinkooApp/1`.
 - Mensajes al puente: `window.webkit.messageHandlers.linkoo.postMessage({ type: 'haptic', style })` con `style` en `light | medium | heavy | soft | rigid | selection | success | warning | error`. Solo se aceptan del frame principal del servidor guardado. También `{ type: 'server', action: 'change' }` para volver a la pantalla de conexión.
+
+## Notificaciones push
+
+La app registra el dispositivo en APNs y entrega el token a la web por el puente; el servidor de cada cliente envía las notificaciones directamente a APNs.
+
+- Mensajes al puente: `{ type: 'push', action: 'enable' }` pide el permiso y registra el dispositivo; `{ type: 'push', action: 'status' }` lee el permiso y, si está concedido, renueva el token. La respuesta llega con `window.linkooPush({ permission, token?, environment })`.
+- `environment` es `sandbox` en builds Debug y `production` en Release. Debe coincidir con el entitlement `aps-environment`, que se fija por configuración con `APS_ENVIRONMENT` en el proyecto (`development` en Debug, `production` en Release) y se aplica desde `Linkoo.entitlements`.
+- Al tocar una notificación, la app llama a `window.linkooOpenNotification({ threadId, messageId })`; si la página aún no carga, espera (hasta 10 s) a que la función exista. Con la app activa no se muestran banners, y el badge se limpia al activarse.
+- Antes de "Cambiar servidor", la app llama a `window.linkooPushForget()` y espera hasta 2 s para que la web dé de baja el dispositivo en el servidor anterior.
+
+### Configuración en Apple Developer
+
+1. Requiere cuenta de pago (la gratuita no tiene push). El App ID del bundle id debe tener la capacidad Push Notifications; con firma automática y `-allowProvisioningUpdates` Xcode la agrega.
+2. Certificates, Identifiers & Profiles, Keys: crea una clave con APNs habilitado y descarga el `.p8` (solo se descarga una vez). Anota el Key ID y tu Team ID.
+3. En el servidor del cliente define en su `.env`: `NOD_APNS_KEY_FILE` (ruta del `.p8` dentro del contenedor) o `NOD_APNS_KEY` (texto PEM), `NOD_APNS_KEY_ID`, `NOD_APNS_TEAM_ID` y `NOD_APNS_TOPIC` (por defecto `mx.linking.linkoo`; debe ser el bundle id).
+4. Los builds desde Xcode usan el entorno sandbox y los de TestFlight o App Store, production; el servidor usa el `environment` que reporta cada dispositivo.
+
+No subas el `.p8` ni los valores de `.env` al repositorio.

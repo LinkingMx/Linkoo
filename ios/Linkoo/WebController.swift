@@ -44,6 +44,7 @@ final class WebController: NSObject, ObservableObject {
             guard let self, self.keyboardVisible, scrollView.contentOffset != .zero else { return }
             scrollView.contentOffset = .zero
         }
+        PushRelay.shared.controller = self
         load()
     }
 
@@ -78,10 +79,50 @@ final class WebController: NSObject, ObservableObject {
     }
 
     func resetServer() {
-        hasFailed = false
-        isLoaded = false
-        webView.load(URLRequest(url: URL(string: "about:blank")!))
-        ServerStore.shared.clear()
+        Task { @MainActor in
+            await forgetPush()
+            hasFailed = false
+            isLoaded = false
+            webView.load(URLRequest(url: URL(string: "about:blank")!))
+            ServerStore.shared.clear()
+        }
+    }
+
+    @MainActor
+    private func forgetPush() async {
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            var finished = false
+            let finish = {
+                if finished { return }
+                finished = true
+                continuation.resume()
+            }
+            Task { @MainActor in
+                _ = try? await self.webView.callAsyncJavaScript(
+                    "if (window.linkooPushForget) { await window.linkooPushForget(); } return null;",
+                    arguments: [:],
+                    in: nil,
+                    contentWorld: .page
+                )
+                finish()
+            }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 2_000_000_000)
+                finish()
+            }
+        }
+    }
+
+    func deliver(_ function: String, _ payload: [String: String], attempt: Int = 0) {
+        guard let data = try? JSONSerialization.data(withJSONObject: payload),
+              let json = String(data: data, encoding: .utf8) else { return }
+        let script = "(function(){if(typeof window.\(function)!=='function')return false;window.\(function)(\(json));return true;})()"
+        webView.evaluateJavaScript(script) { [weak self] result, _ in
+            guard result as? Bool != true, attempt < 33 else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                self?.deliver(function, payload, attempt: attempt + 1)
+            }
+        }
     }
 
     func retry() {
@@ -228,6 +269,12 @@ extension WebController: WKScriptMessageHandler {
             Haptics.play(body["style"] as? String, in: webView)
         case "server":
             if body["action"] as? String == "change" { resetServer() }
+        case "push":
+            switch body["action"] as? String {
+            case "enable": PushRelay.shared.enable()
+            case "status": PushRelay.shared.status()
+            default: break
+            }
         default:
             break
         }
