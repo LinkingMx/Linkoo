@@ -5,6 +5,7 @@ import { errorMessage, post } from '../lib/api';
 import { navigate } from '../lib/navigation';
 import { ChoiceBadge, ChoiceCopy } from './answer-choices';
 import { ChevronRight } from './icons';
+import { t } from '../../shared/i18n';
 
 const names: Record<ChannelProvider, string> = { telegram: 'Telegram', whatsapp: 'WhatsApp' };
 
@@ -52,7 +53,7 @@ export function PhoneOfferCard({
     >
       <div className="choice-card-heading">
         <div id={`${id}-question`} className="choice-card-title">
-          Get the result on your phone too?
+          {t('Get the result on your phone too?')}
         </div>
       </div>
       <div className="choice-card-list" role="group" aria-labelledby={`${id}-question`}>
@@ -84,7 +85,7 @@ export function PhoneOfferCard({
           aria-disabled={busy || undefined}
           onClick={() => void answer('not_now')}
         >
-          Not now
+          {t('Not now')}
         </button>
       </div>
     </section>

@@ -15,23 +15,36 @@ import { schedulesPath, uncertainScheduleMutation } from '../lib/schedule-reconc
 import { docsUrl } from '../../shared/brand';
 import { Check, CircleAlert, Play, Server } from './icons';
 import { Button } from './ui';
-
-function runs(count: number) {
-  return `${count >= 100 ? '100 or more' : count} ${count === 1 ? 'run' : 'runs'}`;
-}
+import { t, tn } from '../../shared/i18n';
 
 function lateness(run: ScheduleRunPresentation) {
   const minutes = Math.round((Date.parse(run.startedAt) - Date.parse(run.dueAt)) / 60_000);
   const hours = Math.floor(minutes / 60);
-  return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+  return hours
+    ? t('{hours} h {minutes} min', { hours, minutes: minutes % 60 })
+    : t('{minutes} min', { minutes });
 }
 
 function skippedText(run: ScheduleRunPresentation) {
   const stopped = run.skipped.filter((skip) => skip.reason === 'stopped').length;
   const paused = run.skipped.length - stopped;
   return [
-    stopped ? `${runs(stopped)} skipped while Linkoo was off or this computer was asleep.` : '',
-    paused ? `${runs(paused)} skipped while the model was paused after failed requests.` : '',
+    stopped
+      ? tn(
+          '{count} run skipped while Linkoo was off or this computer was asleep.',
+          '{count} runs skipped while Linkoo was off or this computer was asleep.',
+          stopped,
+          { count: stopped >= 100 ? t('100 or more') : stopped },
+        )
+      : '',
+    paused
+      ? tn(
+          '{count} run skipped while the model was paused after failed requests.',
+          '{count} runs skipped while the model was paused after failed requests.',
+          paused,
+          { count: paused >= 100 ? t('100 or more') : paused },
+        )
+      : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -74,7 +87,10 @@ function RunNow({ run, onStarted }: { run: ScheduleRunPresentation; onStarted: (
       if (!uncertain) pending.current = null;
       setError(
         uncertain
-          ? `Could not confirm that the run started. ${errorMessage(cause)} Select Run now again to check or start the same run.`
+          ? t(
+              'Could not confirm that the run started. {error} Select Run now again to check or start the same run.',
+              { error: errorMessage(cause) },
+            )
           : errorMessage(cause),
       );
       setState('idle');
@@ -90,7 +106,7 @@ function RunNow({ run, onStarted }: { run: ScheduleRunPresentation; onStarted: (
         onClick={() => void start()}
       >
         <Play size={14} aria-hidden="true" />
-        {state === 'busy' ? 'Starting…' : 'Run now'}
+        {state === 'busy' ? t('Starting…') : t('Run now')}
       </Button>
       {error && (
         <p className="schedule-run-error" role="alert">
@@ -123,13 +139,18 @@ export function ScheduleRunTrack({ run }: { run: ScheduleRunPresentation }) {
       : formatDateTime(value, format, { timeZone: run.timeZone, weekday: true });
   const skipped = skippedText(run);
   const settled = !failed || restarted;
-  const attempt = `Due ${time(run.dueAt)}. ${late ? `Tried at ${time(run.startedAt)}, when Linkoo was running again. ` : ''}`;
+  const attempt = late
+    ? t('Due {due}. Tried at {started}, when Linkoo was running again. ', {
+        due: time(run.dueAt),
+        started: time(run.startedAt),
+      })
+    : t('Due {due}. ', { due: time(run.dueAt) });
   const modelFailure = failed && run.reason ? describeModelFailure(run.reason) : undefined;
   const headline = failed
-    ? `${run.title} didn't run`
+    ? t('{title} didn’t run', { title: run.title })
     : late
-      ? `${run.title} ran late`
-      : `${run.title} ran after skipped runs`;
+      ? t('{title} ran late', { title: run.title })
+      : t('{title} ran after skipped runs', { title: run.title });
   return (
     <section
       ref={root}
@@ -161,14 +182,19 @@ export function ScheduleRunTrack({ run }: { run: ScheduleRunPresentation }) {
       ) : (
         late && (
           <p className="schedule-run-sentence">
-            Due {time(run.dueAt)}, started {time(run.startedAt)}, {lateness(run)} late.
+            {t('Due {due}, started {started}, {delay} late.', {
+              due: time(run.dueAt),
+              started: time(run.startedAt),
+              delay: lateness(run),
+            })}
           </p>
         )
       )}
       {skipped && <p className="schedule-run-sentence schedule-run-sentence-quiet">{skipped}</p>}
       {settled ? (
         <p className="schedule-run-sentence schedule-run-sentence-quiet" role="status">
-          {restarted ? 'It’s running now. ' : ''}You don’t need to do anything.
+          {restarted ? `${t('It’s running now.')} ` : ''}
+          {t('You don’t need to do anything.')}
         </p>
       ) : (
         <div className="schedule-run-track-actions">
@@ -183,17 +209,17 @@ export function ScheduleRunTrack({ run }: { run: ScheduleRunPresentation }) {
               onClick={followed('server')}
             >
               <Server size={14} aria-hidden="true" />
-              Keep schedules running while this computer sleeps
+              {t('Keep schedules running while this computer sleeps')}
             </a>
           )}
           {run.link === 'models' && (
             <a className="schedule-run-hint" href="/settings/models" onClick={followed('models')}>
-              Check the model in {appPages['/settings/models']}
+              {t('Check the model in {page}', { page: appPages['/settings/models'] })}
             </a>
           )}
           {run.link === 'usage' && (
             <a className="schedule-run-hint" href="/usage" onClick={followed('usage')}>
-              Raise or remove the limit in {appPages['/usage']}
+              {t('Raise or remove the limit in {page}', { page: appPages['/usage'] })}
             </a>
           )}
         </div>

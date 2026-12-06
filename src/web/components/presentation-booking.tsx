@@ -2,6 +2,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { reviewCount, type Presentation } from '../../shared/presentation';
 import { useArtifactDrawer } from './artifact-context';
 import { ArrowUpRight, CalendarClock, ChevronDown, ExternalLink, Maximize2 } from './icons';
+import { t } from '../../shared/i18n';
 
 const priceLabel = /price|fare|cost|total|cena|preis|prix|precio|prezzo/i;
 
@@ -38,13 +39,13 @@ function VenuePhotos({
         {failed.has(photo.artifactId) ? (
           <div className="booking-photo-unavailable" role="status">
             <span>{photo.alt}</span>
-            <small>This photo is unavailable.</small>
+            <small>{t('This photo is unavailable.')}</small>
           </div>
         ) : (
           <button
             className="booking-photo"
             type="button"
-            aria-label={`Open photo of ${name}: ${photo.alt}`}
+            aria-label={t('Open photo of {name}: {alt}', { name, alt: photo.alt })}
             onClick={(event) =>
               drawer.open(photo.artifactId, {
                 element: event.currentTarget,
@@ -68,12 +69,16 @@ function VenuePhotos({
         {action}
       </div>
       {photos.length > 1 && (
-        <div className="booking-photo-picker" role="group" aria-label={`Photos of ${name}`}>
+        <div
+          className="booking-photo-picker"
+          role="group"
+          aria-label={t('Photos of {name}', { name })}
+        >
           {photos.map((item, index) => (
             <button
               type="button"
               key={`${item.artifactId}-${index}`}
-              aria-label={`Photo ${index + 1}: ${item.alt}`}
+              aria-label={t('Photo {number}: {alt}', { number: index + 1, alt: item.alt })}
               aria-pressed={active === index}
               onClick={() => setActive(index)}
             >
@@ -106,10 +111,10 @@ function VenueCard({ venue, action }: { venue: Venue; action?: ReactNode }) {
   const more = rest.length > 0 || Boolean(venue.notes?.length) || Boolean(venue.rating);
   const host = venue.url ? hostOf(venue.url) : null;
   const labels = {
-    option: 'Not booked',
-    pending: 'Pending confirmation',
-    confirmed: 'Confirmed',
-    cancelled: 'Cancelled',
+    option: t('Not booked'),
+    pending: t('Pending confirmation'),
+    confirmed: t('Confirmed'),
+    cancelled: t('Cancelled'),
   };
   return (
     <section className="booking-summary" aria-label={venue.name}>
@@ -159,7 +164,7 @@ function VenueCard({ venue, action }: { venue: Venue; action?: ReactNode }) {
             {venue.rating && <Rating rating={venue.rating} />}
             {venue.notes && venue.notes.length > 0 && (
               <div className="booking-notes">
-                <ul aria-label="Booking notes">
+                <ul aria-label={t('Booking notes')}>
                   {venue.notes.map((note, index) => (
                     <li key={index}>{note}</li>
                   ))}
@@ -181,9 +186,9 @@ function VenueCard({ venue, action }: { venue: Venue; action?: ReactNode }) {
                 >
                   {venue.status === 'option'
                     ? host
-                      ? `Check on ${host}`
-                      : 'Check on the site'
-                    : 'View booking'}
+                      ? t('Check on {host}', { host })
+                      : t('Check on the site')
+                    : t('View booking')}
                   <ArrowUpRight size={16} aria-hidden="true" />
                 </a>
               )}
@@ -195,7 +200,7 @@ function VenueCard({ venue, action }: { venue: Venue; action?: ReactNode }) {
                   aria-controls={detailsId}
                   onClick={() => setOpen(!open)}
                 >
-                  {open ? 'Hide details' : 'See details'}
+                  {open ? t('Hide details') : t('See details')}
                   <ChevronDown size={14} aria-hidden="true" />
                 </button>
               )}

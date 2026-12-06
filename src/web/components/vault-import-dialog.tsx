@@ -4,9 +4,10 @@ import { parsePasswordCsv, type ImportedLogin } from '../../shared/password-impo
 import { api, errorMessage } from '../lib/api';
 import { formatNumber } from '../lib/date-format';
 import { Button, Dialog, DialogContent, DialogDescription, DialogTitle, Notice } from './ui';
+import { t } from '../../shared/i18n';
 
 function logins(count: number) {
-  return count === 1 ? '1 login' : `${formatNumber(count)} logins`;
+  return count === 1 ? t('1 login') : t('{count} logins', { count: formatNumber(count) });
 }
 
 export function VaultImportDialog({
@@ -80,23 +81,27 @@ export function VaultImportDialog({
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="vault-dialog">
-        <DialogTitle>Import passwords</DialogTitle>
+        <DialogTitle>{t('Import passwords')}</DialogTitle>
         {result ? (
           <>
             <DialogDescription>
               {[
-                `Imported ${logins(result.imported)}`,
-                result.existing ? `${formatNumber(result.existing)} already saved` : '',
+                t('Imported {logins}', { logins: logins(result.imported) }),
+                result.existing
+                  ? t('{count} already saved', { count: formatNumber(result.existing) })
+                  : '',
                 result.skipped + unreadable
-                  ? `${formatNumber(result.skipped + unreadable)} skipped`
+                  ? t('{count} skipped', { count: formatNumber(result.skipped + unreadable) })
                   : '',
                 result.authenticatorKeys
-                  ? `${formatNumber(result.authenticatorKeys)} with authenticator codes`
+                  ? t('{count} with authenticator codes', {
+                      count: formatNumber(result.authenticatorKeys),
+                    })
                   : '',
               ]
                 .filter(Boolean)
                 .join(' · ')}
-              . Now delete the exported file. It isn’t encrypted.
+              {`. ${t('Now delete the exported file. It isn’t encrypted.')}`}
             </DialogDescription>
             <form
               onSubmit={(event) => {
@@ -105,14 +110,16 @@ export function VaultImportDialog({
               }}
             >
               <Button type="submit" autoFocus>
-                Done
+                {t('Done')}
               </Button>
             </form>
           </>
         ) : (
           <>
             <DialogDescription>
-              Export a CSV from Chrome, 1Password or another password manager and choose it here.
+              {t(
+                'Export a CSV from Chrome, 1Password or another password manager and choose it here.',
+              )}
             </DialogDescription>
             <form
               onSubmit={(event) => {
@@ -122,7 +129,7 @@ export function VaultImportDialog({
             >
               <Button asChild variant="outline">
                 <label className="vault-import-file">
-                  {file ? file.name : 'Choose file'}
+                  {file ? file.name : t('Choose file')}
                   <input
                     type="file"
                     accept=".csv,text/csv"
@@ -133,10 +140,18 @@ export function VaultImportDialog({
               {file && (
                 <p>
                   {[
-                    file.logins.length ? logins(file.logins.length) : 'No logins in this file',
-                    file.unreadable ? `${formatNumber(file.unreadable)} can’t be read` : '',
+                    file.logins.length ? logins(file.logins.length) : t('No logins in this file'),
+                    file.unreadable
+                      ? t('{count} can’t be read', { count: formatNumber(file.unreadable) })
+                      : '',
                     file.unusableKeys
-                      ? `${formatNumber(file.unusableKeys)} authenticator ${file.unusableKeys === 1 ? 'key' : 'keys'} Linkoo can’t use`
+                      ? file.unusableKeys === 1
+                        ? t('{count} authenticator key Linkoo can’t use', {
+                            count: formatNumber(file.unusableKeys),
+                          })
+                        : t('{count} authenticator keys Linkoo can’t use', {
+                            count: formatNumber(file.unusableKeys),
+                          })
                       : '',
                   ]
                     .filter(Boolean)
@@ -145,7 +160,7 @@ export function VaultImportDialog({
               )}
               {error && <Notice>{error}</Notice>}
               <Button type="submit" disabled={!file?.logins.length || busy}>
-                Import
+                {t('Import')}
               </Button>
             </form>
           </>

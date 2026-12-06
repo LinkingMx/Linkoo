@@ -4,6 +4,7 @@ import { analyticsForCurrentSession, type SleepNoticeSettings } from '../lib/ana
 import { errorMessage, post } from '../lib/api';
 import { useDesktopSettings } from './desktop-settings';
 import { Button } from './ui';
+import { t } from '../../shared/i18n';
 
 let due = false;
 const listeners = new Set<() => void>();
@@ -67,15 +68,19 @@ export function SleepNotice() {
   const disabled = busy || native.busy;
 
   return (
-    <aside ref={root} className="desktop-update-toast" role="status" aria-label="Schedules">
+    <aside ref={root} className="desktop-update-toast" role="status" aria-label={t('Schedules')}>
       <div className="desktop-update-toast-content">
-        <strong>Schedules run on this computer</strong>
+        <strong>{t('Schedules run on this computer')}</strong>
         <p>
           {offer
-            ? 'Linkoo can’t run them while it’s asleep or off. Let Linkoo open at login and keep this computer awake when plugged in?'
+            ? t(
+                'Linkoo can’t run them while it’s asleep or off. Let Linkoo open at login and keep this computer awake when plugged in?',
+              )
             : settings
-              ? 'Linkoo keeps it awake while it’s plugged in, but can’t run them while it’s asleep or off.'
-              : 'Linkoo can’t run them while it’s asleep or off.'}
+              ? t(
+                  'Linkoo keeps it awake while it’s plugged in, but can’t run them while it’s asleep or off.',
+                )
+              : t('Linkoo can’t run them while it’s asleep or off.')}
         </p>
         {failed && <p role="alert">{failed}</p>}
         <div className="desktop-update-toast-actions">
@@ -87,7 +92,7 @@ export function SleepNotice() {
                 disabled={disabled}
                 onClick={() => void close('turn_on')}
               >
-                Turn on
+                {t('Turn on')}
               </Button>
               <Button
                 type="button"
@@ -96,12 +101,12 @@ export function SleepNotice() {
                 disabled={disabled}
                 onClick={() => void close('not_now')}
               >
-                Not now
+                {t('Not now')}
               </Button>
             </>
           ) : (
             <Button type="button" size="sm" disabled={disabled} onClick={() => void close('ok')}>
-              OK
+              {t('OK')}
             </Button>
           )}
         </div>

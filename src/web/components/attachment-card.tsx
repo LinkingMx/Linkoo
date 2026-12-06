@@ -15,6 +15,7 @@ import {
   type ImagePreview,
 } from './attachment-images';
 import type { loadPreviewPdf, PreviewPdfDocument, PreviewPdfLoading } from './attachment-pdf';
+import { tn } from '../../shared/i18n';
 
 type LoadPdf = typeof loadPreviewPdf;
 const defaultLoadPdf: LoadPdf = async (...args) =>
@@ -187,7 +188,7 @@ function DocumentCard({
   const dataThumbnail = thumbnailKinds.has(kind ?? '');
   const meta = [
     fileType(item.name),
-    pages ? `${pages} ${pages === 1 ? 'page' : 'pages'}` : '',
+    pages ? tn('{count} page', '{count} pages', pages) : '',
     fileSize(item.size),
   ]
     .filter(Boolean)
