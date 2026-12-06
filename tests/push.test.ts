@@ -76,7 +76,7 @@ test('the APNs sender posts the contract request and maps device failures', asyn
     { status: 403, reason: 'ExpiredProviderToken' },
     { status: 200 },
   ];
-  const server = await apnsServer((call) => outcomes[call - 1]!);
+  const server = await apnsServer((call) => outcomes[call - 1] ?? { status: 200 });
   t.after(server.close);
   const push = createApnsPush(env, {
     authorities: { sandbox: server.authority, production: server.authority },
@@ -93,6 +93,7 @@ test('the APNs sender posts the contract request and maps device failures', asyn
   assert.equal(payload.aps.alert.title, 'Linkoo');
   assert.equal(payload.aps['thread-id'], notification.threadId);
   assert.equal(payload.linkoo.kind, 'reply');
+  assert.equal(payload.aps.category, 'LINKOO_REPLY');
   const failures = [] as unknown[];
   for (let index = 0; index < 3; index++) failures.push(await push.send(device, notification));
   assert.deepEqual(failures, [
@@ -102,6 +103,23 @@ test('the APNs sender posts the contract request and maps device failures', asyn
   ]);
   assert.deepEqual(await push.send(device, notification), { ok: true });
   assert.equal(server.seen.length, 6);
+  const categories = [] as unknown[];
+  for (const kind of ['approval', 'test', 'question', 'failed', 'nudge', 'schedule'] as const) {
+    const before = server.seen.length;
+    await push.send(device, { ...notification, kind });
+    categories.push(JSON.parse(String(server.seen[before]!.body)).aps.category);
+  }
+  await push.send(device, { ...notification, threadId: undefined });
+  categories.push(JSON.parse(String(server.seen.at(-1)!.body)).aps.category);
+  assert.deepEqual(categories, [
+    undefined,
+    undefined,
+    'LINKOO_REPLY',
+    'LINKOO_REPLY',
+    'LINKOO_REPLY',
+    'LINKOO_REPLY',
+    undefined,
+  ]);
 });
 
 test('push is unavailable without a usable key', () => {

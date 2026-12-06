@@ -82,7 +82,9 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        UNUserNotificationCenter.current().delegate = self
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        center.setNotificationCategories([ReplyAction.category])
         return true
     }
 
@@ -105,11 +107,88 @@ final class PushAppDelegate: NSObject, UIApplicationDelegate, UNUserNotification
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let info = response.notification.request.content.userInfo["linkoo"] as? [String: Any] else { return }
+        let info = response.notification.request.content.userInfo["linkoo"] as? [String: Any]
+        if response.actionIdentifier == ReplyAction.identifier {
+            guard let text = (response as? UNTextInputNotificationResponse)?.userText
+                .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return }
+            await ReplyAction.send(text: text, threadId: info?["threadId"] as? String)
+            return
+        }
+        guard let info else { return }
         var payload: [String: String] = [:]
         if let threadId = info["threadId"] as? String { payload["threadId"] = threadId }
         if let messageId = info["messageId"] as? String { payload["messageId"] = messageId }
         guard !payload.isEmpty else { return }
         await MainActor.run { PushRelay.shared.open(payload) }
+    }
+}
+
+enum ReplyAction {
+    static let identifier = "reply"
+    static let categoryIdentifier = "LINKOO_REPLY"
+
+    static var category: UNNotificationCategory {
+        let action = UNTextInputNotificationAction(
+            identifier: identifier,
+            title: "Responder",
+            options: [.authenticationRequired],
+            textInputButtonTitle: "Enviar",
+            textInputPlaceholder: "Escribe a Linkoo…"
+        )
+        return UNNotificationCategory(
+            identifier: categoryIdentifier,
+            actions: [action],
+            intentIdentifiers: [],
+            options: []
+        )
+    }
+
+    static func send(text: String, threadId: String?) async {
+        let task = await MainActor.run {
+            UIApplication.shared.beginBackgroundTask(withName: "linkoo-reply")
+        }
+        let ok = await post(text: text, threadId: threadId)
+        if !ok { await notifyFailure(threadId: threadId) }
+        if task != .invalid {
+            await MainActor.run { UIApplication.shared.endBackgroundTask(task) }
+        }
+    }
+
+    private static func post(text: String, threadId: String?) async -> Bool {
+        guard let server = SharedStore.serverURL(), let credential = SharedStore.credential() else { return false }
+        var body: [String: String] = ["text": text, "clientMessageId": UUID().uuidString.lowercased()]
+        if let threadId { body["threadId"] = threadId }
+        guard let data = try? JSONSerialization.data(withJSONObject: body) else { return false }
+        var request = URLRequest(url: server.appendingPathComponent("api/messages"))
+        request.httpMethod = "POST"
+        request.httpShouldHandleCookies = false
+        request.timeoutInterval = 25
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("\(credential.name)=\(credential.value)", forHTTPHeaderField: "Cookie")
+        request.httpBody = data
+        let config = URLSessionConfiguration.ephemeral
+        config.httpShouldSetCookies = false
+        config.httpCookieAcceptPolicy = .never
+        config.timeoutIntervalForRequest = 25
+        config.timeoutIntervalForResource = 25
+        config.waitsForConnectivity = false
+        guard let (_, response) = try? await URLSession(configuration: config).data(for: request),
+              let http = response as? HTTPURLResponse else { return false }
+        return (200..<300).contains(http.statusCode)
+    }
+
+    private static func notifyFailure(threadId: String?) async {
+        let content = UNMutableNotificationContent()
+        content.title = "Linkoo"
+        content.body = "No se pudo enviar tu respuesta. Abre Linkoo para reintentar."
+        content.sound = .default
+        var linkoo: [String: Any] = [:]
+        if let threadId {
+            content.threadIdentifier = threadId
+            linkoo["threadId"] = threadId
+        }
+        content.userInfo = ["linkoo": linkoo]
+        let request = UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        try? await UNUserNotificationCenter.current().add(request)
     }
 }

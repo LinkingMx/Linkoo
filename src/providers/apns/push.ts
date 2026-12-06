@@ -8,6 +8,7 @@ const hosts = {
   sandbox: 'https://api.sandbox.push.apple.com',
 };
 const requestTimeoutMs = 10_000;
+const replyKinds = new Set(['reply', 'question', 'failed', 'nudge', 'schedule']);
 const unregisteredReasons = new Set(['BadDeviceToken', 'Unregistered']);
 
 type Environment = Record<string, string | undefined>;
@@ -100,6 +101,9 @@ export function createApnsPush(
         alert: { title: 'Linkoo', body: notification.body },
         sound: 'default',
         ...(notification.threadId ? { 'thread-id': notification.threadId } : {}),
+        ...(notification.threadId && replyKinds.has(notification.kind)
+          ? { category: 'LINKOO_REPLY' }
+          : {}),
       },
       linkoo: {
         kind: notification.kind,
