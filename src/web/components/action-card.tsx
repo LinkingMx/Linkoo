@@ -5,6 +5,7 @@ import { ChoiceBadge, ChoiceCopy } from './answer-choices';
 import { AlertCircle, ArrowDown, Check, LoaderCircle, X } from './icons';
 import { ServiceLogo } from './service-logo';
 import { Button } from './ui';
+import { haptic } from '../lib/native-app';
 
 export function ActionCard({
   label,
@@ -89,6 +90,7 @@ function useApproval(approval: MessageApproval, disabled: boolean, onAnswer?: An
   }, [approval.state]);
   async function answer(approved: boolean, label: string) {
     if (!onAnswer || busy || disabled) return;
+    haptic(approved ? 'success' : 'warning');
     setBusy(true);
     setError('');
     const focused = document.activeElement;

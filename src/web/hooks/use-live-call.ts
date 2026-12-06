@@ -9,6 +9,7 @@ import {
   lostConnectionMessage,
   voiceLiveEventName,
 } from '../lib/live-call';
+import { haptic } from '../lib/native-app';
 import { savedMicrophone } from './use-voice-recorder';
 
 const silentWav =
@@ -238,6 +239,15 @@ export function useLiveCall() {
     window.addEventListener(voiceLiveEventName, onEvent);
     return () => window.removeEventListener(voiceLiveEventName, onEvent);
   }, []);
+
+  const hapticPhase = useRef(state.phase);
+  useEffect(() => {
+    const before = hapticPhase.current;
+    hapticPhase.current = state.phase;
+    if (state.phase === 'error') haptic('error');
+    else if (state.phase === 'closed' && callActive(before)) haptic('light');
+    else if (before === 'connecting' && state.phase !== 'connecting') haptic('medium');
+  }, [state.phase]);
 
   useEffect(() => {
     if (state.phase !== 'closed' && state.phase !== 'error') return;
