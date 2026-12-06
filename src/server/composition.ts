@@ -203,6 +203,7 @@ import { actionTarget, objectIds } from './action-presentation.ts';
 import { usageFileName, usagePdf } from './usage-report.ts';
 import { buildFeedbackReport, type FeedbackReportOptions } from './bug-report.ts';
 import { registerFeedback } from './feedback.ts';
+import { registerContentReports } from './content-reports.ts';
 import { feedbackContext } from './feedback-context.ts';
 import { createPersonalService } from './personal.ts';
 import { createOnboardingSuggestions } from './onboarding-suggestions.ts';
@@ -2899,6 +2900,7 @@ async function initializeApplication(
   tasks.registerRoutes(app);
   triage.registerRoutes(app);
   await registerPush(app, { pool, ownerId, provider: adapters.push });
+  await registerContentReports(app, { pool, ownerId, delivery: adapters.feedback });
   let channelSettings: Awaited<ReturnType<typeof createChannelSettings>> | undefined;
   let lastChannelObservation: { consentVersion: number; signature: string } | undefined;
   if (options.channels !== false && (adapters.messaging || adapters.messagingSetup)) {

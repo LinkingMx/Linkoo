@@ -12,7 +12,7 @@ import {
 import { TaskMark } from './task-mark';
 import { usePacedText } from '../hooks/use-paced-text';
 import { createPortal } from 'react-dom';
-import { Copy, Check, CornerUpLeft, Ellipsis, SmilePlus } from './icons';
+import { Copy, Check, CornerUpLeft, Ellipsis, Flag, SmilePlus } from './icons';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
@@ -33,6 +33,7 @@ import {
 import { Button, Checkbox, Loading, Notice } from './ui';
 import { ActionMenuItem, ActionMenuSurface, actionMenuTabTarget } from './action-menu';
 import { errorMessage, post } from '../lib/api';
+import { ReportResponseDialog } from './report-response';
 import {
   analyticsForCurrentSession,
   captureAnalytics,
@@ -724,6 +725,7 @@ export const MessageBubble = memo(function MessageBubble({
   const [position, setPosition] = useState({ left: 8, top: 8, width: 180, maxHeight: 360 });
   const articleElement = useRef<HTMLElement>(null);
   const messageBody = useRef<HTMLDivElement>(null);
+  const [reporting, setReporting] = useState(false);
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const pickerTrigger = useRef<HTMLButtonElement>(null);
   const panelElement = useRef<HTMLDivElement>(null);
@@ -1324,6 +1326,13 @@ export const MessageBubble = memo(function MessageBubble({
             </Button>,
             document.body,
           )}
+        {message.role === 'assistant' && (
+          <ReportResponseDialog
+            messageId={message.id}
+            open={reporting}
+            onOpenChange={setReporting}
+          />
+        )}
         {error && <Notice>{error}</Notice>}
         {copied && (
           <span className="sr-only" role="status">
@@ -1379,6 +1388,17 @@ export const MessageBubble = memo(function MessageBubble({
                 >
                   <SmilePlus size={16} aria-hidden="true" />
                   {t('React')}
+                </ActionMenuItem>
+              )}
+              {message.role === 'assistant' && (
+                <ActionMenuItem
+                  onClick={() => {
+                    setPanel(null);
+                    setReporting(true);
+                  }}
+                >
+                  <Flag size={16} aria-hidden="true" />
+                  {t('Report response')}
                 </ActionMenuItem>
               )}
               {canCopy && (

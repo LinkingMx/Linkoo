@@ -11,6 +11,7 @@ export interface FeedbackEnvelope extends Omit<FeedbackSubmission, 'reportId' | 
   schemaVersion: 1;
   computerName: null;
   action?: 'repair';
+  kind?: 'report';
   payloadHash: string;
   report?: FeedbackFile;
   attachments: FeedbackFile[];
