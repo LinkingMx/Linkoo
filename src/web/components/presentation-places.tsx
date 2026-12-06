@@ -3,6 +3,7 @@ import { mapLocationUrl, type Presentation } from '../../shared/presentation';
 import { ExternalLink, MapPin } from './icons';
 import { Button } from './ui';
 import { Tooltip } from './tooltip';
+import { t, tn } from '../../shared/i18n';
 
 type PlacesVisual = Extract<Presentation, { type: 'map' }>;
 
@@ -129,14 +130,14 @@ export function Places({ visual }: { visual: PlacesVisual }) {
       <div className="places-toolbar">
         <span>
           <MapPin size={16} aria-hidden="true" />
-          {visual.places.length} {visual.places.length === 1 ? 'place' : 'places'}
+          {tn('{count} place', '{count} places', visual.places.length)}
         </span>
-        <div className="places-view" role="group" aria-label="Location view">
+        <div className="places-view" role="group" aria-label={t('Location view')}>
           <Button variant="ghost" size="sm" aria-pressed={!map} onClick={() => setMap(false)}>
-            Overview
+            {t('Overview')}
           </Button>
           <Button variant="ghost" size="sm" aria-pressed={map} onClick={() => setMap(true)}>
-            Map
+            {t('Map')}
           </Button>
         </div>
       </div>
@@ -145,7 +146,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
           {map ? (
             <iframe
               key={selected}
-              title={`Map of ${place.name}`}
+              title={t('Map of {name}', { name: place.name })}
               src={`https://www.openstreetmap.org/export/embed.html?${query}`}
               sandbox="allow-scripts allow-same-origin"
               referrerPolicy="no-referrer"
@@ -156,7 +157,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
               <div
                 ref={plot}
                 className="places-plot"
-                aria-label="Relative location overview"
+                aria-label={t('Relative location overview')}
                 data-place-options
               >
                 {groups.map((group) => {
@@ -177,7 +178,7 @@ export function Places({ visual }: { visual: PlacesVisual }) {
                             type="button"
                             className="place-pin"
                             data-place-id={item.id}
-                            aria-label={`Show ${item.name}`}
+                            aria-label={t('Show {name}', { name: item.name })}
                             aria-pressed={item.id === selected}
                             onClick={() => setSelected(item.id)}
                             onKeyDown={(event) => move(event, index)}
@@ -190,11 +191,11 @@ export function Places({ visual }: { visual: PlacesVisual }) {
                   );
                 })}
               </div>
-              <span className="places-map-label">Relative locations</span>
+              <span className="places-map-label">{t('Relative locations')}</span>
             </>
           )}
         </div>
-        <ol className="places-list" aria-label="Places" data-place-options>
+        <ol className="places-list" aria-label={t('Places')} data-place-options>
           {visual.places.map((item, index) => (
             <li key={item.id}>
               <button
@@ -226,8 +227,9 @@ export function Places({ visual }: { visual: PlacesVisual }) {
               target="_blank"
               rel="noopener noreferrer"
               referrerPolicy="no-referrer"
+              aria-label={t('Source for {name}', { name: place.name })}
             >
-              Source<span className="sr-only"> for {place.name}</span>
+              {t('Source')}
               <ExternalLink size={13} aria-hidden="true" />
             </a>
           )}
@@ -236,8 +238,9 @@ export function Places({ visual }: { visual: PlacesVisual }) {
             target="_blank"
             rel="noopener noreferrer"
             referrerPolicy="no-referrer"
+            aria-label={t('Open in Maps for {name}', { name: place.name })}
           >
-            Open in Maps<span className="sr-only"> for {place.name}</span>
+            {t('Open in Maps')}
             <ExternalLink size={13} aria-hidden="true" />
           </a>
         </div>

@@ -3,26 +3,97 @@ import type { Connection } from '../../shared/contracts';
 import { integrationServices } from '../../shared/integrations';
 import { usePageData } from '../hooks/use-page-data';
 import { ServiceLogo } from './service-logo';
+import { t } from '../../shared/i18n';
 
-type Idea = { title: string; when: string; app?: string };
+type Idea = { title: string; label?: string; when: string; app?: string };
 
-const ideas: Idea[] = [
-  { title: 'Remind me to plan my week', when: 'Fridays' },
-  { title: 'Recap what we worked on this week', when: 'Fridays' },
-  { title: 'Send me a short news brief on my industry', when: 'Weekdays' },
-  { title: 'Watch a product’s price and tell me when it drops', when: 'Every day' },
-  { title: 'Remind me to send my invoices', when: 'Every month' },
-  { title: 'Check my competitors’ websites for news', when: 'Every week' },
-  { title: 'Brief me on my day', when: 'Weekday mornings', app: 'googlecalendar' },
-  { title: 'Brief me on tomorrow’s meetings', when: 'Every evening', app: 'googlecalendar' },
-  { title: 'Show me my week and my free time', when: 'Mondays', app: 'googlecalendar' },
-  { title: 'Prepare me for my next meeting', when: 'Every hour', app: 'googlecalendar' },
-  { title: 'List the emails that need my reply', when: 'Weekdays', app: 'gmail' },
-  { title: 'Summarize today’s important email', when: 'Every evening', app: 'gmail' },
-  { title: 'Summarize the Slack threads that mention me', when: 'Every evening', app: 'slack' },
-  { title: 'Remind me what’s still open in Notion', when: 'Fridays', app: 'notion' },
-  { title: 'Sum up what moved in my Linear issues', when: 'Weekdays', app: 'linear' },
-  { title: 'List the Outlook emails that need my reply', when: 'Weekdays', app: 'outlook' },
+const ideas = (): Idea[] => [
+  { title: 'Remind me to plan my week', label: t('Remind me to plan my week'), when: t('Fridays') },
+  {
+    title: 'Recap what we worked on this week',
+    label: t('Recap what we worked on this week'),
+    when: t('Fridays'),
+  },
+  {
+    title: 'Send me a short news brief on my industry',
+    label: t('Send me a short news brief on my industry'),
+    when: t('Weekdays'),
+  },
+  {
+    title: 'Watch a product’s price and tell me when it drops',
+    label: t('Watch a product’s price and tell me when it drops'),
+    when: t('Every day'),
+  },
+  {
+    title: 'Remind me to send my invoices',
+    label: t('Remind me to send my invoices'),
+    when: t('Every month'),
+  },
+  {
+    title: 'Check my competitors’ websites for news',
+    label: t('Check my competitors’ websites for news'),
+    when: t('Every week'),
+  },
+  {
+    title: 'Brief me on my day',
+    label: t('Brief me on my day'),
+    when: t('Weekday mornings'),
+    app: 'googlecalendar',
+  },
+  {
+    title: 'Brief me on tomorrow’s meetings',
+    label: t('Brief me on tomorrow’s meetings'),
+    when: t('Every evening'),
+    app: 'googlecalendar',
+  },
+  {
+    title: 'Show me my week and my free time',
+    label: t('Show me my week and my free time'),
+    when: t('Mondays'),
+    app: 'googlecalendar',
+  },
+  {
+    title: 'Prepare me for my next meeting',
+    label: t('Prepare me for my next meeting'),
+    when: t('Every hour'),
+    app: 'googlecalendar',
+  },
+  {
+    title: 'List the emails that need my reply',
+    label: t('List the emails that need my reply'),
+    when: t('Weekdays'),
+    app: 'gmail',
+  },
+  {
+    title: 'Summarize today’s important email',
+    label: t('Summarize today’s important email'),
+    when: t('Every evening'),
+    app: 'gmail',
+  },
+  {
+    title: 'Summarize the Slack threads that mention me',
+    label: t('Summarize the Slack threads that mention me'),
+    when: t('Every evening'),
+    app: 'slack',
+  },
+  {
+    title: 'Remind me what’s still open in Notion',
+    label: t('Remind me what’s still open in Notion'),
+    when: t('Fridays'),
+    app: 'notion',
+  },
+  {
+    title: 'Sum up what moved in my Linear issues',
+    label: t('Sum up what moved in my Linear issues'),
+    when: t('Weekdays'),
+    app: 'linear',
+  },
+  {
+    title: 'List the Outlook emails that need my reply',
+    label: t('List the Outlook emails that need my reply'),
+    when: t('Weekdays'),
+    app: 'outlook',
+  },
 ];
 const invitations = ['googlecalendar', 'gmail', 'slack', 'notion', 'linear'];
 
@@ -38,7 +109,7 @@ function shuffled<T>(items: T[]) {
 export function ScheduleIdeas({ first, onAsk }: { first: boolean; onAsk(text: string): void }) {
   const { data: connections } = usePageData<Connection[]>('/api/apps');
   const { data: personal, loading } = usePageData<{ ideas: Idea[] }>('/api/schedules/ideas');
-  const [order] = useState(() => shuffled(ideas));
+  const [order] = useState(() => shuffled(ideas()));
   const connected = new Set(
     (connections ?? []).filter((item) => item.status === 'connected').map((item) => item.slug),
   );
@@ -65,7 +136,7 @@ export function ScheduleIdeas({ first, onAsk }: { first: boolean; onAsk(text: st
   return (
     <section className="schedule-ideas" aria-labelledby="schedule-ideas-title">
       <h2 id="schedule-ideas-title">
-        {first ? 'Or start from an idea' : 'Ideas for another schedule'}
+        {first ? t('Or start from an idea') : t('Ideas for another schedule')}
       </h2>
       <div className="task-cards">
         {shown.map((idea) => {
@@ -78,14 +149,24 @@ export function ScheduleIdeas({ first, onAsk }: { first: boolean; onAsk(text: st
               className="task-card"
               onClick={() =>
                 onAsk(
-                  `${app ? `Help me connect ${name} and schedule this` : 'Help me schedule this'}: ${idea.title}, ${idea.when.toLowerCase()}. Ask me one question at a time for anything you need.`,
+                  app
+                    ? t(
+                        'Help me connect {name} and schedule this: {title}, {when}. Ask me one question at a time for anything you need.',
+                        { name, title: idea.label ?? idea.title, when: idea.when.toLowerCase() },
+                      )
+                    : t(
+                        'Help me schedule this: {title}, {when}. Ask me one question at a time for anything you need.',
+                        { title: idea.label ?? idea.title, when: idea.when.toLowerCase() },
+                      ),
                 )
               }
             >
-              <span className="task-title">{idea.title}</span>
+              <span className="task-title">{idea.label ?? idea.title}</span>
               <span className="task-meta">
                 {idea.app && <ServiceLogo slug={idea.app} size={16} />}
-                <span>{app ? `${idea.when} · Connect ${name}` : idea.when}</span>
+                <span>
+                  {app ? t('{when} · Connect {name}', { when: idea.when, name }) : idea.when}
+                </span>
               </span>
             </button>
           );

@@ -4,6 +4,7 @@ import { desktopRendererReady } from '../lib/desktop';
 import { captureAnalytics } from '../lib/analytics';
 import { recordFeedbackError } from '../lib/feedback-errors';
 import { supportUrl } from '../../shared/brand';
+import { t } from '../../shared/i18n';
 
 class AppBoundary extends Component<
   { children: ReactNode; ownerId: string | null },
@@ -22,13 +23,13 @@ class AppBoundary extends Component<
     if (this.state.failed)
       return (
         <main className="empty-state">
-          <h1>Let’s try that again.</h1>
-          <p>The workspace could not be displayed.</p>
+          <h1>{t('Let’s try that again.')}</h1>
+          <p>{t('The workspace could not be displayed.')}</p>
           <button
             className="button button-primary button-default"
             onClick={() => window.location.reload()}
           >
-            Reload Linkoo
+            {t('Reload Linkoo')}
           </button>
           {/* Linkoo: Report bug opens Linking support instead of the n8n feedback intake. */}
           <a
@@ -37,7 +38,7 @@ class AppBoundary extends Component<
             target="_blank"
             rel="noopener noreferrer"
           >
-            Report bug
+            {t('Report bug')}
           </a>
         </main>
       );
