@@ -1,4 +1,5 @@
 import { Tooltip } from '../components/tooltip';
+import { AiConsentBanner } from '../components/ai-consent';
 import { ResetChat } from '../components/reset-chat';
 import {
   Fragment,
@@ -462,7 +463,11 @@ export function Chat({
   onReturnToMemory,
   turnTraces = false,
   onReset,
+  aiConsent = true,
+  onReviewConsent,
 }: {
+  aiConsent?: boolean;
+  onReviewConsent?(): void;
   turnTraces?: boolean;
   onReset?(threadId: string): Promise<unknown>;
   ownerId: string;
@@ -2486,7 +2491,7 @@ export function Chat({
                   persistedIds,
                 )
               }
-              disabled={!state.configuration.llmReady || welcoming || spendingPaused}
+              disabled={!state.configuration.llmReady || welcoming || spendingPaused || !aiConsent}
               onStart={(task, position) => {
                 captureAnalytics('task_card_started', {
                   ...(task.kind ? { kind: task.kind === 'ongoing' ? 'ongoing' : 'immediate' } : {}),
@@ -3180,6 +3185,7 @@ export function Chat({
                 )}
             </Notice>
           )}
+          {!aiConsent && onReviewConsent && <AiConsentBanner onReview={onReviewConsent} />}
           {callOn && <LiveCallBar call={liveCall} />}
           <div
             hidden={callOn}
@@ -3196,7 +3202,7 @@ export function Chat({
               restoreReply={(saved) => {
                 if (!saved || !hiddenMessageIds.current.has(saved.id)) setReplyTo(saved);
               }}
-              ready={!welcoming && !recovering}
+              ready={!welcoming && !recovering && aiConsent}
               modelReady={state.configuration.llmReady}
               busy={connected && working}
               onEdit={replyNotice ? () => setReplyNotice('') : undefined}

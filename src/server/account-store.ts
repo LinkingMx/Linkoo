@@ -8,6 +8,7 @@ export interface AccountStore {
   activeDays(ownerId: string, limit: number): Promise<number>;
   seenSurveys(ownerId: string): Promise<string[]>;
   markSurveySeen(ownerId: string, survey: string): Promise<void>;
+  setAiConsent(ownerId: string, accepted: boolean): Promise<void>;
   update(
     ownerId: string,
     input: AccountUpdate,
@@ -34,7 +35,7 @@ export function createAccountStore(
          team_bots_notified=COALESCE($6,account_settings.team_bots_notified),
          team_bots_dismissed=COALESCE($7,account_settings.team_bots_dismissed),
          updated_at=now()
-       RETURNING theme,onboarding_completed AS "onboardingCompleted",usage_data AS "usageData",traces,team_bots_notified AS "teamBotsNotified",team_bots_dismissed AS "teamBotsDismissed"`,
+       RETURNING theme,onboarding_completed AS "onboardingCompleted",usage_data AS "usageData",traces,team_bots_notified AS "teamBotsNotified",team_bots_dismissed AS "teamBotsDismissed",ai_consent_at IS NOT NULL AS "aiConsent"`,
       [
         ownerId,
         input.theme ?? null,
@@ -60,7 +61,8 @@ export function createAccountStore(
       ALTER TABLE account_settings ADD COLUMN IF NOT EXISTS traces boolean NOT NULL DEFAULT false;
       ALTER TABLE account_settings ADD COLUMN IF NOT EXISTS seen_surveys text[] NOT NULL DEFAULT '{}';
       ALTER TABLE account_settings ADD COLUMN IF NOT EXISTS team_bots_notified boolean NOT NULL DEFAULT false;
-      ALTER TABLE account_settings ADD COLUMN IF NOT EXISTS team_bots_dismissed boolean NOT NULL DEFAULT false`);
+      ALTER TABLE account_settings ADD COLUMN IF NOT EXISTS team_bots_dismissed boolean NOT NULL DEFAULT false;
+      ALTER TABLE account_settings ADD COLUMN IF NOT EXISTS ai_consent_at timestamptz`);
     },
     async seenSurveys(ownerId) {
       const result = await database.query<{ seen: string[] }>(
@@ -75,6 +77,16 @@ export function createAccountStore(
          SET seen_surveys=(array_append(seen_surveys,$2))[greatest(cardinality(seen_surveys)-98,1):]
          WHERE owner_id=$1 AND NOT $2=ANY(seen_surveys)`,
         [ownerId, survey],
+      );
+    },
+    async setAiConsent(ownerId, accepted) {
+      await database.query(
+        `INSERT INTO account_settings (owner_id,usage_data,usage_data_revision,ai_consent_at)
+         VALUES ($1,true,1,CASE WHEN $2::boolean THEN now() END)
+         ON CONFLICT (owner_id) DO UPDATE SET
+           ai_consent_at=CASE WHEN $2::boolean THEN now() END,
+           updated_at=now()`,
+        [ownerId, accepted],
       );
     },
     async readConsent(ownerId) {
@@ -97,7 +109,7 @@ export function createAccountStore(
     },
     async read(ownerId) {
       const result = await database.query<AccountSettings>(
-        `SELECT theme, onboarding_completed AS "onboardingCompleted", usage_data AS "usageData",traces,team_bots_notified AS "teamBotsNotified",team_bots_dismissed AS "teamBotsDismissed"
+        `SELECT theme, onboarding_completed AS "onboardingCompleted", usage_data AS "usageData",traces,team_bots_notified AS "teamBotsNotified",team_bots_dismissed AS "teamBotsDismissed",ai_consent_at IS NOT NULL AS "aiConsent"
          FROM account_settings WHERE owner_id=$1`,
         [ownerId],
       );
@@ -109,6 +121,7 @@ export function createAccountStore(
           traces: false,
           teamBotsNotified: false,
           teamBotsDismissed: false,
+          aiConsent: false,
         }
       );
     },

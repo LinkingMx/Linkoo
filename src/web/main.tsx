@@ -52,6 +52,7 @@ import './components/app-account-manager.css';
 import './components/whatsapp-setup.css';
 import './components/account-settings.css';
 import './components/data-sharing.css';
+import './components/ai-consent.css';
 import './components/time-picker.css';
 import './components/voice-settings.css';
 import './components/feedback.css';

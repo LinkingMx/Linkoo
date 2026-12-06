@@ -15,6 +15,7 @@ import { useChatUnread } from './hooks/use-chat-unread';
 import { useBrowserNotifications } from './hooks/use-browser-notifications';
 import { prefetchPageData } from './hooks/use-page-data';
 import { Button, Notice } from './components/ui';
+import { AiConsentGate, setAiConsent } from './components/ai-consent';
 import { ChatSkeleton } from './components/startup';
 import { SetupProgress } from './components/setup-progress';
 import { ServerAccess } from './components/server-access';
@@ -118,6 +119,7 @@ function Workspace({
   path,
   session,
   account,
+  onReviewConsent,
   initialFocusMessageId,
   onFocusMessageHandled,
   settings,
@@ -126,6 +128,7 @@ function Workspace({
   path: string;
   session: SessionResponse;
   account: AccountControls;
+  onReviewConsent(): void;
   initialFocusMessageId?: string;
   onFocusMessageHandled(): void;
   settings: ReactNode;
@@ -270,6 +273,8 @@ function Workspace({
                       : undefined
                   }
                   ownerId={session.user!.id}
+                  aiConsent={session.settings!.aiConsent}
+                  onReviewConsent={onReviewConsent}
                   state={state}
                   streams={streams}
                   connected={connected}
@@ -384,6 +389,7 @@ function AuthenticatedApp({
   feedbackRequest: number;
   onFeedbackHandled(): void;
 }) {
+  const [consentOpen, setConsentOpen] = useState(true);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [feedbackMounted, setFeedbackMounted] = useState(false);
   useEffect(() => {
@@ -567,6 +573,7 @@ function AuthenticatedApp({
     traces: session.capabilities.traces ? session.settings!.traces : undefined,
     teamBotsNotified: session.settings!.teamBotsNotified,
     teamBotsDismissed: session.settings!.teamBotsDismissed,
+    aiConsent: session.settings!.aiConsent,
     saving,
     onSettings: openSettings,
     onTheme: (theme) => onAccountUpdate({ theme }),
@@ -574,6 +581,10 @@ function AuthenticatedApp({
     onTraces: (traces) => onAccountUpdate({ traces }),
     onTeamBotsNotify: () => onAccountUpdate({ teamBotsNotified: true }),
     onTeamBotsDismiss: () => onAccountUpdate({ teamBotsDismissed: true }),
+    onAiConsent: async (accepted) => {
+      await setAiConsent(accepted);
+      if (!accepted) setConsentOpen(false);
+    },
   };
   const allowed = path !== '/browser' || session.capabilities.developer;
   const payment = /^\/payments\/([^/]+)\/?$/.exec(path);
@@ -633,6 +644,7 @@ function AuthenticatedApp({
             path={path}
             session={session}
             account={account}
+            onReviewConsent={() => setConsentOpen(true)}
             initialFocusMessageId={browserNotificationTarget}
             onFocusMessageHandled={() => setBrowserNotificationTarget(undefined)}
             onReturnToMemory={memorySource ? () => openSettings('Memory') : undefined}
@@ -691,6 +703,9 @@ function AuthenticatedApp({
             }
           />
         </>
+      )}
+      {allowed && path !== '/browser' && !payment && !session.settings!.aiConsent && (
+        <AiConsentGate open={consentOpen} onLater={() => setConsentOpen(false)} />
       )}
       {(feedbackMounted || feedbackOpen) && (
         <Suspense fallback={null}>
