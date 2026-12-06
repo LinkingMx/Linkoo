@@ -758,6 +758,7 @@ export const MessageBubble = memo(function MessageBubble({
   }, [cancelHold]);
   function openMenu(point?: { x: number; y: number }) {
     cancelHold();
+    if (point) window.getSelection()?.removeAllRanges();
     setPanel({
       kind: 'menu',
       point,

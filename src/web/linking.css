@@ -169,3 +169,11 @@ body {
     font-size: 16px;
   }
 }
+
+/* Linkoo: a long press opens the message menu; keep iOS from selecting the menu's own text. */
+.chat-message-menu,
+.chat-message-menu * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
