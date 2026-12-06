@@ -61,6 +61,7 @@ let pinned: HTMLElement | null = null;
 let fullHeight = 0;
 let nativeUntil = 0;
 let nativeDriven = false;
+let restSafe = 0;
 
 function measure() {
   const viewport = typeof window === 'undefined' ? undefined : window.visualViewport;
@@ -73,6 +74,13 @@ function measure() {
     layout: layoutHeight,
     ...keyboardInset(layoutHeight, viewport.height, viewport.offsetTop),
   };
+}
+
+function restingHeight() {
+  const frame = document.querySelector<HTMLElement>('.workspace-frame');
+  if (frame && document.documentElement.dataset.keyboard !== 'open')
+    restSafe = parseFloat(getComputedStyle(frame).paddingBottom) || 0;
+  return Math.max(0, fullHeight - restSafe);
 }
 
 function reducedMotion() {
@@ -132,6 +140,7 @@ function apply() {
   const wasShown = root.dataset.keyboard === 'open';
   if (!next.open && !wasShown) {
     if (next.layout) fullHeight = window.innerHeight || next.layout;
+    restingHeight();
     return;
   }
   if (nativeDriven || now < nativeUntil) {
@@ -169,7 +178,7 @@ function apply() {
     if (timing.duration > 0) {
       root.dataset.keyboardMotion = 'close';
       stopPin();
-      setHeight(root, keyboardTarget(false, layout, 0), 0, 0);
+      setHeight(root, keyboardTarget(false, layout, 0) - restSafe, 0, 0);
       schedule(timing.duration);
     } else {
       finish();
@@ -188,7 +197,10 @@ export function nativeKeyboard(change: { height: number; duration: number }) {
   const wasShown = root.dataset.keyboard === 'open';
   if (!opening && !wasShown) return;
   nativeDriven = true;
-  if (!wasShown) fullHeight = window.innerHeight || document.documentElement.clientHeight;
+  if (!wasShown) {
+    fullHeight = window.innerHeight || document.documentElement.clientHeight;
+    restingHeight();
+  }
   const timing = keyboardTiming(
     { duration: change.duration, ease: keyboardDefaultEase, at: Date.now() },
     Date.now(),
@@ -212,7 +224,7 @@ export function nativeKeyboard(change: { height: number; duration: number }) {
     closing = true;
     root.dataset.keyboardMotion = 'close';
     stopPin();
-    setHeight(root, fullHeight, 0, 0);
+    setHeight(root, restingHeight(), 0, 0);
   }
   if (timing.duration > 0) schedule(timing.duration);
   else finish();

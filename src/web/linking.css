@@ -125,17 +125,11 @@ body {
   transition: height var(--keyboard-duration, 280ms)
     var(--keyboard-ease, cubic-bezier(0.38, 0.7, 0.125, 1));
 }
-:root[data-keyboard-motion='open'] .chat-bottom,
-:root[data-keyboard-motion='close'] .chat-bottom {
-  transition: padding-bottom var(--keyboard-duration, 280ms)
-    var(--keyboard-ease, cubic-bezier(0.38, 0.7, 0.125, 1));
-}
-:root[data-keyboard='open'][data-keyboard-motion='close'] .chat-bottom {
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+:root[data-keyboard='open'] .workspace-frame {
+  padding-bottom: 0;
 }
 @media (prefers-reduced-motion: reduce) {
-  :root[data-keyboard-motion] .app-shell,
-  :root[data-keyboard-motion] .chat-bottom {
+  :root[data-keyboard-motion] .app-shell {
     transition: none;
   }
 }
@@ -153,7 +147,7 @@ body {
 }
 @media (max-width: 640px) {
   .chat-bottom {
-    padding-bottom: max(16px, env(safe-area-inset-bottom));
+    padding-bottom: 16px;
   }
   .live-call-bar {
     padding-left: max(12px, env(safe-area-inset-left));
