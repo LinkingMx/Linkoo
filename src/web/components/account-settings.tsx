@@ -12,6 +12,7 @@ import {
   Switch,
 } from './ui';
 import { DataSharing } from './data-sharing';
+import { DeleteDataDialog } from './delete-data-dialog';
 import { LocalFilesSettings } from './local-files-settings';
 import { ComputerUseSettings } from './computer-use-settings';
 import { ModelSettings } from './models';
@@ -66,6 +67,7 @@ export function AccountSettings({
   const [error, setError] = useState('');
   const [privacyError, setPrivacyError] = useState('');
   const [removing, setRemoving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const content = useRef<HTMLDivElement>(null);
   const jumped = useRef<{ target: string; top: number } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -547,6 +549,23 @@ export function AccountSettings({
                         </p>
                       </section>
                     )}
+                    {!desktopRuntimeAvailable() && (
+                      <section className="account-region">
+                        <div className="account-preference-row">
+                          <span>{t('Delete my data')}</span>
+                          <Button
+                            variant="destructive"
+                            disabled={busy}
+                            onClick={() => requestExit(() => setDeleting(true))}
+                          >
+                            {t('Delete my data')}
+                          </Button>
+                        </div>
+                        <p className="field-hint">
+                          {t('Erase all your data from this server and start setup again.')}
+                        </p>
+                      </section>
+                    )}
                     {privacyError && <Notice>{privacyError}</Notice>}
                   </section>
                 </div>
@@ -652,6 +671,7 @@ export function AccountSettings({
           </div>
         </DialogContent>
       </Dialog>
+      <DeleteDataDialog open={deleting} onOpenChange={setDeleting} />
     </SettingsDraftContext.Provider>
   );
 }

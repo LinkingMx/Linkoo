@@ -11,10 +11,14 @@ import { approvals } from './approvals.ts';
 import { shared } from './shared.ts';
 import { push } from './push.ts';
 <<<<<<< HEAD
+<<<<<<< HEAD
 import { ascCleanup } from './asc-cleanup.ts';
 =======
 import { ascReport } from './asc-report.ts';
 >>>>>>> fix/asc-report
+=======
+import { ascDelete } from './asc-delete.ts';
+>>>>>>> fix/asc-delete
 
 export const esMX: Record<string, string> = {
   ...webComponents0,
@@ -30,8 +34,12 @@ export const esMX: Record<string, string> = {
   ...approvals,
   ...push,
 <<<<<<< HEAD
+<<<<<<< HEAD
   ...ascCleanup,
 =======
   ...ascReport,
 >>>>>>> fix/asc-report
+=======
+  ...ascDelete,
+>>>>>>> fix/asc-delete
 };

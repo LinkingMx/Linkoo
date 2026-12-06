@@ -1516,6 +1516,26 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
     return { ok: true };
   }
 
+  async function disconnectAll() {
+    const failed: string[] = [];
+    for (const row of await connectionRows(configuredOwner)) {
+      try {
+        await disconnect(row.slug as Slug, row.id);
+      } catch {
+        failed.push(row.slug);
+      }
+    }
+    for (const entry of (await options.discovered?.list()) ?? []) {
+      if (!entry.connectionId) continue;
+      try {
+        await options.discovered!.disconnect(entry.connectionId, entry.slug);
+      } catch {
+        failed.push(entry.slug);
+      }
+    }
+    return failed;
+  }
+
   async function revokeAccount(selected: IntegrationProvider, id: string) {
     const missing = (error: unknown) => (error as { status?: unknown } | undefined)?.status === 404;
     const bounded = <T>(operation: () => Promise<T>) =>
@@ -2970,6 +2990,7 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
 
   return {
     registerRoutes,
+    disconnectAll,
     abandonSetup,
     resumeWritingStyle,
     binding,
