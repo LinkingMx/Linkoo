@@ -1,4 +1,5 @@
 import type { AppSetupStatus } from '../../shared/contracts';
+import { t } from '../../shared/i18n';
 import { api, post } from './api';
 
 const loopback = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -35,7 +36,7 @@ export function connectionUrl(value: string, origin: string, instance?: string) 
       !(url.protocol === 'http:' && (url.origin === origin || sameInstance(url, instance))) &&
       !isConnectionBridge(url))
   )
-    throw new Error('The sign-in address could not be verified.');
+    throw new Error(t('The sign-in address could not be verified.'));
   return url.href;
 }
 

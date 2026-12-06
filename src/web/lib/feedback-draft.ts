@@ -1,4 +1,5 @@
 import { feedbackLimits, type FeedbackSubmission } from '../../shared/feedback';
+import { t } from '../../shared/i18n';
 import { parseFeedbackAttachment, type FeedbackAttachment } from './feedback-attachment';
 
 export type FeedbackDraft = {
@@ -42,7 +43,7 @@ function database() {
     const fail = () => {
       settled = true;
       clearTimeout(timer);
-      reject(new Error('Draft storage is unavailable.'));
+      reject(new Error(t('Draft storage is unavailable.')));
     };
     const timer = setTimeout(fail, 5000);
     request.onupgradeneeded = () => request.result.createObjectStore('drafts');
@@ -67,7 +68,7 @@ async function transaction(
   operation: (store: IDBObjectStore) => IDBRequest,
   consume: (value: unknown, store: IDBObjectStore) => unknown = (value) => value,
 ) {
-  if (!ownerId) throw new Error('A draft owner is required.');
+  if (!ownerId) throw new Error(t('A draft owner is required.'));
   const db = await database();
   return new Promise<unknown>((resolve, reject) => {
     let tx: IDBTransaction;
@@ -85,7 +86,7 @@ async function transaction(
     };
     tx.onabort = tx.onerror = () => {
       finish();
-      reject(new Error('Draft storage is unavailable.'));
+      reject(new Error(t('Draft storage is unavailable.')));
     };
     try {
       const store = tx.objectStore('drafts');
@@ -142,7 +143,7 @@ function restoredFile(value: unknown) {
 function decode(value: unknown, ownerId: string): FeedbackDraft | null {
   if (value === undefined) return null;
   const fail = () => {
-    throw new Error('The saved draft could not be restored.');
+    throw new Error(t('The saved draft could not be restored.'));
   };
   if (!value || typeof value !== 'object') return fail();
   const saved = value as Record<string, unknown>;

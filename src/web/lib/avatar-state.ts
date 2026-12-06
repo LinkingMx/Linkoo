@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../../shared/i18n';
 import type { Activity, Task, Turn } from '../../shared/contracts';
 
 export type AvatarMood =
@@ -17,7 +18,7 @@ const HOLD_MS = 1200;
 const DONE_MS = 1600;
 const ERROR_MS = 6000;
 const ERROR_FRESH_MS = 60_000;
-export const ERROR_TEXT = 'Something went wrong';
+export const ERROR_TEXT = t('Something went wrong');
 // 22 chars + 2-char mood prefix at 11px mono (+0.08em tracking) fits the 210px id column.
 export const PILL_MAX_CHARS = 22;
 
@@ -46,11 +47,11 @@ const busy = (mood: AvatarMood) => mood === 'thinking' || mood === 'working' || 
 
 function describeWork(item: Activity) {
   const step = item.step?.trim();
-  return step || (item.site && `Using ${item.site}`) || item.tool || 'Working';
+  return step || (item.site && t('Using {site}', { site: item.site })) || item.tool || t('Working');
 }
 
 export function deriveAvatarState(input: AvatarInput, now = Date.now()): AvatarState {
-  if (!input.connected) return { mood: 'offline', status: 'Offline' };
+  if (!input.connected) return { mood: 'offline', status: t('Offline') };
   const newest = input.turns[0];
   const failedAt = Date.parse(newest?.finishedAt ?? newest?.createdAt ?? '');
   if (newest?.status === 'failed' && !(now - failedAt > ERROR_FRESH_MS))
@@ -62,7 +63,7 @@ export function deriveAvatarState(input: AvatarInput, now = Date.now()): AvatarS
   ) {
     return {
       mood: 'waiting',
-      status: input.pendingApproval ? 'Needs your OK' : 'Waiting for you',
+      status: input.pendingApproval ? t('Needs your OK') : t('Waiting for you'),
     };
   }
   const live = input.activity.filter((item) => !item.background);
@@ -70,7 +71,7 @@ export function deriveAvatarState(input: AvatarInput, now = Date.now()): AvatarS
   if (tool) return { mood: 'working', status: describeWork(tool) };
   if (input.streaming) return { mood: 'typing' };
   if (live.some((item) => item.doing === 'queued' || item.doing === 'model')) {
-    return { mood: 'thinking', status: 'Thinking' };
+    return { mood: 'thinking', status: t('Thinking') };
   }
   return { mood: 'idle' };
 }

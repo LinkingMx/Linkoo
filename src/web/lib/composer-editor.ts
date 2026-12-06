@@ -1,4 +1,5 @@
 import { Extension, InputRule, Mark, type Editor } from '@tiptap/core';
+import { t } from '../../shared/i18n';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Placeholder from '@tiptap/extension-placeholder';
@@ -93,7 +94,7 @@ export function createComposerExtensions(callbacks: {
     TableKit.configure({ table: { resizable: false } }),
     TaskList,
     TaskItem.configure({ nested: true }),
-    Placeholder.configure({ placeholder: callbacks.placeholder ?? 'Message Linkoo…' }),
+    Placeholder.configure({ placeholder: callbacks.placeholder ?? t('Message Linkoo…') }),
     Extension.create({
       name: 'chatInput',
       priority: 1000,

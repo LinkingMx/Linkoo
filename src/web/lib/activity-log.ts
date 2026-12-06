@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../../shared/i18n';
 import { idleWords } from '../components/live-line';
+import { displayLocale } from './date-format';
 import { ERROR_TEXT, type AvatarInput, type AvatarMood, type AvatarState } from './avatar-state';
 
 export type LogLine = { tag: string; text: string; at: number };
 
 export const LOG_MAX = 8;
 export const LOG_SHOWN = 4;
-export const RECEIPT_TEXT = 'Got your message. I’ll read it after this step.';
+export const RECEIPT_TEXT = t('Got your message. I’ll read it after this step.');
 const WORD_ROTATE_MS = 3000;
 
 export function appendLine(lines: readonly LogLine[], line: LogLine, max = LOG_MAX): LogLine[] {
@@ -37,17 +39,17 @@ export function lineFor(
     case 'thinking':
       return { tag: '··', text: word, at };
     case 'working':
-      return { tag: '→', text: status ?? 'Working', at };
+      return { tag: '→', text: status ?? t('Working'), at };
     case 'typing':
-      return { tag: '✎', text: 'Writing the reply', at };
+      return { tag: '✎', text: t('Writing the reply'), at };
     case 'waiting':
-      return { tag: '?', text: status ?? 'Waiting for you', at };
+      return { tag: '?', text: status ?? t('Waiting for you'), at };
     case 'done':
-      return { tag: 'ok', text: 'Done', at };
+      return { tag: 'ok', text: t('Done'), at };
     case 'error':
       return { tag: '!!', text: ERROR_TEXT, at };
     case 'offline':
-      return { tag: '!!', text: 'Offline', at };
+      return { tag: '!!', text: t('Offline'), at };
     default:
       return null;
   }
@@ -55,8 +57,11 @@ export function lineFor(
 
 export function clockLabel(line: LogLine | undefined) {
   if (!line) return '--:--';
-  const date = new Date(line.at);
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+  return new Intl.DateTimeFormat(displayLocale('en-GB'), {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(line.at);
 }
 
 export function useActivityLog(input: AvatarInput, avatar: AvatarState) {
@@ -72,16 +77,17 @@ export function useActivityLog(input: AvatarInput, avatar: AvatarState) {
     const seen = memory.current;
     const entries: LogLine[] = [];
     if (seen.mood === '' && mood !== 'offline') {
-      entries.push({ tag: 'ok', text: 'Connected', at: Date.now() });
-      if (mood === 'idle') entries.push({ tag: '··', text: 'Ready when you are', at: Date.now() });
+      entries.push({ tag: 'ok', text: t('Connected'), at: Date.now() });
+      if (mood === 'idle')
+        entries.push({ tag: '··', text: t('Ready when you are'), at: Date.now() });
     } else if (seen.mood === 'offline' && mood !== 'offline') {
-      entries.push({ tag: 'ok', text: 'Connected', at: Date.now() });
+      entries.push({ tag: 'ok', text: t('Connected'), at: Date.now() });
     }
     if (
       mood === 'idle' &&
       (seen.mood === 'error' || seen.mood === 'done' || seen.mood === 'offline')
     ) {
-      entries.push({ tag: '··', text: 'Ready when you are', at: Date.now() });
+      entries.push({ tag: '··', text: t('Ready when you are'), at: Date.now() });
     }
     if (received && !seen.received) entries.push({ tag: 'in', text: RECEIPT_TEXT, at: Date.now() });
     if (mood !== seen.mood || (status ?? '') !== seen.status) {

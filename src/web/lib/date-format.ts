@@ -6,6 +6,7 @@ import {
   localeRegion,
   timeZoneRegion,
 } from '../../shared/date-locale';
+import { locale as uiLocale } from '../../shared/i18n';
 
 export interface DateFormat {
   locale: string;
@@ -51,6 +52,15 @@ export const regions = [
   'CN',
   'TW',
 ];
+
+export function displayLocale(formatLocale: string) {
+  if (!uiLocale().startsWith('es')) return formatLocale;
+  const candidate = `es-${localeRegion(formatLocale) ?? 'MX'}`;
+  try {
+    if (new Intl.DateTimeFormat(candidate).resolvedOptions().locale === candidate) return candidate;
+  } catch {}
+  return 'es-MX';
+}
 
 const browserRegions = new Map<string, string | null>();
 
@@ -152,10 +162,11 @@ export function formatNumber(
   options: Intl.NumberFormatOptions = {},
   format = current,
 ) {
-  const key = JSON.stringify([format.locale, options]);
+  const numberLocale = displayLocale(format.locale);
+  const key = JSON.stringify([numberLocale, options]);
   let formatter = numberFormatters.get(key);
   if (!formatter) {
-    formatter = new Intl.NumberFormat(format.locale, options);
+    formatter = new Intl.NumberFormat(numberLocale, options);
     numberFormatters.set(key, formatter);
   }
   return formatter.format(value);
@@ -163,11 +174,17 @@ export function formatNumber(
 
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 const formatters = new Map<string, Intl.DateTimeFormat>();
-function formatter(format: DateFormat, options: Intl.DateTimeFormatOptions, timeZone?: string) {
-  const key = JSON.stringify([format, options, timeZone]);
+function formatter(
+  format: DateFormat,
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: string,
+  parsing = false,
+) {
+  const intlLocale = parsing ? format.locale : displayLocale(format.locale);
+  const key = JSON.stringify([{ ...format, locale: intlLocale }, options, timeZone]);
   let value = formatters.get(key);
   if (!value) {
-    value = new Intl.DateTimeFormat(format.locale, {
+    value = new Intl.DateTimeFormat(intlLocale, {
       ...options,
       timeZone: timeZone ?? format.timeZone,
       ...((options.hour || options.timeStyle) && format.hourCycle !== 'auto'
@@ -195,6 +212,8 @@ export function dayKey(value: string | number | Date, format: DateFormat) {
       month: '2-digit',
       day: '2-digit',
     },
+    undefined,
+    true,
   ).format(date(value));
 }
 
@@ -203,7 +222,7 @@ function sameYear(value: string | number | Date, format: DateFormat, now: Date) 
 }
 
 function clock(format: DateFormat) {
-  return clockOptions(format.locale, format.hourCycle);
+  return clockOptions(displayLocale(format.locale), format.hourCycle);
 }
 
 export function usesTwelveHourClock(format = current) {
@@ -284,11 +303,17 @@ export function formatDayLabel(value: string | number | Date, format = current, 
   );
   if (days === 0 || days === 1)
     return capitalized(
-      new Intl.RelativeTimeFormat(format.locale, { numeric: 'auto' }).format(-days, 'day'),
-      format.locale,
+      new Intl.RelativeTimeFormat(displayLocale(format.locale), { numeric: 'auto' }).format(
+        -days,
+        'day',
+      ),
+      displayLocale(format.locale),
     );
   if (days > 1 && days < 7)
-    return capitalized(formatter(format, { weekday: 'long' }).format(date(value)), format.locale);
+    return capitalized(
+      formatter(format, { weekday: 'long' }).format(date(value)),
+      displayLocale(format.locale),
+    );
   return formatter(format, {
     day: 'numeric',
     month: 'long',

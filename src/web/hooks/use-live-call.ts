@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { t } from '../../shared/i18n';
 import type { VoiceLiveEvent, VoiceLiveStartResult } from '../../shared/voice-live';
 import { errorMessage, post } from '../lib/api';
 import {
@@ -116,7 +117,7 @@ export function useLiveCall() {
     if (callActive(phase.current)) return;
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
       dispatch({ type: 'start' });
-      dispatch({ type: 'fail', message: insecureContextMessage });
+      dispatch({ type: 'fail', message: insecureContextMessage() });
       return;
     }
     release();
@@ -164,10 +165,10 @@ export function useLiveCall() {
           if (pc.connectionState === 'connected') {
             setMedia((previous) => ({ ...previous, startedAt: previous.startedAt ?? Date.now() }));
             dispatch({ type: 'connected' });
-          } else if (pc.connectionState === 'failed') fail(lostConnectionMessage);
+          } else if (pc.connectionState === 'failed') fail(lostConnectionMessage());
           else if (pc.connectionState === 'disconnected')
             current.graceTimer = window.setTimeout(() => {
-              if (!stale() && pc.connectionState === 'disconnected') fail(lostConnectionMessage);
+              if (!stale() && pc.connectionState === 'disconnected') fail(lostConnectionMessage());
             }, disconnectGraceMs);
         };
         await pc.setLocalDescription(await pc.createOffer());
@@ -201,9 +202,7 @@ export function useLiveCall() {
           return;
         }
         const denied = cause instanceof DOMException && cause.name === 'NotAllowedError';
-        fail(
-          denied ? 'Permite el acceso al micrófono para usar la voz en vivo.' : errorMessage(cause),
-        );
+        fail(denied ? t('Allow microphone access to use live voice.') : errorMessage(cause));
       }
     })();
   }, [fail, release, stopSession]);

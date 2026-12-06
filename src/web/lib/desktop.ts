@@ -1,4 +1,5 @@
 import type { ChatReadCursor } from './chat-unread';
+import { t } from '../../shared/i18n';
 import type { StartupStage } from '../../shared/desktop-startup';
 
 export type DesktopPreferences = {
@@ -154,10 +155,12 @@ export function clientPlatform(): ClientPlatform {
   if (!bridge) return { kind: 'browser' };
   if (bridge.protocolVersion !== undefined) {
     if (bridge.protocolVersion !== 1 || !['local', 'remote'].includes(bridge.mode ?? ''))
-      throw new Error('This desktop connection is not supported. Update Linkoo, then try again.');
+      throw new Error(
+        t('This desktop connection is not supported. Update Linkoo, then try again.'),
+      );
     if (bridge.mode === 'remote') return { kind: 'desktop-remote' };
     if (!bridge.localRuntime)
-      throw new Error('Local setup is unavailable. Update Linkoo, then try again.');
+      throw new Error(t('Local setup is unavailable. Update Linkoo, then try again.'));
     return { kind: 'desktop-local', runtime: bridge.localRuntime };
   }
   if (typeof bridge.getSettings !== 'function') return { kind: 'browser' };
@@ -166,12 +169,13 @@ export function clientPlatform(): ClientPlatform {
     kind: 'desktop-local',
     runtime: {
       status: () => {
-        if (!bridge.status) throw new Error('Local setup is unavailable.');
+        if (!bridge.status) throw new Error(t('Local setup is unavailable.'));
         return bridge.status();
       },
       subscribeStatus: (listener) => bridge.onStatus?.(listener) ?? (() => {}),
       prepare: (options) => {
-        if (!bridge.prepare) throw new Error('Restart Linkoo to try setting up your workspace again.');
+        if (!bridge.prepare)
+          throw new Error(t('Restart Linkoo to try setting up your workspace again.'));
         return bridge.prepare(options);
       },
       installWsl: bridge.installWsl,
@@ -186,7 +190,7 @@ export function clientPlatform(): ClientPlatform {
           onboardingPreferenceStep: 'complete',
         });
         if (saved.onboardingPreferenceStep !== 'complete')
-          throw new Error('Linkoo could not finish device setup. Try again.');
+          throw new Error(t('Linkoo could not finish device setup. Try again.'));
         return { preferenceStep: 'complete', launchAtLogin: saved.launchAtLogin };
       },
       reconcileSetup: async () => {
@@ -198,7 +202,7 @@ export function clientPlatform(): ClientPlatform {
 
 function localRuntime() {
   const platform = clientPlatform();
-  if (platform.kind !== 'desktop-local') throw new Error('Local setup is unavailable.');
+  if (platform.kind !== 'desktop-local') throw new Error(t('Local setup is unavailable.'));
   return platform.runtime;
 }
 
@@ -243,7 +247,7 @@ export function subscribeDesktopSettings(listener: (section: DesktopSettingsSect
 
 function settingsBridge() {
   const bridge = (window as DesktopWindow).nodDesktop;
-  if (!bridge) throw new Error('Desktop settings are unavailable.');
+  if (!bridge) throw new Error(t('Desktop settings are unavailable.'));
   return bridge;
 }
 
@@ -259,13 +263,13 @@ export function saveDesktopSettings(change: DesktopSettingsChange) {
 
 export function getDesktopZoomFactor() {
   const bridge = settingsBridge();
-  return bridge.getZoomFactor?.() ?? Promise.reject(new Error('Desktop zoom is unavailable.'));
+  return bridge.getZoomFactor?.() ?? Promise.reject(new Error(t('Desktop zoom is unavailable.')));
 }
 
 export function setDesktopZoomFactor(factor: number) {
   const bridge = settingsBridge();
   return (
-    bridge.setZoomFactor?.(factor) ?? Promise.reject(new Error('Desktop zoom is unavailable.'))
+    bridge.setZoomFactor?.(factor) ?? Promise.reject(new Error(t('Desktop zoom is unavailable.')))
   );
 }
 
@@ -356,25 +360,25 @@ export function subscribeDesktopUpdateStatus(listener: (status: DesktopUpdateSta
 
 export function dismissDesktopUpdate(version: string | number) {
   const dismiss = (window as DesktopWindow).nodDesktop?.dismissUpdate;
-  if (!dismiss) return Promise.reject(new Error('Desktop updates are unavailable.'));
+  if (!dismiss) return Promise.reject(new Error(t('Desktop updates are unavailable.')));
   return dismiss(version);
 }
 
 export function retryDesktopUpdate(id: number) {
   const retry = (window as DesktopWindow).nodDesktop?.retryUpdate;
-  if (!retry) return Promise.reject(new Error('Desktop updates are unavailable.'));
+  if (!retry) return Promise.reject(new Error(t('Desktop updates are unavailable.')));
   return retry(id);
 }
 
 export function downloadDesktopUpdate() {
   const download = (window as DesktopWindow).nodDesktop?.downloadUpdate;
-  if (!download) return Promise.reject(new Error('Desktop updates are unavailable.'));
+  if (!download) return Promise.reject(new Error(t('Desktop updates are unavailable.')));
   return download();
 }
 
 export function restartDesktopUpdate() {
   const restart = (window as DesktopWindow).nodDesktop?.restartUpdate;
-  if (!restart) return Promise.reject(new Error('Desktop updates are unavailable.'));
+  if (!restart) return Promise.reject(new Error(t('Desktop updates are unavailable.')));
   return restart();
 }
 
@@ -383,14 +387,15 @@ export function retryDesktopComputer() {
 }
 
 const runtimeActions = {
-  installWsl: 'install WSL',
-  importRuntime: 'choose a Runtime pack',
-  chooseComputerDirectory: 'choose a folder for the private computer',
+  installWsl: () => t('Update Linkoo to install WSL from here.'),
+  importRuntime: () => t('Update Linkoo to choose a Runtime pack from here.'),
+  chooseComputerDirectory: () =>
+    t('Update Linkoo to choose a folder for the private computer from here.'),
 };
 
 function runtimeAction(name: keyof typeof runtimeActions) {
   const action = localRuntime()[name];
-  if (!action) return Promise.reject(new Error(`Update Linkoo to ${runtimeActions[name]} from here.`));
+  if (!action) return Promise.reject(new Error(runtimeActions[name]()));
   return action();
 }
 
@@ -413,7 +418,7 @@ export function desktopFileAction(
     window as unknown as { nodDesktop?: { fileAction(id: string, action: string): Promise<void> } }
   ).nodDesktop;
   if (!bridge?.fileAction)
-    return Promise.reject(new Error('This file action needs the desktop app.'));
+    return Promise.reject(new Error(t('This file action needs the desktop app.')));
   return bridge.fileAction(id, action);
 }
 

@@ -1,4 +1,5 @@
 import type { ChannelProvider, ChannelSetupSummary, Connection } from '../../shared/contracts';
+import { t } from '../../shared/i18n';
 import { integrationMetadata } from '../../shared/integrations';
 
 export function connectionGroups(connections: Connection[], catalog: Connection[] = []) {
@@ -62,8 +63,9 @@ export function connectionGroups(connections: Connection[], catalog: Connection[
 
 export function connectionIssue(connection: Connection) {
   if (connection.slug === 'notion_mcp')
-    return connection.disconnectPending ? 'Removal needs retry' : 'Connect Notion again';
-  if (connection.status !== 'connected' || connection.reconnectRequired) return 'Sign-in required';
+    return connection.disconnectPending ? t('Removal needs retry') : t('Connect Notion again');
+  if (connection.status !== 'connected' || connection.reconnectRequired)
+    return t('Sign-in required');
   return null;
 }
 
@@ -76,7 +78,9 @@ export function connectionIdentity(connection: Connection) {
     primary:
       name ||
       email ||
-      `${connection.canRename ? connection.name : connection.name.replace(/\s+MCP$/i, '')} account`,
+      t('{name} account', {
+        name: connection.canRename ? connection.name : connection.name.replace(/\s+MCP$/i, ''),
+      }),
     secondary:
       name && email && name.toLocaleLowerCase() !== email.toLocaleLowerCase() ? email : null,
   };

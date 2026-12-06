@@ -1,4 +1,5 @@
 import type { ModelWorkspace } from '../../shared/models';
+import { t } from '../../shared/i18n';
 import { feedbackActivity } from './feedback-activity';
 import { feedbackClient } from './feedback-client';
 import { recordFeedbackError, setFeedbackErrorOwner } from './feedback-errors';
@@ -193,7 +194,7 @@ export async function responseError(response: Response, signal?: AbortSignal) {
     (value): value is string => typeof value === 'string' && !!value.trim(),
   );
   return new ApiError(
-    reason ?? `The request could not be completed (HTTP ${response.status}).`,
+    reason ?? t('The request could not be completed (HTTP {status}).', { status: response.status }),
     response.status,
     typeof body?.step === 'string' ? body.step : undefined,
     workspaces,
@@ -232,7 +233,7 @@ export function apiStream(
 ) {
   return request(path, options, async (response, signal) => {
     await requireOk(response, signal);
-    if (!response.body) throw new Error('The browser view could not connect.');
+    if (!response.body) throw new Error(t('The browser view could not connect.'));
     await consume(response.body, signal);
   });
 }
@@ -248,7 +249,7 @@ export async function apiBytes(path: string, limit: number, options: RequestInit
         const { done, value } = await reader.read();
         if (done) break;
         length += value.byteLength;
-        if (length > limit) throw new Error('The file is too large to preview.');
+        if (length > limit) throw new Error(t('The file is too large to preview.'));
         chunks.push(value);
       }
     } finally {
@@ -270,5 +271,5 @@ export function post<T>(path: string, body: unknown = {}) {
 }
 
 export function errorMessage(error: unknown) {
-  return error instanceof Error ? error.message : 'Something went wrong. Try again.';
+  return error instanceof Error ? error.message : t('Something went wrong. Try again.');
 }
