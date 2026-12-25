@@ -46,6 +46,7 @@ export function createComposioProxy(options: {
   checkpoint: IntegrationIdentityCheckpoint;
   browser?: IntegrationConnectionBrowser;
   url?: string;
+  enabled?: boolean;
   request?: typeof fetch;
 }) {
   const endpoint = new URL(options.url || defaultConnectionService);
@@ -116,7 +117,9 @@ export function createComposioProxy(options: {
     if (!identity) throw new Error('The integration identity has not been initialized.');
     return identity;
   }
+  const enabled = options.enabled !== false;
   const request: typeof fetch = async (input, init) => {
+    if (!enabled) throw new Error('App connections are off: NOD_COMPOSIO_ENABLED is false.');
     const value = new Request(input, init);
     value.signal.throwIfAborted();
     await initialize();
@@ -365,6 +368,7 @@ export function createComposioProxy(options: {
     client,
     ownerId: options.ownerId,
     origin,
+    enabled,
     initialize,
     ownsConnectionUrl: (url: string) => options.browser?.owns(url) ?? false,
     backoff: () => (pause && pause.until > Date.now() ? { ...pause } : undefined),

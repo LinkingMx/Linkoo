@@ -91,6 +91,10 @@ tags: [linkoo, fork]
 - Nuevos: `src/web/lib/{mascot-motion,photo}.ts`, `src/shared/model-images.ts`. Modificados: `src/ports/speech.ts`, `src/server/{speech,speech-router,voice-live-prompt}.ts`, `src/providers/{openai,openrouter,elevenlabs}/speech.ts`, `src/providers/local-speech/`, `src/providers/codex/realtime.ts`, `src/runtime/index.ts` (solo toma los topes de imagen de `model-images.ts`), `src/web/components/{composer,mascot-header,live-line,settings-preferences}.tsx`, `src/web/pages/chat.tsx`.
 - Riesgo: **medio**; los puntos de contacto con upstream son `composer.tsx`, `chat.tsx` y el contrato `speech.ts` (un proveedor nuevo de upstream no compila hasta que reciba `language`, a propósito).
 
+### Interruptores de salidas y memoria fiscal (2026-12-24)
+- Nuevos: `src/server/{outbound,tax-criteria}.ts`. Modificados: `src/server/{composition,index,integrations,memory-ops,memory-learning,learned-skills}.ts`, `src/providers/composio/{integrations,proxy}.ts`, `src/providers/pi/index.ts`, `src/ports/integrations.ts`, `src/shared/contracts.ts`, `src/web/components/setup-notice.tsx`, `desktop/main/main.mjs`, los dos `.env.example`.
+- Riesgo: **medio**; los puntos de contacto con upstream son `composition.ts` y las instrucciones de `memory-learning.ts`.
+
 ### Deployment y raíz
 - `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.
 

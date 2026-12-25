@@ -3,6 +3,7 @@ import { authToken, dataRoot, desktopMode, host, port, publicOrigin, webRoot } f
 import { accessKey } from './access.ts';
 import { createApplication, createDefaultAdapters } from './composition.ts';
 import { createComputerReadiness } from './computer-readiness.ts';
+import { outboundSummary } from './outbound.ts';
 import { t } from '../shared/i18n.ts';
 
 let stopping = false;
@@ -56,9 +57,9 @@ const starting = (step: string) => {
     ).parentPort?.postMessage({ type: 'nod-starting', step });
 };
 starting('loaded');
-const { app } = await createApplication(createDefaultAdapters(process.env, computer), {
-  starting,
-});
+const adapters = createDefaultAdapters(process.env, computer);
+if (adapters.outbound) console.log(outboundSummary(adapters.outbound));
+const { app } = await createApplication(adapters, { starting });
 closeApplication = () => app.close();
 if (!desktopMode && process.env.NODE_ENV !== 'production') {
   const { createServer } = await import('vite');

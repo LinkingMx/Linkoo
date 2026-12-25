@@ -107,13 +107,30 @@ Selecting an ElevenLabs account voice uses ElevenLabs for transcription and repl
 
 Linkoo routes Composio connections through n8n's connection service by default. Users connect each app directly from onboarding or **Apps**.
 
-| Variable                 | What it does                                                                                      | Default                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------- | ---------------------------- |
-| `NOD_COMPOSIO_PROXY_URL` | Selects a trusted connection service for source/server installs and isolated desktop development. | `https://composio.n8n.cloud` |
+| Variable                 | What it does                                                                                                               | Default                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `NOD_COMPOSIO_PROXY_URL` | Selects a trusted connection service for source/server installs and isolated desktop development.                          | `https://composio.n8n.cloud` |
+| `NOD_COMPOSIO_ENABLED`   | `false` stops every request to the connection service. Apps that connect through their own MCP server or API keep working. | `true`                       |
 
 Use an HTTPS origin without a path, query, fragment or user credentials. HTTP is allowed only for `localhost`, `127.0.0.1` or `[::1]` during local development. Packaged and ordinary source desktop launches use Linkoo's service; [isolated desktop development](/deploy/desktop-app/) can override it.
 
 The service operator configures the Composio project and app authorization settings. Those credentials never enter Linkoo's client configuration. Notion, Linear, n8n and the other [custom apps](/connect/community-apps/) connect through their own MCP servers. See [Apps](/connect/apps/).
+
+With `NOD_COMPOSIO_ENABLED=false`, saved connections stay in Linkoo, and **Apps** and Linkoo say that app connections are off. Disconnect an account before you turn the service off if you want its access revoked. While it is off, disconnecting removes the account from Linkoo only.
+
+## Web search
+
+| Variable          | What it does                                                                                 | Default |
+| ----------------- | -------------------------------------------------------------------------------------------- | ------- |
+| `NOD_EXA_ENABLED` | `false` stops built-in web search from using Exa. Linkoo does not switch to another service. | `true`  |
+
+With Exa off, web search answers that it is off. To search with another service, list it in `NOD_DATA_ROOT/pi/web-search.json`, for example `{"webSearch": {"allowedProviders": ["brave"]}}`, and restart Linkoo. Leave `exa` out of the list. Linkoo can still open web pages.
+
+## Outbound destinations at startup
+
+When the server starts, it logs one line that begins with `Linkoo outbound destinations`. The line lists the optional destinations that are open and closed, with each host and the variable that controls it. It never includes keys, tokens or URL paths. It leaves out your model services, voice services, messaging channels, Google Flights, websites and the apps you connect directly.
+
+`NOD_COMPOSIO_ENABLED` and `NOD_EXA_ENABLED` accept `true` or `false`. An empty value means `true`. Any other value stops the server at startup with an error that names the variable.
 
 ## Vault
 

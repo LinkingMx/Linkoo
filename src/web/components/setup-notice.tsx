@@ -4,5 +4,9 @@ import { t } from '../../shared/i18n';
 
 export function SetupNotice({ configuration }: { configuration: Configuration }) {
   if (configuration.integrationsReady) return null;
-  return <Notice kind="info">{t('App connections are unavailable. Try again later.')}</Notice>;
+  return (
+    <Notice kind="info">
+      {configuration.integrationsOff ?? t('App connections are unavailable. Try again later.')}
+    </Notice>
+  );
 }

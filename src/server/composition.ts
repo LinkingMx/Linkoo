@@ -76,6 +76,12 @@ import type { ChannelSetupVerifier } from '../ports/channel-settings.ts';
 import type { LinkPreviewProvider } from '../ports/link-preview.ts';
 import type { FeedbackDelivery } from '../ports/feedback.ts';
 import { createFeedbackDelivery } from './feedback-delivery.ts';
+import {
+  outboundEnabled,
+  outboundHost,
+  voiceLiveEnabled,
+  type OutboundDestination,
+} from './outbound.ts';
 import { createN8nTraces } from '../providers/n8n/traces.ts';
 import { createOtlpTelemetry } from '../providers/otlp/telemetry.ts';
 import type { UsageTelemetry } from '../ports/provider-usage.ts';
@@ -122,7 +128,7 @@ import { createPiModelBackend } from '../providers/pi/models.ts';
 import { createModelService, endpointAddress, modelKeyCredential } from './models.ts';
 import { createIntegrationBrowser } from './integration-browser.ts';
 import { createIntegrationIdentityCheckpoint } from './integration-identity.ts';
-import { createPiAgent } from '../providers/pi/index.ts';
+import { createPiAgent, webSearchAccess } from '../providers/pi/index.ts';
 import { createSkillLibrary } from '../providers/pi/skills.ts';
 import { createFeedbackActivity, parseFeedbackActivity } from '../shared/feedback-activity.ts';
 import { createFeedbackLog } from './feedback-log.ts';
@@ -287,6 +293,7 @@ export interface ApplicationAdapters {
   feedback?: FeedbackDelivery;
   traces?: ModelTraceGate;
   telemetry?: UsageTelemetry;
+  outbound?: OutboundDestination[];
   messagingSetup?: {
     verifier: ChannelSetupVerifier;
     managed?: ReturnType<typeof managedChannelEnvironment>;
@@ -420,13 +427,11 @@ export function createDefaultAdapters(
     model:
       env.STT_MODEL && (env.STT_MODEL.includes('/') ? env.STT_MODEL : `openai/${env.STT_MODEL}`),
   });
-  const traces = createModelTraces(
-    createN8nTraces({
-      url: env.NOD_TRACES_URL || undefined,
-      token: env.NOD_TRACES_TOKEN,
-    }),
-    env.NOD_APP_VERSION,
-  );
+  const traceDelivery = createN8nTraces({
+    url: env.NOD_TRACES_URL || undefined,
+    token: env.NOD_TRACES_TOKEN,
+  });
+  const traces = createModelTraces(traceDelivery, env.NOD_APP_VERSION);
   const captureOnly = {
     active: () => false,
     record: () => {},
@@ -532,11 +537,85 @@ export function createDefaultAdapters(
     checkpoint: createIntegrationIdentityCheckpoint(pool, ownerId),
     browser: integrationBrowser,
     url: !desktopMode || env.NOD_DESKTOP_USER_DATA ? env.NOD_COMPOSIO_PROXY_URL : undefined,
+    enabled: outboundEnabled(env, 'NOD_COMPOSIO_ENABLED'),
   });
   const integrations = createComposioProvider({ proxy: integrationProxy });
+  const piRoot = join(dataRoot, 'pi');
+  const exa = outboundEnabled(env, 'NOD_EXA_ENABLED');
+  const webSearch = webSearchAccess(piRoot, exa);
+  const analytics = analyticsEnabled(env) ? createPostHogAnalytics() : undefined;
+  const telemetry = createOtlpTelemetry(env.OTEL_EXPORTER_OTLP_ENDPOINT);
+  const push = createApnsPush(env);
+  const onboardingEmail = createN8nOnboardingEmail({
+    url: env.NOD_ONBOARDING_EMAIL_URL || undefined,
+  });
+  const feedback = createFeedbackDelivery(env);
+  const outbound: OutboundDestination[] = [
+    {
+      name: 'app connections (Composio)',
+      hosts: outboundHost(integrationProxy.origin),
+      open: integrations.configured,
+      control: 'NOD_COMPOSIO_ENABLED',
+    },
+    {
+      name: 'web search (Exa)',
+      hosts: outboundHost(webSearch.address),
+      open: webSearch.exa,
+      control: 'NOD_EXA_ENABLED',
+    },
+    {
+      name: 'analytics',
+      hosts: outboundHost(analyticsDestination(env)?.host),
+      open: Boolean(analytics),
+      control: 'NOD_ANALYTICS_ENABLED',
+    },
+    {
+      name: 'feedback',
+      hosts: outboundHost(env.NOD_FEEDBACK_URL),
+      open: feedback.configured,
+      control: 'NOD_FEEDBACK_ENABLED, NOD_FEEDBACK_URL',
+    },
+    {
+      name: 'model traces',
+      hosts: outboundHost(env.NOD_TRACES_URL),
+      open: Boolean(traceDelivery),
+      control: 'NOD_TRACES_URL, NOD_TRACES_TOKEN',
+    },
+    {
+      name: 'onboarding email',
+      hosts: outboundHost(env.NOD_ONBOARDING_EMAIL_URL),
+      open: onboardingEmail.configured,
+      control: 'NOD_ONBOARDING_EMAIL_URL',
+    },
+    {
+      name: 'usage telemetry',
+      hosts: outboundHost(env.OTEL_EXPORTER_OTLP_ENDPOINT),
+      open: Boolean(telemetry),
+      control: 'OTEL_EXPORTER_OTLP_ENDPOINT',
+    },
+    {
+      name: 'phone notifications',
+      hosts: ['api.push.apple.com', 'api.sandbox.push.apple.com'],
+      open: push.available(),
+      control: 'NOD_APNS_KEY',
+    },
+    {
+      name: 'decision model (Typesafe)',
+      hosts: ['api.typesafe.ai'],
+      open: Boolean(env.TYPESAFE_API_KEY?.trim()),
+      control: 'TYPESAFE_API_KEY',
+    },
+    {
+      name: 'live voice',
+      hosts: ['chatgpt.com', 'api.openai.com'],
+      open: voiceLiveEnabled(env),
+      control: 'NOD_VOICE_LIVE',
+    },
+  ];
   return {
-    ...(analyticsEnabled(env) ? { analytics: createPostHogAnalytics() } : {}),
-    telemetry: createOtlpTelemetry(env.OTEL_EXPORTER_OTLP_ENDPOINT),
+    ...(analytics ? { analytics } : {}),
+    telemetry,
+    outbound,
     initialize: async () => {
       await models.initialize();
       await integrationProxy.initialize();
@@ -547,7 +626,8 @@ export function createDefaultAdapters(
       provider,
       model,
       sessionRoot: join(dataRoot, 'sessions'),
-      configRoot: join(dataRoot, 'pi'),
+      configRoot: piRoot,
+      exa,
       traces,
     }),
     computer: createContainerBrowserComputer({
@@ -656,11 +736,9 @@ export function createDefaultAdapters(
     },
     linkPreviews: createPublicLinkPreviewProvider(),
     flights: createGoogleFlights(),
-    push: createApnsPush(env),
-    onboardingEmail: createN8nOnboardingEmail({
-      url: env.NOD_ONBOARDING_EMAIL_URL || undefined,
-    }),
-    feedback: createFeedbackDelivery(env),
+    push,
+    onboardingEmail,
+    feedback,
     traces,
     get model() {
       return models.current;
@@ -2770,17 +2848,18 @@ async function initializeApplication(
         ...(adapters.model.issue ? { modelIssue: adapters.model.issue } : {}),
         ...(alternative ? { modelAlternative: alternative } : {}),
         integrationsReady: adapters.integrations.configured,
+        ...(adapters.integrations.offReason
+          ? { integrationsOff: adapters.integrations.offReason }
+          : {}),
         ...(voiceLiveReady() ? { voiceLive: true } : {}),
       });
     },
   });
-  const voiceLiveEnabled = ['1', 'true'].includes(
-    (process.env.NOD_VOICE_LIVE ?? '').trim().toLowerCase(),
-  );
+  const liveVoiceEnabled = voiceLiveEnabled(process.env);
   const liveVoice = registerVoiceLive(app, {
     ownerId,
-    enabled: voiceLiveEnabled,
-    provider: voiceLiveEnabled
+    enabled: liveVoiceEnabled,
+    provider: liveVoiceEnabled
       ? createCodexRealtimeVoice({
           command: process.env.NOD_CODEX_COMMAND || 'codex',
           codexHome: join(dataRoot, 'codex'),

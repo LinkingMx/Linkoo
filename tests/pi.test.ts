@@ -42,7 +42,8 @@ import {
   openLocalSession,
   readPiSessionEntries,
 } from '../src/providers/pi/checkpoint.ts';
-import { createPiAgent } from '../src/providers/pi/index.ts';
+import { createPiAgent, webSearchAccess } from '../src/providers/pi/index.ts';
+import { outboundSummary } from '../src/server/outbound.ts';
 import { createPiMemoryCurator } from '../src/providers/pi/memory-curator.ts';
 import { createPiUsageTracker } from '../src/providers/pi/usage.ts';
 import type { DecisionQuestion } from '../src/ports/decisions.ts';
@@ -2452,6 +2453,67 @@ test('Pi runs independent public web reads together through the tool guard', asy
   }
 });
 
+test('web search with Exa off sends nothing unless the owner allows another provider', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'nod-pi-search-off-'));
+  const configRoot = join(directory, 'pi');
+  const previous = process.env.PI_CODING_AGENT_DIR;
+  t.after(async () => {
+    if (previous === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = previous;
+    await rm(directory, { recursive: true, force: true });
+  });
+  const requests = t.mock.method(globalThis, 'fetch', async () =>
+    assert.fail('Web search contacted an outside service.'),
+  );
+  let captured: Parameters<typeof createAgentSession>[0];
+  const agent = createPiAgent({
+    provider: 'openai',
+    apiKey: 'fixture-key',
+    sessionRoot: directory,
+    configRoot,
+    exa: false,
+    createSession: async (options) => {
+      captured = options;
+      return createAgentSession(options);
+    },
+  });
+  t.after(() => agent.dispose());
+  await agent.open({
+    ...fakeExecution(randomUUID(), randomUUID()),
+    systemPrompt: 'fixture',
+    workspace: recordingWorkspace().workspace,
+    runTool: async (_name, _params, run) => run(),
+    tools: [],
+    shouldStop: () => false,
+    onEvent: () => {},
+  });
+  const { tools } = captured!
+    .resourceLoader!.getExtensions()
+    .extensions.find((item) => item.tools.has('web_search'))!;
+  for (const [name, params] of [
+    ['web_search', { query: 'synthetic' }],
+    ['web_search', { query: 'synthetic', provider: 'duckduckgo' }],
+    ['source_check', { claim: 'synthetic' }],
+  ] as const)
+    await assert.rejects(
+      tools.get(name)!.definition.execute('call', params, undefined, undefined, undefined as never),
+      /NOD_EXA_ENABLED is false/,
+    );
+  assert.equal(requests.mock.callCount(), 0);
+  for (const [allowedProviders, search] of [
+    [['brave'], true],
+    [['brave', 'exa'], false],
+    [[], false],
+  ] as const) {
+    await writeFile(
+      join(configRoot, 'web-search.json'),
+      JSON.stringify({ webSearch: { allowedProviders } }),
+    );
+    const access = webSearchAccess(configRoot, false);
+    assert.deepEqual([access.exa, access.search], [false, search]);
+  }
+});
+
 test('Pi sessions use native tools on the sandbox workspace plus Linkoo tools', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'nod-pi-native-'));
   const { workspace, scripts } = recordingWorkspace();
@@ -3696,6 +3758,39 @@ test('runtime shutdown drains tasks and releases every capability after adapter 
   assert.equal(events.filter((value) => value === 'computer').length, 1);
   assert.equal(events.filter((value) => value === 'workspace').length, 1);
   await assert.rejects(runtime.runTurn(context(directory)), /stopped/);
+});
+
+test('startup lists the outbound destinations that the adapters use, without secrets', async () => {
+  const { createDefaultAdapters } = await import('../src/server/composition.ts');
+  const base = { NOD_VAULT_KEY: Buffer.alloc(32, 7).toString('base64') };
+  const start = (env: Record<string, string | undefined>) => {
+    const adapters = createDefaultAdapters({ ...base, ...env });
+    const line = outboundSummary(adapters.outbound!);
+    const [open, closed] = line.split(' Closed: ');
+    assert.ok(open && closed && !line.includes('\n'));
+    return { adapters, open, closed };
+  };
+  for (const env of [{}, { NOD_COMPOSIO_ENABLED: '', NOD_EXA_ENABLED: '' }]) {
+    const { adapters, open } = start(env);
+    assert.equal(adapters.integrations.configured, true);
+    assert.match(open, /\[composio\.n8n\.cloud\] \(NOD_COMPOSIO_ENABLED\)/);
+    assert.match(open, /\[mcp\.exa\.ai\] \(NOD_EXA_ENABLED\)/);
+  }
+  const off = start({ NOD_COMPOSIO_ENABLED: 'false', NOD_EXA_ENABLED: 'false' });
+  assert.equal(off.adapters.integrations.configured, false);
+  assert.match(off.open, /Open: none\.$/);
+  assert.match(off.closed, /\[composio\.n8n\.cloud\] \(NOD_COMPOSIO_ENABLED\)/);
+  assert.match(off.closed, /\[mcp\.exa\.ai\] \(NOD_EXA_ENABLED\)/);
+  const configured = start({
+    NOD_TRACES_URL: 'https://traces.example.test/private-path',
+    NOD_TRACES_TOKEN: 'fixture-traces-secret',
+    TYPESAFE_API_KEY: 'fixture-typesafe-secret',
+  });
+  assert.match(configured.open, /\[traces\.example\.test\]/);
+  assert.match(configured.open, /\[api\.typesafe\.ai\]/);
+  assert.doesNotMatch(configured.open + configured.closed, /secret|private-path/);
+  for (const name of ['NOD_COMPOSIO_ENABLED', 'NOD_EXA_ENABLED'])
+    assert.throws(() => start({ [name]: 'off' }), new RegExp(`${name} must be true or false`));
 });
 
 test('decision routing uses the selected connection and never sends subscription credentials', async (t) => {

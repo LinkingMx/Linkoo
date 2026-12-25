@@ -245,6 +245,7 @@ export interface Configuration {
   modelIssue?: ModelIssue;
   modelAlternative?: ModelSelection & { label: string };
   integrationsReady: boolean;
+  integrationsOff?: string;
   conversationResetEnabled: boolean;
   voiceLive?: boolean;
 }

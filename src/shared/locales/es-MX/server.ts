@@ -28,6 +28,8 @@ export const server: Record<string, string> = {
     'Responde la aprobación con el botón que elegiste.',
   'Answer the question with the text you want to send.':
     'Responde la pregunta con el texto que quieres enviar.',
+  'App connections are turned off on this server (NOD_COMPOSIO_ENABLED=false). Ask the server owner to turn them on.':
+    'Las conexiones de apps están apagadas en este servidor (NOD_COMPOSIO_ENABLED=false). Pide a quien administra el servidor que las encienda.',
   'App event': 'Evento de app',
   'App sign-in is incomplete. Connect again.':
     'El inicio de sesión de la app está incompleto. Vuelve a conectar.',

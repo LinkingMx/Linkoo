@@ -293,6 +293,7 @@ export interface ActivityReader {
 export interface IntegrationProvider {
   id: string;
   configured: boolean;
+  readonly offReason?: string | undefined;
   configurationId?: string;
   ownsConnectionUrl?(url: string): boolean;
   connectionBackoff?(): IntegrationBackoff | undefined;

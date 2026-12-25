@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-05
+actualizado: 2026-12-24
 tags: [linkoo, privacidad, telemetria, soporte]
 ---
 
@@ -45,8 +45,18 @@ Siguen presentes (no se quitaron; posible seguimiento en [[Pendientes]]): botón
 ## Variables (solo nombres)
 `deployment/self-host/.env.example`: `NOD_PUBLIC_URL`, `NOD_ANALYTICS_ENABLED`, `NOD_FEEDBACK_ENABLED`, `NOD_TRACES_URL`, `NOD_ONBOARDING_EMAIL_URL`. Opcionales: `NOD_POSTHOG_KEY`, `NOD_POSTHOG_HOST`, `NOD_FEEDBACK_URL`.
 
+## Interruptores de salidas y memoria fiscal (2026-12-24)
+
+> [!info] Estado
+> Ejecutado en laboratorio con pruebas sintéticas. Sin instalar, sin probar en navegador ni contra Composio o Exa reales.
+
+- `NOD_COMPOSIO_ENABLED` y `NOD_EXA_ENABLED`: vacío o `true` deja todo como estaba; `false` corta esas peticiones y Linkoo dice por qué; otro valor detiene el arranque.
+- Al arrancar, el servidor escribe una línea con los destinos opcionales abiertos y cerrados, sin llaves (`src/server/outbound.ts`). No incluye modelos, voz normal, canales, Google Flights, sitios web ni apps conectadas directo.
+- Con Composio apagado, desconectar una cuenta la quita de Linkoo pero no revoca el permiso en Composio: conviene desconectar antes de apagar.
+- La memoria y las habilidades aprendidas rechazan criterios fiscales (`src/server/tax-criteria.ts`). Compara palabras: puede dejar pasar alguno o rechazar una nota inocente. No revisa lo que el dueño escribe en Ajustes → Memoria ni lo ya guardado.
+
 ## Lo que aún habla con n8n
-- Composio: integraciones siguen vía n8n/Composio (`src/providers/composio/`, `src/server/integrations.ts`). Pendiente de decisión.
+- Composio: integraciones siguen vía n8n/Composio (`src/providers/composio/`, `src/server/integrations.ts`). Encendido de fábrica; se apaga con `NOD_COMPOSIO_ENABLED=false`.
 - `src/providers/attribution.ts` y `src/server/documentation.ts` referencian `nod.n8n.io` (atribución/URL de docs).
 - `src/server/onboarding-profile.ts`: mensajes de error aún mencionan un correo de privacidad de n8n.
 - `.env.example` raíz conserva `NOD_FEEDBACK_URL` de n8n (solo ejemplo; el self-host lo desactiva).

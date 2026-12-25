@@ -4634,6 +4634,56 @@ for (const desktop of [false, true]) {
   );
 }
 
+test(
+  'a switched-off connection service sends nothing and says why',
+  { skip: !process.env.TEST_DATABASE_URL },
+  async (t) => {
+    const root = await mkdtemp(join(tmpdir(), 'nod-proxy-off-'));
+    t.after(() => rm(root, { recursive: true, force: true }));
+    const database = await hostedDatabase();
+    t.after(() => database.close());
+    let requests = 0;
+    const proxy = createComposioProxy({
+      dataRoot: root,
+      ownerId: 'fixture-owner',
+      keyStore: installationKeyStore,
+      checkpoint: fixtureIdentityCheckpoint,
+      enabled: false,
+      request: async () => {
+        requests++;
+        throw new Error('The switched-off service was contacted.');
+      },
+    });
+    await proxy.initialize();
+    const provider = createComposioProvider({ proxy });
+    const integrations = await createIntegrations(database.pool, {
+      ownerId: 'fixture-owner',
+      provider,
+      baseUrl: 'http://localhost:4310',
+      wake: async () => {},
+    });
+    await database.pool.query(
+      `INSERT INTO app_connections (id,owner_id,slug,account_id,provider_id,configuration_id,account_active)
+       VALUES ($1,'fixture-owner','gmail','ca_saved','composio',$2,true)`,
+      [randomUUID(), provider.configurationId],
+    );
+    const off = /NOD_COMPOSIO_ENABLED=false/;
+    await integrations.catalog();
+    assert.equal(
+      (await integrations.list('fixture-owner')).some((entry) => entry.connectionId),
+      true,
+    );
+    await assert.rejects(integrations.manageConnections('connect', 'gmail'), off);
+    for (const [action, args] of [
+      ['SEARCH_TOOLS', { query: 'List labels' }],
+      ['GMAIL_LIST_LABELS', {}],
+    ] as const)
+      await assert.rejects(integrations.execute('fixture-owner', action, args), off);
+    await assert.rejects(provider.listServices!());
+    assert.equal(requests, 0);
+  },
+);
+
 test('managed authorization bounds streamed response bytes before parsing and cancels oversized bodies', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'nod-integration-limit-'));
   t.after(() => rm(root, { recursive: true, force: true }));
@@ -9395,6 +9445,7 @@ function composioProxyFixture(
     userId: ownerId,
     configurationId: 'synthetic-proxy-configuration',
     origin: 'https://proxy.fixture.invalid',
+    enabled: true,
     initialize: async () => {},
     ownsConnectionUrl: (url) => new URL(url).origin === 'https://proxy.fixture.invalid',
     connectionStatus: async () => ({ pairingConfirmed: false }),

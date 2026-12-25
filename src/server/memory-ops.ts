@@ -16,6 +16,7 @@ import {
   type Entry,
   type Tree,
 } from './memory-tree.ts';
+import { taxCriterion } from './tax-criteria.ts';
 
 const ordinals = z.array(z.number().int()).min(1);
 const support = lines().optional().catch(undefined);
@@ -45,7 +46,7 @@ const reflectOp = z.discriminatedUnion('op', [
 
 const union = (...lists: string[][]) => [...new Set(lists.flat())].slice(-5);
 
-export type Rejection = 'invalid' | 'source' | 'quote' | 'secret' | 'full';
+export type Rejection = 'invalid' | 'source' | 'quote' | 'secret' | 'tax' | 'full';
 
 export function applyOps(
   tree: Tree,
@@ -101,6 +102,10 @@ export function applyOps(
     }
     if (unsafe(op.text, op.abstract, ...(op.fact?.entities ?? []))) {
       rejected.push('secret');
+      continue;
+    }
+    if (taxCriterion(op.text, op.abstract, kept)) {
+      rejected.push('tax');
       continue;
     }
     if (origin === 'inferred' && op.sensitive && !tree.sensitive) continue;

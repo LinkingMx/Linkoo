@@ -73,3 +73,5 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-24 | Robot fijo de fábrica; la versión animada queda detrás de Ajustes → General → Robot animado | Decisión del dueño; medido: con cada frase cambiaba el ancho del encabezado y se movían los mensajes; ver [[Avatar y header del chat]] |
 | 2026-12-24 | La voz se transcribe siempre con idioma fijo (`NOD_LOCALE`, o `es-MX` si está vacío) | Reportado: notas en español entendidas en otro idioma; ver [[Voz en vivo]] |
 | 2026-12-24 | Las fotos se reducen y convierten en el teléfono antes de subir, y todo lo descartado se avisa | El modelo no veía las fotos grandes ni HEIC y nadie lo decía; ver [[Fotos y adjuntos]] |
+| 2026-12-24 | Las conexiones de apps (Composio) y la búsqueda web (Exa) se pueden apagar por variable; de fábrica siguen encendidas | Eran destinos heredados sin interruptor; apagarlos es decisión del dueño; ver [[Privacidad, telemetría y soporte]] |
+| 2026-12-24 | La memoria no guarda criterios fiscales (tasas, deducibilidad, plazos, artículos) | Cambian; la respuesta debe salir del ERP o del asesor; ver [[Privacidad, telemetría y soporte]] |
