@@ -492,6 +492,15 @@ export function createAgentRuntime(dependencies: {
       return { delivered: true, presentation: outcome };
     };
     const reply = deliverReply;
+    const staleFigure = (error: unknown) =>
+      error instanceof MessageRejectedError && error.reason === 'stale_figure';
+    let staleReply: { text: string; message: string } | undefined;
+    // The server asks for a fresh lookup once, then answers without the figure itself.
+    const deliverChecked = (text: string) =>
+      deliverReply(text).catch((error: unknown) => {
+        if (!staleFigure(error)) throw error;
+        return deliverReply(text);
+      });
     const answerFirst = (question = false) => {
       if (!owed.length || owedRefused || !speaks) return;
       owedRefused = true;
@@ -554,7 +563,10 @@ export function createAgentRuntime(dependencies: {
       }
       pendingReplies = pendingReplies
         .then(async () => {
-          await reply(text, id);
+          await reply(text, id).catch((error: unknown) => {
+            if (!staleFigure(error)) throw error;
+            staleReply = { text, message: (error as Error).message };
+          });
         })
         .finally(() => {
           if (!persistedStreams.delete(id)) context.delta('', id, true);
@@ -1750,6 +1762,21 @@ export function createAgentRuntime(dependencies: {
         audio ? undefined : (observer?.stable ?? scheduled?.stable),
       );
       await settlePrompt();
+      if (staleReply && status === 'succeeded' && !stopped) {
+        const { text, message } = staleReply;
+        const delivered = lastReply;
+        finalText = '';
+        taskResult = '';
+        await session!.prompt(
+          instruct(message),
+          [],
+          undefined,
+          observer?.stable ?? scheduled?.stable,
+        );
+        await settlePrompt();
+        if (status === 'succeeded' && !stopped && lastReply === delivered)
+          await deliverChecked(text);
+      }
       if (
         context.scheduledRun &&
         !context.proactivity &&
@@ -1782,10 +1809,10 @@ export function createAgentRuntime(dependencies: {
             contextExhausted = false;
           }
           if (status === 'succeeded' && !stopped && !reported && !scheduleObserved) {
-            if (!nudgeSucceeded) await deliverReply(undelivered);
+            if (!nudgeSucceeded) await deliverChecked(undelivered);
             else {
               const retryText = finalText.trim();
-              if (retryText && !isQuietNudgeReply(retryText)) await deliverReply(retryText);
+              if (retryText && !isQuietNudgeReply(retryText)) await deliverChecked(retryText);
             }
           }
         }
@@ -1798,7 +1825,7 @@ export function createAgentRuntime(dependencies: {
         !reported &&
         lastNote
       )
-        await deliverReply(lastNote);
+        await deliverChecked(lastNote);
       const result =
         context.taskContext && taskResult && taskResult.trim() !== lastReply
           ? taskResult

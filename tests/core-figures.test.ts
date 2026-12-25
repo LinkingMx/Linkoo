@@ -1,0 +1,310 @@
+import assert from 'node:assert/strict';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
+import test from 'node:test';
+import pg from 'pg';
+import { createAgentSession } from '@earendil-works/pi-coding-agent';
+import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
+import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
+import { appConfirmation } from '../src/ports/agent.ts';
+import { createPiAgent } from '../src/providers/pi/index.ts';
+import { createAgentRuntime } from '../src/runtime/index.ts';
+import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
+
+type Step = string | { tool: string };
+
+test(
+  'a figure from Core needs a lookup in the same turn and a lost link is said in the reply',
+  { skip: !process.env.TEST_DATABASE_URL, timeout: 60_000 },
+  async (t) => {
+    const schema = `test_core_figures_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
+    const dataRoot = await mkdtemp(join(tmpdir(), 'nod-core-figures-'));
+    const admin = new pg.Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    await admin.query(`CREATE SCHEMA ${schema}`);
+    const databaseUrl = new URL(process.env.TEST_DATABASE_URL!);
+    databaseUrl.searchParams.set('options', `-c search_path=${schema}`);
+    process.env.DATABASE_URL = databaseUrl.href;
+    process.env.PGBOSS_SCHEMA = `${schema}_boss`;
+    process.env.NOD_DATA_ROOT = dataRoot;
+    const db = await import('../src/server/db.ts');
+    const thread = await import('../src/server/thread.ts');
+    const { events } = await import('../src/server/events.ts');
+    const { createPersonalService } = await import('../src/server/personal.ts');
+    const { createTasks } = await import('../src/server/tasks.ts');
+    const { createHistorySearch } = await import('../src/server/history.ts');
+    const { createAppGrantVault } = await import('../src/server/vault-app-grants.ts');
+    const { createDiscoveredConnections } = await import('../src/server/discovered-connections.ts');
+    const { createTrust } = await import('../src/server/trust.ts');
+    const ownerId = 'local-development';
+    const key = randomBytes(32);
+    const core = { connectionId: randomUUID(), pathId: randomUUID() };
+    const removed =
+      'Linkoo’s permission in Fixture core was removed, so it can no longer look anything up there.';
+    const expired =
+      'Linkoo’s permission in Fixture core has expired, so it can no longer look anything up there.';
+    const again =
+      'That figure came from an earlier lookup in Fixture core, so it has to be looked up again. Should I do it now?';
+    let link = 'activo';
+    let steps: Step[] = [];
+    let requests: string[] = [];
+    let calls: string[] = [];
+    let cards: string[] = [];
+    let previews = '';
+    events.on('event', (event: { type: string; text?: string }) => {
+      if (event.type === 'delta') previews += event.text;
+    });
+    const runtime = createAgentRuntime({
+      agent: createPiAgent({
+        provider: 'openai',
+        apiKey: 'fixture-key',
+        sessionRoot: join(dataRoot, 'sessions'),
+        createSession: async (options) => {
+          const result = await createAgentSession(options);
+          result.session.agent.streamFunction = (_model, request) => {
+            requests.push(JSON.stringify(request.messages.slice(1)));
+            const step = steps.shift() ?? 'The script is over.';
+            const reason = typeof step === 'string' ? 'stop' : 'toolUse';
+            const message = fauxAssistantMessage(
+              typeof step === 'string'
+                ? step
+                : [
+                    {
+                      type: 'toolCall' as const,
+                      id: randomUUID(),
+                      name: 'apps',
+                      arguments: {
+                        action: 'CONNECTED_MCP_CALL',
+                        args: { ...core, tool: step.tool, input: {} },
+                      },
+                    },
+                  ],
+              { stopReason: reason },
+            );
+            const stream = createAssistantMessageEventStream();
+            stream.push({ type: 'start', partial: message });
+            if (typeof step === 'string')
+              stream.push({ type: 'text_delta', contentIndex: 0, delta: step, partial: message });
+            stream.push({ type: 'done', reason, message });
+            return stream;
+          };
+          return result;
+        },
+      }),
+      computer: fakeComputer(),
+      workspace: fakeWorkspace(),
+    });
+    try {
+      await db.initializeDatabase();
+      await thread.initializeThreads();
+      const personal = createPersonalService({
+        pool: db.pool,
+        ownerId,
+        scheduler: thread.boss,
+        enqueueTurn: thread.enqueueTurn,
+        refresh() {},
+      });
+      await personal.initialize({ workers: false });
+      await createTasks({ pool: db.pool, ownerId }).initialize();
+      const grantVault = await createAppGrantVault(db.pool, {
+        ownerId,
+        keyStore: { id: 'fixture', configured: true, getKey: async () => key },
+      });
+      const discovered = await createDiscoveredConnections(db.pool, {
+        ownerId,
+        baseUrl: 'http://localhost:4310',
+        grantVault,
+        transport: {
+          validateEndpoint: async (endpoint) => endpoint,
+          http: async () => assert.fail('Unexpected HTTP action.'),
+          listTools: async () => ({ tools: [] }),
+          callTool: async (_endpoint, _headers, tool) => {
+            calls.push(tool);
+            const answer =
+              link === 'activo'
+                ? {
+                    estado: 'ok',
+                    datos: tool === 'enlace_estado' ? { enlace: link } : { saldo: '815328.00' },
+                  }
+                : { estado: 'denegada', motivo: link };
+            return {
+              content: [
+                { type: 'text', text: JSON.stringify({ solicitud_id: 'synthetic', ...answer }) },
+              ],
+            };
+          },
+        },
+        oauth: {} as Parameters<typeof createDiscoveredConnections>[1]['oauth'],
+      });
+      await db.pool.query(
+        'INSERT INTO discovered_connections(id,owner_id,service,name,account_name,paths) VALUES($1,$2,$3,$4,$5,$6)',
+        [
+          core.connectionId,
+          ownerId,
+          'fixture-core',
+          'Fixture core',
+          'Fixture account',
+          JSON.stringify([{ id: core.pathId, kind: 'mcp', endpoint: 'https://core.test/mcp' }]),
+        ],
+      );
+      await grantVault.put(core.connectionId, 'synthetic-token');
+      const trust = createTrust({
+        pool: db.pool,
+        ownerId,
+        review: async () => ({ run: true, source: 'message:0' }),
+      });
+      await thread.startThreadWorkers({
+        runTurn: runtime.runTurn,
+        coreAccess: discovered.coreAccess,
+        browserStep: async () => 'run',
+        speech: { synthesize: async () => assert.fail('Unexpected speech.') },
+        requestCredential: async () => assert.fail('Unexpected credential request.'),
+        manage: async () => assert.fail('Unexpected management.'),
+        integration: async (turn, action, args, options) => {
+          const values = args as Record<string, unknown>;
+          if ((await trust.check(turn, action, values, options?.signal)).confirm) {
+            cards.push(String(values.tool));
+            return { [appConfirmation]: 'synthetic-approval' };
+          }
+          return discovered.execute(action, values, turn, options?.signal);
+        },
+      });
+      const ask = async (text: string, script: Step[]) => {
+        steps = [...script];
+        requests = [];
+        calls = [];
+        cards = [];
+        previews = '';
+        const { turnId } = await thread.submitUserMessage(text);
+        let status = '';
+        for (let attempt = 0; attempt < 1000; attempt++) {
+          const { rows } = await db.pool.query('SELECT status,error FROM turns WHERE id=$1', [
+            turnId,
+          ]);
+          status = rows[0].status;
+          if (['succeeded', 'waiting', 'failed'].includes(status)) break;
+          await delay(10);
+        }
+        const { rows } = await db.pool.query<{ text: string }>(
+          "SELECT text FROM messages WHERE turn_id=$1 AND role='assistant' ORDER BY created_at,id",
+          [turnId],
+        );
+        return { status, replies: rows.map((row) => row.text) };
+      };
+      const fresh = async () => {
+        link = 'activo';
+        await db.pool.query('TRUNCATE messages,turns,turn_events CASCADE');
+        await db.pool.query('UPDATE threads SET chat_restarted_at=clock_timestamp()');
+        const first = await ask('What is the bank balance?', [
+          { tool: 'bancos_saldo' },
+          'The balance is $815,328.00, two thirds of the total.',
+        ]);
+        assert.deepEqual(first, {
+          status: 'succeeded',
+          replies: ['The balance is $815,328.00, two thirds of the total.'],
+        });
+      };
+      const seen = () => requests.join('\n');
+
+      for (const [state, notice] of [
+        ['delegacion_revocada', removed],
+        ['delegacion_vencida', expired],
+      ] as const)
+        await t.test(`${state}: the model answers from the conversation`, async () => {
+          await fresh();
+          link = state;
+          const result = await ask('And the balance now?', [
+            'According to my last reading it was $815,328.00.',
+          ]);
+          assert.deepEqual(result.replies, [notice]);
+          assert.deepEqual(calls, ['enlace_estado']);
+          assert.doesNotMatch(seen(), /815|two thirds/);
+          assert.match(seen(), /This answer is withheld/);
+          assert.doesNotMatch(previews, /815/);
+          const later = await ask('Thanks, what can you do for me?', ['I can help with mail.']);
+          assert.deepEqual(later.replies, ['I can help with mail.']);
+        });
+
+      await t.test('delegacion_revocada: Core denies and the model quotes the past', async () => {
+        await fresh();
+        link = 'delegacion_revocada';
+        const result = await ask('And the balance now?', [
+          { tool: 'bancos_saldo' },
+          'Core said no, but earlier today it was 815,328.',
+        ]);
+        assert.deepEqual(result.replies, [removed]);
+        const words = await ask('How much of the total was it?', [
+          { tool: 'bancos_saldo' },
+          'It was close to two thirds.',
+        ]);
+        assert.deepEqual(words.replies, [removed]);
+        assert.doesNotMatch(previews, /thirds/);
+        const offer = await ask('Can you look again?', [
+          { tool: 'bancos_saldo' },
+          'Would you like to link it again?',
+        ]);
+        assert.deepEqual(offer.replies, [`${removed}\n\nWould you like to link it again?`]);
+      });
+
+      await t.test('delegacion_revocada: the model starts a link on its own', async () => {
+        await fresh();
+        link = 'delegacion_revocada';
+        const result = await ask('And the balance now?', [
+          { tool: 'bancos_saldo' },
+          { tool: 'enlace_iniciar' },
+          'It was $815,328.00.',
+        ]);
+        assert.equal(result.status, 'waiting');
+        assert.deepEqual(cards, ['enlace_iniciar']);
+        assert.equal(calls.includes('enlace_iniciar'), false);
+        assert.deepEqual(result.replies, [removed]);
+      });
+
+      await t.test('an active link asks for a new lookup once and then answers', async () => {
+        await fresh();
+        const result = await ask('Tell me the balance again', [
+          'It is $815,328.00.',
+          { tool: 'bancos_saldo' },
+          'Today the balance is $815,328.00.',
+        ]);
+        assert.deepEqual(result.replies, ['Today the balance is $815,328.00.']);
+        assert.deepEqual(calls, ['enlace_estado', 'bancos_saldo']);
+        assert.doesNotMatch(requests[0]!, /815|two thirds/);
+        assert.match(requests[0]!, /Figures from this earlier reading are withheld/);
+        const insists = await ask('And again?', ['It is $815,328.00.', 'Still $815,328.00.']);
+        assert.deepEqual(insists.replies, [again]);
+        assert.equal(calls.includes('bancos_saldo'), false);
+      });
+
+      await t.test("the person's own figures and other answers pass", async () => {
+        await fresh();
+        for (const amount of ['$900,000.00', '$815,328.00']) {
+          const result = await ask(`My goal is ${amount} for 2027, note it`, [
+            `Noted: ${amount} for 2027.`,
+          ]);
+          assert.deepEqual(result.replies, [`Noted: ${amount} for 2027.`]);
+        }
+      });
+
+      await t.test('a history search does not bring the figure back', async () => {
+        await fresh();
+        const search = createHistorySearch({ pool: db.pool, ownerId });
+        const found = await search({ query: 'balance' });
+        const answer = found.messages.find((message) => message.role === 'assistant')!;
+        assert.doesNotMatch(answer.text, /815|two thirds/);
+        const around = await search({ around: answer.id });
+        assert.doesNotMatch(JSON.stringify(around.messages), /815,328/);
+      });
+    } finally {
+      await thread.stopThreadWorkers?.();
+      await runtime.dispose();
+      await db.pool.end().catch(() => {});
+      await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      await admin.query(`DROP SCHEMA IF EXISTS ${schema}_boss CASCADE`);
+      await admin.end();
+      await rm(dataRoot, { recursive: true, force: true });
+    }
+  },
+);

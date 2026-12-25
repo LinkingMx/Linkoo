@@ -32,6 +32,7 @@ import {
   type AnalyticsConnection,
 } from './analytics-connections.ts';
 import { t } from '../shared/i18n.ts';
+import { markCore } from './core-figures.ts';
 
 const envName = appEnvironmentNameSchema;
 const manualMcpService = /^mcp-[0-9a-f]{24}$/;
@@ -82,6 +83,7 @@ type ReturnTarget = 'apps' | 'onboarding' | 'window' | 'desktop';
 
 const catalogMs = 10 * 60_000;
 const awaitingLinkMs = 5_000;
+const coreAccessMs = 4_000;
 
 const oauthErrors = [
   'access_denied',
@@ -201,6 +203,14 @@ function coreLinkState(tool: string, result: unknown): string | undefined {
         : 'sin_delegacion';
     } catch {}
   }
+}
+
+function coreMarkType(tool: string, result: unknown) {
+  const state = coreLinkState(tool, result);
+  if (!state) return undefined;
+  if (state !== 'activo') return tool === 'enlace_iniciar' ? undefined : 'core_lost';
+  const read = !tool.startsWith('enlace_') && /\d\.\d{1,2}(?!\d)/.test(JSON.stringify(result));
+  return read ? 'core_read' : undefined;
 }
 
 function target(path: Extract<AccessPath, { kind: 'http' }>, relative: string) {
@@ -1724,19 +1734,6 @@ export async function createDiscoveredConnections(
     const matches = tools.filter((tool) => tool.name === call.tool);
     if (matches.length !== 1)
       throw error('The selected MCP tool is unavailable in this connection’s tool list.', 409);
-    const lost = linked.get(catalogKey(row, call.path));
-    const accessNotice =
-      lost === 'delegacion_revocada'
-        ? t(
-            'Linkoo’s permission in {name} was removed, so it can no longer look anything up there.',
-            { name: account.name },
-          )
-        : lost === 'delegacion_vencida'
-          ? t(
-              'Linkoo’s permission in {name} has expired, so it can no longer look anything up there.',
-              { name: account.name },
-            )
-          : undefined;
     return {
       account: {
         ...account,
@@ -1744,7 +1741,6 @@ export async function createDiscoveredConnections(
         endpoint: call.path.endpoint,
       },
       tool: matches[0]!,
-      accessNotice,
       verifiedBinding,
     };
   }
@@ -1817,7 +1813,19 @@ export async function createDiscoveredConnections(
               call.input,
               signal,
             );
-          if (call.kind === 'mcp') noteLink(catalogKey(row, call.path), call.tool, result);
+          if (call.kind === 'mcp') {
+            const key = catalogKey(row, call.path);
+            noteLink(key, call.tool, result);
+            const type = turn && coreMarkType(call.tool, result);
+            if (type)
+              await markCore(pool, turn.turnId, {
+                type,
+                name: row.display_name ?? row.name,
+                state: linked.get(key)!,
+                connectionId: row.id,
+                pathId: call.path.id,
+              });
+          }
           if (call.kind === 'cli') {
             const { stdout: _stdout, stderr: _stderr, ...value } = result as ConnectedCliResult;
             return hide(value);
@@ -1842,6 +1850,15 @@ export async function createDiscoveredConnections(
         502,
       );
     }
+  }
+  async function coreAccess(connectionId: string, pathId: string) {
+    const args = { connectionId, pathId, tool: 'enlace_estado', input: {} };
+    const { row, call } = await selected('CONNECTED_MCP_CALL', args);
+    if (call.kind !== 'mcp') return undefined;
+    const signal = AbortSignal.timeout(coreAccessMs);
+    const result = await execute('CONNECTED_MCP_CALL', args, undefined, signal);
+    const state = coreLinkState(call.tool, result) && linked.get(catalogKey(row, call.path));
+    return state ? { name: row.display_name ?? row.name, state } : undefined;
   }
   async function analyticsConnections(): Promise<AnalyticsConnection[]> {
     const rows = await pool.query<AccountRow>(
@@ -2049,6 +2066,7 @@ export async function createDiscoveredConnections(
     apps,
     binding,
     approvalDetails,
+    coreAccess,
     analyticsConnections,
     list,
     setupServices,
