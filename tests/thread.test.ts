@@ -3794,6 +3794,7 @@ test(
         'a total added to a reply is spoken in words and written in figures',
         async () => {
           const inspect = inspectObserver;
+          const language = locale();
           const before = spoken.length;
           const reading = JSON.stringify({
             direccion: 'por_cobrar',
@@ -3832,7 +3833,30 @@ test(
               spoken.at(-1),
               `Te deben 202 mil 320 pesos con 50 centavos.\n\n${line('8120 pesos')}`,
             );
+            setLocale('es-MX');
+            inspectObserver = async (context) => {
+              await context.reply('Te deben **$202,320.50 MXN**.');
+              return { status: 'succeeded' };
+            };
+            const own = await thread.submitUserMessage('Synthetic amount in figures');
+            await waitFor(settled(own.turnId));
+            const words =
+              'Te deben doscientos dos mil trescientos veinte pesos con cincuenta centavos.';
+            assert.equal(spoken.at(-1), words);
+            const { rows: kept } = await db.pool.query(
+              "SELECT text FROM messages WHERE turn_id=$1 AND role='assistant' AND text<>''",
+              [own.turnId],
+            );
+            assert.deepEqual(kept, [{ text: 'Te deben **$202,320.50 MXN**.' }]);
+            inspectObserver = async (context) => {
+              await context.createAudio!('Te deben $202,320.50 MXN.');
+              return { status: 'succeeded' };
+            };
+            const asked = await thread.submitUserMessage('Synthetic audio with figures');
+            await waitFor(settled(asked.turnId));
+            assert.deepEqual(spoken.slice(-2), [words, words]);
           } finally {
+            setLocale(language);
             audioReplyMode = 'never';
             inspectObserver = inspect;
           }
