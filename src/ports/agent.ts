@@ -449,6 +449,7 @@ export const messageFailures = [
   'pick_with_final',
   'stale_figure',
   'unread_link',
+  'unknown_payment',
   'delivery',
 ] as const;
 export type MessageFailure = (typeof messageFailures)[number];

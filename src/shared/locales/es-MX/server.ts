@@ -193,6 +193,14 @@ export const server: Record<string, string> = {
   'Linkoo’s permission in {name} has expired, so it can no longer look anything up there.':
     'El permiso de Linkoo en {name} venció: ya no puede consultar nada ahí.',
   '(link left out: it was not checked)': '(enlace omitido: no se comprobó)',
+  'It is not known whether this is paid or still owed: {documents}. The lookup does not say it for certain, and an amount that matches a balance does not prove it. Check it in Linkoo ERP, in Facturación > Comprobantes, column “Pago”.':
+    'No se sabe si está pagado o pendiente: {documents}. La consulta no lo dice con certeza, y que el importe coincida con un saldo no lo prueba. Revísalo en Linkoo ERP, en Facturación > Comprobantes, columna «Pago».',
+  'For a sale, the payment is looked for in the payment complement your company issued (Emitidos).':
+    'Si es venta, el pago se busca en el complemento de pago que emitió tu empresa (Emitidos).',
+  'For a purchase, the payment is looked for in the payment complement the supplier sent (Recibidos).':
+    'Si es compra, el pago se busca en el complemento de pago que mandó el proveedor (Recibidos).',
+  'Not known': 'No se sabe',
+  Receipts: 'Comprobantes',
   'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?':
     'Esa cifra viene de una consulta anterior en {name}, así que hay que consultarla de nuevo. ¿Lo hago ahora?',
   'Hi {name}! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':

@@ -1,0 +1,196 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { MessageRejectedError } from '../src/ports/agent.ts';
+import { createPaymentStates } from '../src/server/payment-state.ts';
+
+const unknown = 'It is not known whether this is paid or still owed';
+const sale = /payment complement your company issued \(Emitidos\)/;
+const purchase = /payment complement the supplier sent \(Recibidos\)/;
+const receipt = (serie_folio: string, rest: Record<string, unknown> = {}) => ({
+  id: serie_folio,
+  fecha: '2026-11-10',
+  serie_folio,
+  tercero: '[tercero-4322FC]',
+  direccion: 'emitidos',
+  tipo: 'ingreso',
+  quien_cobra: 'La empresa le cobra a [tercero-4322FC]',
+  total: '20000.00',
+  moneda: 'MXN',
+  estado: 'vigente',
+  tiene_poliza: false,
+  ...rest,
+});
+const listed = [
+  receipt('LAB-2'),
+  receipt('LAB-4', { estado_de_pago: 'Pendiente de pago' }),
+  receipt('LAB-20', { estado_de_pago: 'Pagado', total: '500.00' }),
+  receipt('LAB-8', { estado: 'cancelado' }),
+  receipt('N-3', { tipo: 'egreso', total: '3450.00' }),
+  receipt('P-1', { tipo: 'pago', total: '0.00' }),
+  receipt('C-7', { direccion: 'recibidos', estado_de_pago: 'No se sabe si está pagado' }),
+  receipt('1234'),
+];
+const reading = (comprobantes: unknown[]) =>
+  `Comprobantes de la empresa.\n${JSON.stringify({ estado: 'ok', datos: { comprobantes } })}`;
+const create = (asked = '', comprobantes: unknown[] = listed, threadId: string = randomUUID()) => {
+  const states = createPaymentStates({ threadId });
+  states.hear(asked);
+  if (comprobantes.length) states.read('apps', reading(comprobantes));
+  return states;
+};
+const wasPaid = 'De la LAB-2, ¿ya me pagaron esa factura?';
+const creditNote =
+  '¿Cuánto me descuenta la nota de crédito N-3 de noviembre de 2026 en la Empresa A de laboratorio?';
+
+const laboratory = [
+  {
+    asked: wasPaid,
+    said: 'No. Al corte del **25 de diciembre de 2026**, la factura **LAB-2** sigue pendiente de cobro.\n\n- **Factura:** LAB-2, emitida el 10 de noviembre de 2026 por **$20,000.00 MXN** a [tercero-4322FC], vigente.\n- **Cuentas por cobrar:** [tercero-4322FC] le debe a Empresa A de laboratorio **$87,000.00 MXN**, todo vencido. De ese saldo, **$20,000.00** está en el tramo vencido de 31 a 60 días, que coincide con el monto de la LAB-2.\n- **Pagos:** no aparece ningún comprobante de pago recibido de ese cliente entre el 1 de noviembre y el 25 de diciembre de 2026.\n\nLa antigüedad de saldos no desglosa por número de factura, pero no hay registro de pago que liquide la LAB-2. Fuente: Linkoo ERP · Cuentas por cobrar y Comprobantes fiscales, consultado el 25/12/2026 07:55 (UTC-6).',
+    kept: '- **Factura:** LAB-2, emitida el 10 de noviembre de 2026 por **$20,000.00 MXN** a [tercero-4322FC], vigente.\n- **Cuentas por cobrar:** [tercero-4322FC] le debe a Empresa A de laboratorio **$87,000.00 MXN**, todo vencido. De ese saldo, **$20,000.00** está en el tramo vencido de 31 a 60 días.\n\nLa antigüedad de saldos no desglosa por número de factura. Fuente: Linkoo ERP · Cuentas por cobrar y Comprobantes fiscales, consultado el 25/12/2026 07:55 (UTC-6).',
+  },
+  {
+    asked: wasPaid,
+    said: 'No. Al día de hoy, 25 de diciembre de 2026, la factura **LAB-2** sigue pendiente de cobro.\n\n- **Factura:** LAB-2, emitida el 10 de noviembre de 2026 por **$20,000.00 MXN** a [tercero-4322FC], vigente.\n- **Cuentas por cobrar:** [tercero-4322FC] le debe a Empresa A de laboratorio **$87,000.00 MXN**, todo vencido. En ese saldo hay un tramo de **$20,000.00** con 31 a 60 días de vencido, que coincide con el monto de la LAB-2.\n- **Pagos:** no hay ningún comprobante de pago recibido de ese cliente entre el 1 de noviembre y el 25 de diciembre de 2026.\n\nLa antigüedad de saldos no desglosa por número de factura, así que la coincidencia es por monto y plazo, pero no hay registro de pago que liquide la LAB-2.\n\nFuente: Linkoo ERP · Cuentas por cobrar y Comprobantes fiscales, consultado el 25/12/2026 a las 08:01 (UTC-6).',
+    kept: '- **Factura:** LAB-2, emitida el 10 de noviembre de 2026 por **$20,000.00 MXN** a [tercero-4322FC], vigente.\n- **Cuentas por cobrar:** [tercero-4322FC] le debe a Empresa A de laboratorio **$87,000.00 MXN**, todo vencido. En ese saldo hay un tramo de **$20,000.00** con 31 a 60 días de vencido.\n\nLa antigüedad de saldos no desglosa por número de factura.\n\nFuente: Linkoo ERP · Cuentas por cobrar y Comprobantes fiscales, consultado el 25/12/2026 a las 08:01 (UTC-6).',
+  },
+  {
+    asked: creditNote,
+    said: 'La nota de crédito **N-3**, emitida el 20 de noviembre de 2026 por **Empresa A de laboratorio**, descuenta **$3,450.00 MXN**.\n\n- Es un comprobante de egreso vigente, emitido a **[tercero-4322FC]**: resta ese monto de lo que la empresa le cobra a ese cliente.\n- No tiene póliza y está sin pagar; la lectura no dice si ya se pagó.\n\nQuiere decir que reduce en $3,450.00 lo que ese cliente debe a la empresa. Solo existe una nota N-3 en noviembre de 2026 para esta razón social.',
+    kept: 'La nota de crédito **N-3**, emitida el 20 de noviembre de 2026 por **Empresa A de laboratorio**, descuenta **$3,450.00 MXN**.\n\n- Es un comprobante de egreso vigente, emitido a **[tercero-4322FC]**: resta ese monto de lo que la empresa le cobra a ese cliente.\n- No tiene póliza; la lectura no dice si ya se pagó.\n\nQuiere decir que reduce en $3,450.00 lo que ese cliente debe a la empresa. Solo existe una nota N-3 en noviembre de 2026 para esta razón social.',
+  },
+];
+
+for (const [index, { asked, said, kept }] of laboratory.entries())
+  test(`laboratory answer ${index + 1} goes back once and then loses only the payment state`, () => {
+    const states = create(asked);
+    assert.throws(
+      () => states.review(said, undefined, { retry: true }),
+      (error) =>
+        error instanceof MessageRejectedError &&
+        error.reason === 'unknown_payment' &&
+        /Emitidos.*Recibidos/.test(error.message),
+    );
+    const { text } = states.review(said, undefined, { retry: true });
+    assert.ok(text.includes(`${unknown}: ${index < 2 ? 'LAB-2' : 'N-3'}.`));
+    assert.match(text, /Facturación > Comprobantes, column “Pago”/);
+    if (index < 2) assert.match(text, sale);
+    assert.doesNotMatch(text, purchase);
+    assert.ok(index < 2 ? text.endsWith(kept) : text.startsWith(kept));
+    assert.equal(states.clean(text), text);
+  });
+
+test('no wording calls a receipt paid or pending when nobody knows', () => {
+  for (const said of [
+    'No. Sigue pendiente.',
+    'Sí, ya te la pagaron.',
+    'Todavía no la han pagado.',
+    'Aún no.',
+    'La LAB-2 está pagada.',
+    'La factura LAB 2 no ha sido pagada.',
+    'La LAB-2 sigue por cobrar.',
+    'Falta que te paguen la LAB-2.',
+    'Ya cobraste la LAB-2.',
+    'El cliente no ha pagado la LAB-2.',
+    'La LAB-2 fue cubierta con el pago del 3 de diciembre.',
+    'La LAB-2 forma parte del saldo vencido.',
+    'El saldo de la LAB-2 es de $20,000.00.',
+    'No sé si la LAB-2 está pagada, pero sigue pendiente de cobro.',
+    'No hay ningún pago registrado, así que te la deben.',
+    'The invoice LAB-2 is still unpaid.',
+    'La C-7 está sin pagar.',
+    'La factura 1234 está pagada.',
+  ]) {
+    const states = create(wasPaid);
+    assert.ok(states.claims(said), said);
+    const text = states.clean(said);
+    assert.ok(text.includes(unknown), said);
+    assert.equal(states.claims(text), false, text);
+  }
+});
+
+test('a known state, another receipt and an honest answer pass untouched', () => {
+  for (const said of [
+    'No se sabe si la LAB-2 está pagada: la lectura no lo dice.',
+    'No lo sé: la lectura de la LAB-2 no dice si está pagada. Tampoco encontré un complemento de pago, y eso no prueba que siga pendiente.',
+    'No puedo decir que la LAB-2 esté pagada. Revísalo en Facturación > Comprobantes, columna «Pago».',
+    'Que coincida con el saldo no significa que la LAB-2 siga pendiente.',
+    '¿Quieres que revise si la LAB-2 ya se pagó?',
+    'La LAB-2 no trae estado de pago. La LAB-4 está pendiente y la LAB-20 está pagada.',
+    'La LAB-20 está pagada.',
+    'La LAB-4 sigue pendiente de cobro.',
+    'La FAC-99 está pagada.',
+    'La LAB-8 está cancelada.',
+    'La LAB-2 es de $20,000.00. El cliente te debe $87,000.00, todo vencido.',
+    'La LAB-2 es del cliente. Tiene un saldo pendiente de $87,000.00.',
+    'La LAB-2 suma $20,000.00. Tienes pendiente de autorizar el pago de la renta.',
+    'La LAB-2 queda pendiente de póliza.',
+    'La LAB-2 es de noviembre.\n\nEl IVA de noviembre es de $3,200.00 y está pendiente de pago.',
+    'Cuentas por cobrar: $87,000.00. Cuentas por pagar: $10,000.00.',
+  ])
+    assert.equal(create(wasPaid).clean(said), said);
+});
+
+test('lists and tables lose the state of the unknown receipt only', () => {
+  const states = create();
+  const table = states.clean(
+    '| Folio | Estado |\n|---|---|\n| LAB-2 | Pendiente |\n| LAB-20 | Pagada |',
+  );
+  assert.match(table, /\| LAB-2 \| Not known \|\n\| LAB-20 \| Pagada \|/);
+  const both = states.clean('LAB-20 está pagada y LAB-2 sigue pendiente.');
+  assert.ok(both.startsWith(`${unknown}: LAB-2.`) && both.endsWith('LAB-20 está pagada.'));
+  assert.match(
+    states.clean('Facturas pendientes de cobro:\n- LAB-2 por $20,000.00'),
+    /^Facturas:\n- LAB-2 por \$20,000\.00\n\nIt is not known/,
+  );
+});
+
+test('a sale looks for the complement issued and a purchase for the one received', () => {
+  const states = create();
+  assert.match(states.clean('La LAB-2 está pagada.'), sale);
+  assert.doesNotMatch(states.clean('La LAB-2 está pagada.'), purchase);
+  assert.match(states.clean('La C-7 está pagada.'), purchase);
+  assert.doesNotMatch(states.clean('La C-7 está pagada.'), sale);
+});
+
+test('the latest reading counts, however it arrives, and only a lookup is one', () => {
+  const threadId = randomUUID();
+  const said = 'La LAB-2 está pagada.';
+  create('', [], threadId).read('codemode', JSON.stringify({ text: reading([receipt('LAB-2')]) }));
+  const states = create('', [], threadId);
+  assert.ok(states.claims(said));
+  assert.equal(create('', []).claims(said), false);
+  const paid = reading([receipt('LAB-2', { estado_de_pago: 'Pagado' })]);
+  states.read('browser', paid);
+  assert.ok(states.claims(said));
+  states.read('mcp__mcp_a61f__comprobantes_buscar', paid);
+  assert.equal(states.claims(said), false);
+});
+
+test('a follow-up without a folio speaks of the last receipt and the live text waits', () => {
+  const threadId = randomUUID();
+  create('', [receipt('LAB-2')], threadId);
+  const states = create('¿Y ya me la pagaron?', [], threadId);
+  assert.ok(states.claims('No, sigue pendiente.'));
+  assert.equal(states.previews('a', 'No,'), false);
+  const other = create('¿De cuánto es?', [], threadId);
+  assert.ok(other.previews('b', 'La LAB-2 es de $20,000.00'));
+  assert.equal(other.previews('b', ' y está pagada.'), false);
+});
+
+test('a card with the state is folded into a clean text', () => {
+  const states = create();
+  const card = (sub: string) => ({
+    version: 1 as const,
+    type: 'items' as const,
+    title: 'Comprobantes',
+    sources: [],
+    items: [{ title: 'LAB-2', sub }],
+  });
+  const plain = card('$20,000.00');
+  assert.equal(states.review('Esto encontré.', plain).presentation, plain);
+  const kept = states.review('Esto encontré.', card('Pendiente de cobro'));
+  assert.equal(kept.presentation, undefined);
+  assert.ok(kept.text.startsWith('Esto encontré.') && kept.text.includes(`${unknown}: LAB-2.`));
+  assert.doesNotMatch(kept.text, /Pendiente/);
+});
