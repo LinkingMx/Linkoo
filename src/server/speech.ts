@@ -10,8 +10,10 @@ import type { ProviderUsageEvent } from '../ports/provider-usage.ts';
 import type { ModelReview } from '../ports/decisions.ts';
 import { spendingLimitReached } from './ledger.ts';
 import { appPages } from '../shared/app-links.ts';
+import { speakAmounts } from './amounts.ts';
 
 const defaultRecordingLanguage = 'es-MX';
+const maxSpokenText = 4096;
 
 export class TranscriptionLengthError extends SpeechProviderError {
   constructor() {
@@ -164,10 +166,16 @@ export function createSpeech(provider: SpeechProvider) {
       options?: SpeechSynthesisOptions,
     ): Promise<GeneratedAudio> {
       available(signal);
-      const text = z.string().trim().min(1).max(4096).parse(input);
+      const text = z.string().trim().min(1).max(maxSpokenText).parse(input);
+      const spoken = speakAmounts(text);
       try {
         const result = await cancellable(
-          provider.synthesize(text, signal, undefined, options),
+          provider.synthesize(
+            spoken.length <= maxSpokenText ? spoken : text,
+            signal,
+            undefined,
+            options,
+          ),
           signal,
         );
         signal?.throwIfAborted();

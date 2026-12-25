@@ -43,19 +43,20 @@ const named = (currency: string, value: number) =>
 export const spokenCurrency = (currency: string) => named(currency, 2);
 
 /** An amount the way a voice reads it well: «ocho mil ciento veinte pesos». Written digits say «dólar ocho, ciento veinte». */
-export function spokenAmount(value: string, currency: string) {
+export function spokenAmount(value: string, currency: string, name?: string) {
   const [whole = '', decimals = ''] = value.replace('-', '').split('.');
   const amount = Number(whole);
+  const label = name ?? named(currency, amount);
   const cents = Number(decimals.slice(0, 2).padEnd(2, '0'));
   if (!locale().startsWith('es') || amount >= 1e12 || /[1-9]/.test(decimals.slice(2)))
-    return `${value.replace(/\.0+$/, '')} ${named(currency, amount)}`;
+    return `${value.replace(/\.0+$/, '')} ${label}`;
   const millions = Math.floor(amount / 1e6);
   const rest = amount % 1e6;
   return [
     value.startsWith('-') && amount + cents ? 'menos' : '',
     millions ? `${thousand(millions)} ${millions === 1 ? 'millón' : 'millones'}` : '',
     rest || !millions ? thousand(rest) || 'cero' : 'de',
-    named(currency, amount),
+    label,
     cents ? `con ${hundred(cents)} ${cents === 1 ? 'centavo' : 'centavos'}` : '',
   ]
     .filter(Boolean)
@@ -120,4 +121,77 @@ export function takeSpokenAmounts(text: string) {
     return ' ; ';
   });
   return { found, rest };
+}
+
+const gap = '[ \\t\\u00a0]?';
+const scales = 'mil(?:es)?|mill[oó]n(?:es)?|mdp|mdd|[kKmM]';
+/** One amount written in figures, with whatever names its currency on either side. */
+const written = new RegExp(
+  [
+    '(?<![\\p{L}\\d$€.,/#_\\\\])(?<sign>(?<![)\\]%])[-−])?',
+    `(?:(?<before>MXN|USD|EUR|MX(?=\\$)|US(?=\\$))${gap})?(?:(?<mark>[$€])${gap})?(?<inner>[-−])?`,
+    '(?<whole>\\d{1,3}(?:,\\d{3})+|0|[1-9]\\d*)(?:\\.(?<decimals>\\d{2}0{2,}|\\d{1,2}))?',
+    `(?:${gap}(?<scale>mil|mill[oó]n(?:es)?)(?!\\p{L}|${gap}\\d))?`,
+    `(?:${gap}(?:(?<code>MXN|USD|EUR)(?!${gap}[$€]?\\d)|(?<symbol>€)|(?<national>M\\.${gap}N\\.|MN)`,
+    `|(?:de )?(?<word>pesos?(?: mexicanos?)?|d[oó]lar(?:es)?|euros?)(?: (?:MXN|M\\.${gap}N\\.))?))?`,
+    `(?![\\p{L}\\d%]|[.,]\\d|/\\d|${gap}%|${gap}\\d{2}/100|${gap}(?:${scales})(?!\\p{L}))`,
+  ].join(''),
+  'gu',
+);
+const currencies = new Set(Intl.supportedValuesOf('currency').filter((code) => code !== 'MXN'));
+const foreign = (text: string) =>
+  /[€£¥]|US\$|(?<!\p{L})(?:d[oó]lar(?:es)?|dll?r?s|euros?|libras? esterlinas?|yen(?:es)?|pesos? (?:argentin|chilen|colombian|cuban|dominican|filipin|uruguay)os?)(?!\p{L})/iu.test(
+    text,
+  ) ||
+  [...text.matchAll(/(?<![\p{L}\d])[A-Z]{3}(?![\p{L}\d]|-\d)/gu)].some(([code]) =>
+    currencies.has(code),
+  );
+const count = (text: string, words: RegExp) => text.match(words)?.length ?? 0;
+const english = (text: string) =>
+  count(text, /\b(?:the|is|are|you|your|and|of|for|with|to)\b/gi) >
+  count(text, /\b(?:el|la|los|las|de|del|que|en|por|con|te|tu|un|una|y|es|son)\b/gi);
+
+/** The text a voice gets: amounts written in figures become words. What is not certain stays as written. */
+export function speakAmounts(text: string) {
+  if (!locale().startsWith('es') || english(text)) return text;
+  const mixed = foreign(text);
+  /** Where a text names other currencies, a lone «$» is pesos only if its own line said so before it. */
+  const pesos = (at: number) => {
+    if (!mixed) return true;
+    const start = text.lastIndexOf('\n', at) + 1;
+    const [line = ''] = text.slice(start).split('\n', 1);
+    return !foreign(line) && /(?<!\p{L})(?:MXN|pesos)(?!\p{L})/u.test(text.slice(start, at));
+  };
+  return text.replace(written, (match: string, ...args: unknown[]) => {
+    const parts = args.at(-1) as Record<string, string | undefined>;
+    const at = args.at(-3) as number;
+    const { mark, scale, word, whole = '', decimals = '' } = parts;
+    const named = [
+      parts.before && (parts.before.startsWith('MX') ? 'MXN' : parts.before.replace(/^US$/, 'USD')),
+      parts.code,
+      parts.national && 'MXN',
+      (parts.symbol || mark === '€') && 'EUR',
+      word && (/^p/.test(word) ? 'MXN' : /^d/.test(word) ? 'USD' : 'EUR'),
+    ].filter((code): code is string => Boolean(code));
+    const currency = named[0] ?? (mark && pesos(at) ? 'MXN' : undefined);
+    if (!currency || named.some((code) => code !== currency) || (parts.sign && parts.inner))
+      return match;
+    const digits = whole.replaceAll(',', '');
+    if (digits.length > 12) return match;
+    if (!mark) {
+      const ahead = text.slice(Math.max(0, at - 12), at);
+      if (/(?:[-−]|(?<!\p{L})(?:mil|mill[oó]n|millones)\s)$/u.test(ahead)) return match;
+      if (parts.before && /\d\s$/.test(ahead)) return match;
+      if (digits === whole && !decimals && (whole.length > 3 || (scale && word))) return match;
+    }
+    const sign = parts.sign || parts.inner ? '-' : '';
+    const stop =
+      /N\.$/.test(match) && /^\s*(?:$|\n|\s\p{Lu})/u.test(text.slice(at + match.length)) ? '.' : '';
+    if (!scale)
+      return spokenAmount(`${sign}${digits}${decimals && `.${decimals}`}`, currency, word) + stop;
+    const zeros = scale === 'mil' ? '000' : '000000';
+    if (!decimals && digits.length <= 6)
+      return spokenAmount(`${sign}${digits}${zeros}`, currency, word) + stop;
+    return `${sign && 'menos '}${whole}${decimals && `.${decimals}`} ${scale}${scale === 'mil' ? '' : ' de'} ${word ?? spokenCurrency(currency)}${stop}`;
+  });
 }

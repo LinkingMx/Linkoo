@@ -1,21 +1,25 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-24
+actualizado: 2026-12-25
 tags: [linkoo, voz]
 ---
+
 # Voz en vivo
 
 > [!info] Estado
 > **Liberado 2026-12-05** en `main` (commits `4fa47050` empaquetado, `59d89c18` web, `075d515f` proveedor Codex, `ef374202` servidor, `0f687b21` ajuste del prompt, `ca846d69` barra de llamada, `e1d8a5e9` resultados tardíos hablados, `3d9eb0a4` docs). Probado por el dueño en el VPS: "mucho mejor, perfecto". Detrás de `NOD_VOICE_LIVE=1`. Decisiones en [[Decisiones]]; pendientes en [[Pendientes]].
 
 ## Qué es
+
 Llamadas de voz en tiempo real con Linkoo desde el navegador, con la misma naturalidad de la asistente de OpenBot. De OpenBot (licencia PolyForm Noncommercial) solo se reimplementó el patrón observado: no se copió código ni prompts.
 
 ## Resultado de la Fase 0 (viabilidad)
+
 El token de "Sign in with ChatGPT" **no sirve** para OpenAI Realtime: las sesiones abren pero toda respuesta falla con `server_error`, y `/v1/audio/speech` devuelve 401. Se descartó ese camino y se eligió el broker del Codex CLI (Apache-2.0), como hace OpenBot.
 
 ## Arquitectura
+
 - **Broker**: Codex CLI v0.171.0 fijado con SHA-256 en el `Dockerfile` de self-host. El servidor lo supervisa como `codex app-server` por stdio (JSON-RPC) en `src/providers/codex/` (`app-server.ts`, `realtime.ts`). Transporte **WebRTC** (el transporte WebSocket exige API key).
 - **Credencial**: inicio de sesión de ChatGPT **separado** del de los modelos, por código de dispositivo en Ajustes → Voz → Voz en vivo. Se guarda en el volumen de datos bajo `codex/`; tratarlo como credencial (nunca al repo ni a backups compartidos).
 - **Audio**: navegador ↔ OpenAI directo por WebRTC; el servidor no toca audio.
@@ -26,13 +30,16 @@ El token de "Sign in with ChatGPT" **no sirve** para OpenAI Realtime: las sesion
 - Archivos: servidor `src/server/{voice-live,voice-live-prompt,turn-wait,speech-text}.ts`; web `src/web/{components/live-call.tsx,components/voice-live-settings.tsx,hooks/use-live-call.ts,lib/live-call.ts,live-call.css}`; pruebas `tests/{voice-live,live-call,codex-realtime}.test.ts`. Variables: `NOD_VOICE_LIVE=1`, opcional `NOD_CODEX_COMMAND`.
 
 ## Voz y personalidad
+
 - Voz por defecto **"tinta"** (elección del dueño).
 - Personaje: robot Linkoo, juvenil, ligeramente robótico, español de México / Latinoamérica.
 
 ## Interfaz
+
 - Sin panel aparte (la primera versión con panel no le gustó al dueño). Durante la llamada el compositor se convierte en una **barra de llamada**: silenciar, cronómetro, forma de onda (niveles de micrófono y audio remoto con `AnalyserNode`) y colgar. El botón Detener del agente se oculta durante la llamada. Ver [[Avatar y header del chat]] para los estados de la mascota.
 
 ## Conversación
+
 - Los resultados **tardíos** de tareas en segundo plano lanzadas desde la llamada se hablan al terminar (patrón aprendido de OpenBot).
 - Una sola cola de voz. Respuestas de más de 600 bytes se acortan a ~60 palabras + "El detalle completo está en el chat."
 - Colgar **nunca cancela** trabajo. Incidente: en la primera prueba se canceló una tarea, probablemente por tocar Detener del agente al colgar (de ahí ocultarlo en llamada).
@@ -49,11 +56,26 @@ El token de "Sign in with ChatGPT" **no sirve** para OpenAI Realtime: las sesion
 - `live.handoff` se borra al usarse (`src/providers/codex/realtime.ts`), así la frase anterior no se reenvía.
 - Antes de subir Codex de versión: en su rama principal ya no existe `voice` en el mensaje de inicio, y nosotros lo enviamos.
 
+## Importes en los audios (paquete 16, 2026-12-25)
+
+> [!info] Estado
+> Ejecutado con pruebas por Laura. Sin validación independiente, sin instalar y sin que una persona lo oiga.
+
+- La voz decía «$8,120.00» como «dólar ocho, ciento veinte punto cero cero» y callaba el signo menos. Ahora se manda «ocho mil ciento veinte pesos» (`speakAmounts` en `src/server/amounts.ts`).
+- Se aplica en un solo lugar, `createSpeech` (`src/server/speech.ts`), por donde pasan la lectura automática y el audio pedido. **El texto escrito no cambia.**
+- Solo con la interfaz en español. Reconoce «$», MXN, M.N., pesos, USD, dólares, EUR y euros.
+- **Ante la duda se deja como está:** otras monedas, «$8.120,00», «$110k», folios, cuentas, fechas, porcentajes y un «$» solo en un texto que también nombra otra moneda, salvo que su renglón diga antes MXN o pesos.
+- Si al pasar a palabras el texto rebasa 4,096 caracteres, se lee como antes.
+- **Sin cubrir:** la llamada en vivo no pasa por aquí. La voz local corta el texto cada 300 caracteres y puede hacer una pausa dentro de un importe.
+
 ## Límites conocidos
+
 Ver [[Pendientes]]: puede cortar audio que aún suena, tareas fallidas/canceladas y preguntas del agente no se anuncian por voz, forma de onda del audio remoto sin verificar en Safari iOS, 404 transitorio tras muchas llamadas rápidas, y dependencia experimental de endpoints no documentados de OpenAI (riesgo de términos; el dueño debe firmarlo antes de activarlo con clientes).
 
 ## Plan original (resumen)
+
 Fases 0 (viabilidad), 5 (ajustes), 6 (pruebas), 7 (docs) y 8 (broker Codex) se ejecutaron; el plan inicial con puerto `RealtimeVoiceProvider` genérico y canal lateral (sideband) quedó reemplazado por el broker Codex. Las preguntas abiertas de duración máxima, `cancel_agent` por voz y estados propios de mascota (`listening`, `speaking`) siguen sin resolver.
 
 ## Llamada nativa en iOS (2026-12-06)
+
 En la app iOS la llamada usa CallKit + WebRTC nativo (funciona con pantalla bloqueada); la web conserva la interfaz y transcripciones. Detalle en [[App iOS nativa]]. STUN/TURN y el mensaje de error truncado en la barra quedan en pausa por decisión del dueño (ver [[Pendientes]], "Más adelante / en pausa").
