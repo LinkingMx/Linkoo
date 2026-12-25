@@ -302,6 +302,14 @@ function requestParts(
     ...(context.previousFailure
       ? { previousFailure: untrustedBlock('previous turn error', context.previousFailure) }
       : {}),
+    ...(context.previousReceipt
+      ? {
+          previousReceipt: {
+            folio: untrustedBlock('receipt folio', context.previousReceipt),
+            use: 'The only receipt your previous answer was about; currentInstruction names none. If it speaks of that receipt, use this folio; otherwise ignore it.',
+          },
+        }
+      : {}),
     ...(context.withdrawnRequest ? { withdrawnRequest: context.withdrawnRequest } : {}),
     ...(context.confirmedActions?.length ? { confirmedActions: context.confirmedActions } : {}),
     ...(context.background && !context.proactivity
@@ -341,6 +349,7 @@ function requestParts(
         'proactiveIssues',
         'quietHours',
         'previousFailure',
+        'previousReceipt',
         'currentInstruction',
       ]
     : context.scheduleCache
@@ -353,6 +362,7 @@ function requestParts(
           'currentMessageId',
           'replyTo',
           'previousFailure',
+          'previousReceipt',
           'withdrawnRequest',
           'confirmedActions',
           'connectedApps',

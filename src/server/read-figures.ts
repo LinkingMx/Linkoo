@@ -32,7 +32,7 @@ const cents = (digits: string) =>
 
 const isCore = (text: string) => text.includes('solicitud_id');
 
-interface Said {
+export interface Said {
   value: number;
   reach: number;
   written: string;
@@ -41,7 +41,7 @@ interface Said {
   currency?: string;
 }
 
-function said(text: string) {
+export function said(text: string) {
   const { found, rest } = takeSpokenAmounts(text.replace(/[*_`~]/g, ''));
   const all: Said[] = found.map(({ value, step }) => ({
     value: Math.round(value * 100),
@@ -71,6 +71,17 @@ function said(text: string) {
   return { all, length: rest.length };
 }
 
+export function* numbers(value: unknown) {
+  const text = (typeof value === 'string' ? value : (JSON.stringify(value) ?? '')).replace(
+    /\\+(?:u[\da-f]{4}|[nrt])/gi,
+    ' ',
+  );
+  const core = isCore(text);
+  for (const [, digits] of text.matchAll(number))
+    if (!core || /[.,]\d{1,2}$|\.\d+$/.test(digits!)) yield cents(digits!);
+  if (!core) for (const { value } of takeSpokenAmounts(text).found) yield Math.round(value * 100);
+}
+
 const remembered = new Map<string, Set<number>>();
 const maxThreads = 200;
 const maxFigures = 20_000;
@@ -88,16 +99,6 @@ export function createReadFigures(threadId: string) {
   const asked: Said[] = [];
   let pictured = false;
 
-  function* numbers(value: unknown) {
-    const text = (typeof value === 'string' ? value : (JSON.stringify(value) ?? '')).replace(
-      /\\+(?:u[\da-f]{4}|[nrt])/gi,
-      ' ',
-    );
-    const core = isCore(text);
-    for (const [, digits] of text.matchAll(number))
-      if (!core || /[.,]\d{1,2}$|\.\d+$/.test(digits!)) yield cents(digits!);
-    if (!core) for (const { value } of takeSpokenAmounts(text).found) yield Math.round(value * 100);
-  }
   const learn = (value: unknown, except?: Set<number>) => {
     for (const figure of numbers(value)) if (!except?.has(figure)) known.add(figure);
     for (const old of known) {

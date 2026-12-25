@@ -311,3 +311,81 @@ test('a card with the state is folded into a clean text', () => {
   assert.ok(kept.text.startsWith('Esto encontré.') && kept.text.includes(`${unknown}: LAB-2.`));
   assert.doesNotMatch(kept.text, /Pendiente/);
 });
+
+const priced = [
+  receipt('LAB-1', { total: '10000.00', estado_de_pago: 'Pagado' }),
+  receipt('LAB-7', { total: '1000.00', estado_de_pago: 'Pendiente de pago' }),
+  receipt('N-3', { tipo: 'egreso', total: '3450.00' }),
+];
+
+test('an amount given for a folio comes from the reading of that folio', () => {
+  for (const said of [
+    'La LAB-7 es por $10,000.00 MXN.',
+    'La nota **N-3** resta **$1,000.00 MXN**.',
+    'LAB-1 · 30 nov 2026 · ingreso · vigente · $3,450.00 MXN',
+    'LAB-1 · 30 nov: $10,000.00 MXN\nLAB-7 · 12 nov: $10,000.00 MXN',
+    'La LAB-7 es de noviembre.\n\n- Importe: $3,450.00 MXN',
+    'La LAB-7 es por diez mil pesos.',
+    'Hay $10,000.00 de la LAB-7.',
+  ]) {
+    const states = create('', priced);
+    assert.throws(
+      () => states.review(said, undefined, { retry: true }),
+      (error) => error instanceof MessageRejectedError && error.reason === 'other_receipt_figure',
+      said,
+    );
+    const fixed = states.review(said, undefined, { retry: true });
+    assert.equal(fixed.blocked, true);
+    assert.match(fixed.text, /does not match the receipt/);
+    assert.deepEqual(create('', priced).strays(fixed.text), []);
+  }
+  const card = create('', priced);
+  assert.throws(
+    () =>
+      card.review(
+        'Aquí está:',
+        {
+          version: 1,
+          type: 'items',
+          title: 'Comprobantes',
+          sources: [],
+          items: [{ title: 'LAB-7', value: '$10,000.00' }],
+        },
+        { retry: true },
+      ),
+    /\$10,000\.00/,
+  );
+});
+
+test('sums, balances, the own amounts and what the person wrote pass', () => {
+  const states = create('Me dijeron que la LAB-7 era de $3,450.00', priced);
+  states.read(
+    'apps',
+    JSON.stringify({ solicitud_id: 's', datos: { saldo: '87000.00', vencido: '20000.00' } }),
+  );
+  for (const said of [
+    'La LAB-1 es por $10,000.00 y la LAB-7 por $1,000.00.',
+    'Las LAB-1 y LAB-7 suman $11,000.00.',
+    'LAB-1 por $10,000.00, menos la N-3 por $3,450.00: $6,550.00.',
+    'La LAB-7 es de un cliente que debe $87,000.00.',
+    'De la LAB-7 quedan $20,000.00 por cobrar.',
+    'La LAB-7 no es de $3,450.00, es de $1,000.00.',
+    'La LAB-7 es de noviembre. El saldo vencido es de $20,000.00.',
+    'La Z-9 es por $10,000.00.',
+  ])
+    assert.deepEqual(states.review(said, undefined, { retry: true }), {
+      text: said,
+      presentation: undefined,
+    });
+  states.picture();
+  assert.deepEqual(states.strays('En tu PDF, la LAB-7 dice $10,000.00.'), []);
+});
+
+test('a question without a folio recalls the only receipt of the previous answer', () => {
+  const states = create();
+  const recall = (question: string, answer: string) => states.recall(question, answer);
+  assert.equal(recall('¿Ya me la pagaron?', 'La **LAB-2** es por $20,000.00.'), 'LAB-2');
+  assert.equal(recall('¿Y la LAB-8?', 'La LAB-2 es por $20,000.00.'), undefined);
+  assert.equal(recall('¿Ya me la pagaron?', 'Son la LAB-2 y la LAB-8.'), undefined);
+  assert.equal(recall('¿Ya me la pagaron?', 'No encontré esa factura.'), undefined);
+});

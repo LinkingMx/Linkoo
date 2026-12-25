@@ -22,6 +22,7 @@ type Step =
 const receipts = [
   { id: 2, serie_folio: 'LAB-2' },
   { id: 4, serie_folio: 'LAB-4', estado_de_pago: 'Pendiente de pago' },
+  { id: 6, serie_folio: 'LAB-6', estado_de_pago: 'Pagado', total: '7000.00' },
 ].map((receipt) => ({
   direccion: 'emitidos',
   tipo: 'ingreso',
@@ -480,6 +481,52 @@ test(
         const same = await ask('Is that invoice still pending?', ['Yes, it is still pending.']);
         assert.deepEqual(same.replies, ['Yes, it is still pending.']);
         assert.match(previews, /still pending/);
+      });
+
+      await t.test('an amount of another receipt goes back once and then stays out', async () => {
+        await fresh();
+        const look: Step = { tool: 'comprobantes_buscar' };
+        const wrong = 'LAB-6 is for $20,000.00.';
+        const right = 'LAB-6 is for $7,000.00.';
+        const corrected = await ask('How much is LAB-6?', [look, wrong, right]);
+        assert.deepEqual(corrected.replies, [right]);
+        assert.match(requests.at(-1)!, /Copy each amount from the row of its own folio/);
+        assert.doesNotMatch(previews, /20,000/);
+        const insists = await ask('How much is LAB-6?', [
+          look,
+          { say: wrong, intent: 'final' },
+          { say: wrong, intent: 'final' },
+        ]);
+        assert.equal(insists.status, 'succeeded');
+        assert.equal(insists.replies.length, 1);
+        assert.match(insists.replies[0]!, /does not match the receipt/);
+        const spoken: Step = {
+          name: 'create_audio',
+          arguments: { text: wrong, fileName: 'answer.mp3' },
+        };
+        const before = recorded.length;
+        const voiced = await ask('Say how much LAB-6 is', [
+          look,
+          { name: 'nod_tool_search', arguments: { query: 'create_audio', limit: 1 } },
+          spoken,
+          right,
+        ]);
+        assert.deepEqual(voiced.replies, [right]);
+        assert.equal(recorded.length, before);
+        assert.match(requests.at(-1)!, /its own reading does not have/);
+      });
+
+      await t.test('the model is told the only receipt of its previous answer', async () => {
+        await fresh();
+        const look: Step = { tool: 'comprobantes_buscar' };
+        const said = 'LAB-6 is for $7,000.00.';
+        await ask('How much is LAB-6?', [look, said]);
+        const latest = () => JSON.stringify(JSON.parse(requests[0]!).at(-1));
+        await ask('Is it already paid?', [look, 'Yes, LAB-6 is paid.']);
+        assert.match(latest(), /previousReceipt[^}]*LAB-6/);
+        await ask('And LAB-4?', [look, 'LAB-4 is still pending.']);
+        assert.match(latest(), /And LAB-4/);
+        assert.doesNotMatch(latest(), /previousReceipt/);
       });
 
       await t.test('a sum reaches the owner with its credit notes', async () => {
