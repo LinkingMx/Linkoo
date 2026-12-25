@@ -1,6 +1,6 @@
 ---
 tipo: decisiones
-actualizado: 2026-12-24
+actualizado: 2026-12-25
 tags: [linkoo, decisiones]
 ---
 # Decisiones
@@ -75,3 +75,5 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-24 | Las fotos se reducen y convierten en el teléfono antes de subir, y todo lo descartado se avisa | El modelo no veía las fotos grandes ni HEIC y nadie lo decía; ver [[Fotos y adjuntos]] |
 | 2026-12-24 | Las conexiones de apps (Composio) y la búsqueda web (Exa) se pueden apagar por variable; de fábrica siguen encendidas | Eran destinos heredados sin interruptor; apagarlos es decisión del dueño; ver [[Privacidad, telemetría y soporte]] |
 | 2026-12-24 | La memoria no guarda criterios fiscales (tasas, deducibilidad, plazos, artículos) | Cambian; la respuesta debe salir del ERP o del asesor; ver [[Privacidad, telemetría y soporte]] |
+| 2026-12-25 | La lista de herramientas de una conexión se vuelve a pedir en cuanto cambia su enlace con Linking Core o el servidor avisa; las demás conexiones siguen con 10 minutos | Tras aprobar el enlace, Linkoo tardaba unos 12 minutos en ver las consultas; ver [[Linking Core (conexión)]] |
+| 2026-12-25 | Si el dueño pide recordar un criterio fiscal, Linkoo se niega con claridad y remite a la fuente fiscal revisada | «No se registraron cambios» se entendía como que sí lo recordaría; ver [[Privacidad, telemetría y soporte]] |

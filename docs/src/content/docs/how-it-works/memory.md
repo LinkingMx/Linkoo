@@ -168,7 +168,7 @@ Sensitive topics are health, religion, politics, sexuality, gender identity, eth
 
 ### Tax criteria
 
-Linkoo does not save tax or social security criteria as memory: rates, deductibility, deadlines, law articles, or how IVA, ISR, IEPS or IMSS apply. They change, so the answer belongs in the ERP or with a tax adviser. The memory model is told to skip them, and the server checks the text, abstract and quote of every proposed note, from Reflect or an explicit save. It applies the same check to learned skills. When it refuses an explicit save or a skill, Pi gets the reason.
+Linkoo does not save tax or social security criteria as memory: rates, deductibility, deadlines, law articles, or how IVA, ISR, IEPS or IMSS apply. They change, so the answer belongs in the ERP or with a tax adviser. The memory model is told to skip them, and the server checks the text, abstract and quote of every proposed note, from Reflect or an explicit save. It applies the same check to learned skills. When it refuses an explicit save or a skill, Pi gets the reason. An explicit save that changes nothing because the owner's message states a criterion also fails, and Pi is told to say plainly that it was not saved, why, and that these criteria live in the reviewed tax source.
 
 The check matches words in Spanish and English, so it can miss a criterion written another way or refuse a harmless note that mentions a tax with a percentage or deadline. Notes and skills you write, edit or import in **Settings → Memory** are not checked. Notes saved before this check stay until you remove them.
 

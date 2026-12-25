@@ -1625,6 +1625,7 @@ test('remote MCP falls back to HTTP+SSE only when the server refuses Streamable 
   const { SSEServerTransport } = await import('@modelcontextprotocol/sdk/server/sse.js');
   const token = 'synthetic-legacy-token';
   const sessions = new Map<string, InstanceType<typeof SSEServerTransport>>();
+  const servers: Array<InstanceType<typeof McpServer>> = [];
   const streams: string[] = [];
   let failure: 'post' | 'stream' | undefined;
   const server = createServer(async (request, response) => {
@@ -1646,6 +1647,7 @@ test('remote MCP falls back to HTTP+SSE only when the server refuses Streamable 
       mcp.registerTool('legacy-echo', { description: 'Echo' }, async () => ({
         content: [{ type: 'text', text: 'synthetic legacy reply' }],
       }));
+      servers.push(mcp);
       await mcp.connect(transport);
       return;
     }
@@ -1680,6 +1682,9 @@ test('remote MCP falls back to HTTP+SSE only when the server refuses Streamable 
     listed.tools.map((tool) => tool.name),
     ['legacy-echo'],
   );
+  const changed = new Promise<string>((resolve) => transport.onToolsChanged!(resolve));
+  servers[0]!.sendToolListChanged();
+  assert.equal(await changed, endpoint);
   assert.deepEqual(await transport.callTool(endpoint, legacy, 'legacy-echo', {}), {
     content: [{ type: 'text', text: 'synthetic legacy reply' }],
   });
@@ -11756,6 +11761,10 @@ test(
       });
       let refresh = false;
       let requests = 0;
+      const core = { id: randomUUID(), pathId: randomUUID(), endpoint: 'https://core.test/mcp' };
+      const coreTools = ['enlace_iniciar', 'enlace_estado'];
+      let coreRequests = 0;
+      let toolsChanged!: (endpoint: string) => void;
       let entered!: () => void;
       const refreshing = new Promise<void>((resolve) => {
         entered = resolve;
@@ -11769,10 +11778,26 @@ test(
           http: async () => {
             throw new Error('The catalog must not run an HTTP action.');
           },
-          callTool: async () => {
-            throw new Error('The catalog must not run an MCP action.');
+          callTool: async (_endpoint, _headers, tool) => ({
+            content: [
+              {
+                type: 'text',
+                text: JSON.stringify({
+                  estado: 'ok',
+                  solicitud_id: 'synthetic-request',
+                  datos: tool === 'enlace_iniciar' ? { codigo: 'AAAA-BBBB' } : { enlace: 'activo' },
+                }),
+              },
+            ],
+          }),
+          onToolsChanged: (listener) => {
+            toolsChanged = listener;
           },
-          listTools: async () => {
+          listTools: async (endpoint) => {
+            if (endpoint === core.endpoint) {
+              coreRequests += 1;
+              return { tools: coreTools.map((name) => ({ name, inputSchema: {} })) };
+            }
             requests += 1;
             if (refresh) {
               entered();
@@ -11800,8 +11825,8 @@ test(
       const first = await Promise.all([discovered.servers(), discovered.servers()]);
       assert.ok(first.every((servers) => servers[0].tools[0].name === 'known_tool'));
       assert.equal(requests, 1);
-      const now = Date.now();
-      t.mock.method(Date, 'now', () => now + 11 * 60_000);
+      let now = Date.now() + 11 * 60_000;
+      t.mock.method(Date, 'now', () => now);
       refresh = true;
       let returned = false;
       const next = discovered.servers().then((value) => {
@@ -11822,7 +11847,49 @@ test(
       }
       assert.equal(refreshed[0].tools[0].name, 'new_tool');
       assert.equal(requests, 2);
-      await pool.query('DELETE FROM discovered_connections WHERE id=$1', [connectionId]);
+
+      await pool.query(
+        'INSERT INTO discovered_connections(id,owner_id,service,name,account_name,paths) VALUES($1,$2,$3,$4,$5,$6)',
+        [
+          core.id,
+          owner,
+          'fixture-core',
+          'Fixture core',
+          'Fixture core account',
+          JSON.stringify([{ id: core.pathId, kind: 'mcp', endpoint: core.endpoint }]),
+        ],
+      );
+      await grantVault.put(core.id, 'synthetic-core-token');
+      const coreNames = async () =>
+        (await discovered.servers())
+          .find((server) => server.connectionId === core.id)
+          ?.tools.map(({ name }) => name);
+      const callCore = (tool: string) =>
+        discovered.execute('CONNECTED_MCP_CALL', {
+          connectionId: core.id,
+          pathId: core.pathId,
+          tool,
+          input: {},
+        });
+      assert.deepEqual(await coreNames(), coreTools);
+      await callCore('enlace_iniciar');
+      assert.deepEqual(await coreNames(), ['enlace_iniciar', 'enlace_estado']);
+      assert.equal(coreRequests, 2);
+      coreTools.push('estados_financieros_consultar');
+      now += 6_000;
+      assert.deepEqual(await coreNames(), coreTools);
+      now += 6_000;
+      await coreNames();
+      assert.equal(coreRequests, 3);
+      coreTools.push('razones_sociales_listar');
+      await callCore('enlace_estado');
+      assert.deepEqual(await coreNames(), coreTools);
+      coreTools.pop();
+      toolsChanged(core.endpoint);
+      assert.deepEqual(await coreNames(), coreTools);
+      assert.equal(coreRequests, 5);
+      assert.equal(requests, 2);
+      await pool.query('DELETE FROM discovered_connections');
       assert.deepEqual(await discovered.servers(), []);
     } finally {
       release();

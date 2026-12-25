@@ -58,6 +58,7 @@ import type { ProductAnalytics } from '../src/ports/analytics.ts';
 import { createAnalytics, snapshotAnalytics } from '../src/server/analytics.ts';
 import { accessCookie, accessKey } from '../src/server/access.ts';
 import { suggestedTaskStatus } from '../src/web/lib/chat-messages.ts';
+import { locale, setLocale } from '../src/shared/i18n.ts';
 import { moreIdeasLine } from '../src/shared/sender-apps.ts';
 
 test(
@@ -7445,7 +7446,16 @@ test(
               );
               assert.doesNotMatch(JSON.stringify(await plans.prepare()), /Stale disconnected/);
             }
-            await plans.complete();
+            if (mode === 'mixed') {
+              const before = locale();
+              setLocale('es-MX');
+              await plans.complete('Ana Fixture').finally(() => setLocale(before));
+              const greeting = await db.pool.query(
+                'SELECT text FROM messages WHERE owner_id=$1 ORDER BY created_at LIMIT 1',
+                [owner],
+              );
+              assert.match(greeting.rows[0].text, /^¡Hola, Ana! Soy Linkoo\./);
+            } else await plans.complete();
             await plans.delivered();
             assert.ok(times.length > 0);
             assert.deepEqual(

@@ -34,6 +34,7 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c�
 - [[Documentación del agente]]
 - [[Escritorio (en pausa)]]
 - [[Fotos y adjuntos]]: fotos de iPhone legibles para el modelo y avisos de lo descartado (en laboratorio).
+- [[Linking Core (conexión)]]: enlace con Core y lista de herramientas al momento (laboratorio).
 - [[Voz en vivo]]: llamadas de voz en tiempo real con Linkoo (liberado).
 
 ## Protocolo (agentes y humanos)

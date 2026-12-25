@@ -55,6 +55,14 @@ Siguen presentes (no se quitaron; posible seguimiento en [[Pendientes]]): botón
 - Con Composio apagado, desconectar una cuenta la quita de Linkoo pero no revoca el permiso en Composio: conviene desconectar antes de apagar.
 - La memoria y las habilidades aprendidas rechazan criterios fiscales (`src/server/tax-criteria.ts`). Compara palabras: puede dejar pasar alguno o rechazar una nota inocente. No revisa lo que el dueño escribe en Ajustes → Memoria ni lo ya guardado.
 
+### Cuando el dueño pide recordar un criterio fiscal
+- En laboratorio con un modelo real, Linkoo no guardó «el IVA en frontera es 8%», pero solo dijo que no se registraron cambios y que lo tenía presente en la conversación (ejecutado por Santi). Causa: el modelo de memoria no proponía nota y el servidor contestaba «cero cambios», sin motivo (inspeccionado).
+- Ahora el servidor lo trata como rechazo y le pide al modelo decir tres cosas: que no lo guardó, por qué, y que esos criterios viven en la fuente fiscal revisada (`src/server/memory-learning.ts`). Si el mismo mensaje trae una preferencia normal, esa sí se guarda y se avisa lo que quedó fuera. Ejecutado con pruebas; falta verlo con un modelo real.
+
+### Captura de red en laboratorio (ejecutado por Santi, 2026-12-25)
+- Con los dos interruptores apagados, el único destino fue el proveedor del modelo; cero conexiones a Composio y Exa. Con la búsqueda web apagada, Linkoo lo dice.
+- Sin probar: la búsqueda con Exa abierto y el primer segundo del arranque, que la captura no alcanzó.
+
 ## Lo que aún habla con n8n
 - Composio: integraciones siguen vía n8n/Composio (`src/providers/composio/`, `src/server/integrations.ts`). Encendido de fábrica; se apaga con `NOD_COMPOSIO_ENABLED=false`.
 - `src/providers/attribution.ts` y `src/server/documentation.ts` referencian `nod.n8n.io` (atribución/URL de docs).
@@ -62,4 +70,4 @@ Siguen presentes (no se quitaron; posible seguimiento en [[Pendientes]]): botón
 - `.env.example` raíz conserva `NOD_FEEDBACK_URL` de n8n (solo ejemplo; el self-host lo desactiva).
 
 > [!question] Inferencia
-> No se auditó tráfico de red real; la lista sale de leer el código. Falta confirmar con captura de red qué peticiones salen hacia n8n o Composio. Ver [[Pendientes]].
+> La lista sale de leer el código. La captura de laboratorio de arriba cubre solo los dos interruptores apagados; con ellos encendidos no se ha capturado qué sale hacia n8n o Composio. Ver [[Pendientes]].

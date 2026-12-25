@@ -7,7 +7,12 @@ import { repair } from './memory-lint.ts';
 import { applyOps, type Rejection } from './memory-ops.ts';
 import { localTimestamp } from '../shared/date-locale.ts';
 import { indexLayout, unsafe } from './memory-tree.ts';
-import { taxCriteriaInstruction, taxCriteriaRejection } from './tax-criteria.ts';
+import {
+  taxCriteriaAnswer,
+  taxCriteriaInstruction,
+  taxCriteriaRejection,
+  taxCriterion,
+} from './tax-criteria.ts';
 import { withdrawnSql } from './turn-chain.ts';
 import type { MemoryService } from './memory.ts';
 import type { WorkConsumers } from './work-admission.ts';
@@ -68,7 +73,7 @@ const notSaved = (rejected: Rejection[]) =>
       const count = rejected.filter((item) => item === reason).length;
       return `${rejections[reason]}${count > 1 ? ` (${count})` : ''}`;
     })
-    .join('; ')}.`;
+    .join('; ')}.${rejected.includes('tax') ? ` ${taxCriteriaAnswer}` : ''}`;
 const rememberInput = z
   .object({
     messages: z
@@ -239,6 +244,10 @@ export function createMemoryLearning(options: {
             'stated',
           );
           if (rejected.length) throw new Error(`Nothing was saved. ${notSaved(rejected)}`);
+          if (!applied.length && taxCriterion(...ordered.slice(-2).map(({ text }) => text)))
+            throw new Error(
+              `Nothing was saved. What the owner wrote ${taxCriteriaRejection}. ${taxCriteriaAnswer}`,
+            );
           return applied;
         },
         { client },
@@ -250,6 +259,9 @@ export function createMemoryLearning(options: {
         operation === 'save' ? [{ path, text }] : [],
       ),
       archived: changes.flatMap(({ operation, path }) => (operation === 'archive' ? [path] : [])),
+      ...(taxCriterion(ordered.at(-1)?.text)
+        ? { notSaved: `The message also ${taxCriteriaRejection}. ${taxCriteriaAnswer}` }
+        : {}),
     };
   }
 

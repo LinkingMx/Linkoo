@@ -11,6 +11,7 @@ import {
 } from '../shared/onboarding.ts';
 import { senderApps as knownSenders, moreIdeasLine } from '../shared/sender-apps.ts';
 import { localTimestamp } from '../shared/date-locale.ts';
+import { t } from '../shared/i18n.ts';
 import { ownerLanguage } from './communication.ts';
 import { pool } from './db.ts';
 import { logFailure } from './failure-log.ts';
@@ -276,7 +277,14 @@ const offerLimit = 3;
 
 function welcomeGreeting(name: string | undefined) {
   const firstName = name?.trim().split(/\s+/)[0]?.slice(0, 40);
-  return `${firstName ? `Hi ${firstName}!` : 'Hi!'} I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.`;
+  return firstName
+    ? t(
+        'Hi {name}! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.',
+        { name: firstName },
+      )
+    : t(
+        'Hi! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.',
+      );
 }
 
 const commonTasks: Task[] = [

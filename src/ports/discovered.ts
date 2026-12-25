@@ -43,6 +43,7 @@ export interface DiscoveredTransport {
     input: Record<string, unknown>,
     signal?: AbortSignal,
   ): Promise<unknown>;
+  onToolsChanged?(listener: (endpoint: string) => void): void;
 }
 export interface DiscoveredOAuthTokens {
   access_token: string;
