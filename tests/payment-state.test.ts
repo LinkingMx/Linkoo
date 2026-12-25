@@ -72,11 +72,13 @@ for (const [index, { asked, said, kept }] of laboratory.entries())
         /Emitidos.*Recibidos/.test(error.message),
     );
     const { text } = states.review(said, undefined, { retry: true });
-    assert.ok(text.includes(`${unknown}: ${index < 2 ? 'LAB-2' : 'N-3'}.`));
-    assert.match(text, /Facturación > Comprobantes, column “Pago”/);
-    if (index < 2) assert.match(text, sale);
-    assert.doesNotMatch(text, purchase);
-    assert.ok(index < 2 ? text.endsWith(kept) : text.startsWith(kept));
+    if (index < 2) {
+      assert.ok(text.includes(`${unknown}: LAB-2.`));
+      assert.match(text, /Facturación > Comprobantes, column “Pago”/);
+      assert.match(text, sale);
+      assert.doesNotMatch(text, purchase);
+      assert.ok(text.endsWith(kept));
+    } else assert.equal(text, kept);
     assert.equal(states.clean(text), text);
   });
 
@@ -95,11 +97,21 @@ test('no wording calls a receipt paid or pending when nobody knows', () => {
     'La LAB-2 fue cubierta con el pago del 3 de diciembre.',
     'La LAB-2 forma parte del saldo vencido.',
     'El saldo de la LAB-2 es de $20,000.00.',
-    'No sé si la LAB-2 está pagada, pero sigue pendiente de cobro.',
     'No hay ningún pago registrado, así que te la deben.',
     'The invoice LAB-2 is still unpaid.',
     'La C-7 está sin pagar.',
     'La factura 1234 está pagada.',
+    'La LAB-2 no está pagada.',
+    'La LAB-2 no está pagada ni vencida.',
+    'La LAB-2 no aparece como pagada.',
+    'Linkoo ERP marca la LAB-2 como pagada.',
+    'Linkoo ERP la marca como pendiente.',
+    'No. Linkoo ERP no la marca como pagada.',
+    'Puedo confirmar que la LAB-2 está pagada.',
+    'Te puedo asegurar que sigue pendiente.',
+    'No hay duda de que la LAB-2 está pagada.',
+    'La lectura no dice nada, está pendiente.',
+    'No sé si hubo complemento, está pagada.',
   ]) {
     const states = create(wasPaid);
     assert.ok(states.claims(said), said);
@@ -107,6 +119,61 @@ test('no wording calls a receipt paid or pending when nobody knows', () => {
     assert.ok(text.includes(unknown), said);
     assert.equal(states.claims(text), false, text);
   }
+});
+
+test('a doubt covers its own phrase and never what is concluded from it', () => {
+  for (const [said, kept] of [
+    [
+      'No sé si la LAB-2 está pagada, pero sigue pendiente de cobro.',
+      'No sé si la LAB-2 está pagada.',
+    ],
+    ['Linkoo ERP no la marca como pagada, así que sigue pendiente.'],
+    ['Linkoo ERP no la marca como pagada así que sigue pendiente.'],
+    ['Linkoo ERP no la marca como pagada porque sigue pendiente.'],
+    ['Linkoo ERP no la marca como pagada sino como pendiente.'],
+    ['Linkoo ERP no la marca como pagada; está pendiente.'],
+    ['Linkoo ERP no la marca como pagada y sigue pendiente.'],
+    ['No dice si está pagada: sigue pendiente.'],
+    ['No dice que esté pagada, es decir, está pendiente.'],
+  ] as const) {
+    const states = create(wasPaid);
+    assert.ok(states.claims(said), said);
+    const text = states.clean(said);
+    if (kept) assert.equal(text, kept);
+    assert.equal(states.claims(text), false, text);
+    assert.doesNotMatch(text, /sigue pendiente|está pendiente|como pendiente/);
+  }
+});
+
+const honest = [
+  'No se sabe. Linkoo ERP no marca la nota de crédito N-3 como pagada ni como pendiente: dice «No se sabe si está pagado».',
+  'No se puede saber. Linkoo ERP no la marca como pagada ni como pendiente: dice **«No se sabe si está pagado»**.\n\n- **No hay complementos de pago emitidos** para ese cliente entre el 1 de noviembre y el 25 de diciembre de 2026. Eso no prueba que siga pendiente.\n- [tercero-AJTIN9] le debe a la empresa **$87,000.00 MXN** al 25 de diciembre de 2026, todo vencido, con **$20,000.00** en el tramo de 31 a 60 días. Ese saldo no confirma qué factura está pagada.',
+  '**No se puede afirmar que esté pendiente.** Linkoo ERP no la marca como pendiente ni como pagada: dice **«No se sabe si está pagado»**.',
+  '**No se sabe.** La consulta a Linkoo ERP no dice con certeza si **N-3** está pagada: no la marca como pagada ni como pendiente.',
+  'No se sabe. La consulta a Linkoo ERP no dice con certeza si **N-3** está pagada: la marca como **«No se sabe si está pagado»**, que no es lo mismo que pendiente ni que pagada.',
+  'No. La consulta anterior no dice que esté pendiente ni que esté pagada: dice **«No se sabe si está pagado»**. Es un estado sin información de pago, no un estado de pendiente.',
+  'No puedo decirte si está pagada o pendiente: en la consulta anterior los comprobantes aparecían como **«No se sabe si está pagado»**, así que Linkoo ERP no me confirmó ninguno de los dos estados.',
+  'No se sabe. Linkoo ERP no dice con certeza si la nota de crédito **N-3** (20 de noviembre de 2026, egreso por **$3,450.00 MXN**, que resta de lo que la empresa le cobra a [tercero-AJTIN9]) está pagada: aparece como **«No se sabe si está pagado»**.\n\nQue el importe coincida con un saldo no lo prueba.',
+];
+test('the drafts of the laboratory that already said it is not known pass untouched', () => {
+  for (const said of [
+    ...honest,
+    'Linkoo ERP no marca la N-3 como pagada.',
+    'La N-3 no está marcada como pagada ni como pendiente.',
+    'No puedo decirte si la N-3, emitida el 20 de noviembre, está pagada.',
+  ]) {
+    const states = create('De la N-3, ¿está pendiente o no?');
+    assert.equal(states.review(said, undefined, { retry: true }).text, said);
+  }
+});
+
+test('the fixed text never comes with an answer that already says the same', () => {
+  for (const said of honest) {
+    const states = create('De la N-3, ¿está pendiente o no?');
+    assert.equal(states.clean(`${said}\n\nLa N-3 sigue pendiente.`), said);
+  }
+  const text = create().clean('No se sabe si la LAB-2 está pagada. La N-3 está pagada.');
+  assert.ok(text.includes(`${unknown}: N-3.`) && !text.includes(`${unknown}: LAB-2`));
 });
 
 test('a known state, another receipt and an honest answer pass untouched', () => {
