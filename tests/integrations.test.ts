@@ -11898,27 +11898,18 @@ test(
       assert.deepEqual(await coreNames(), coreTools);
       assert.equal(coreRequests, 5);
       assert.equal(requests, 2);
-      const relink = () =>
-        discovered.approvalDetails('CONNECTED_MCP_CALL', {
-          connectionId: core.id,
-          pathId: core.pathId,
-          tool: 'enlace_iniciar',
-          input: {},
-        });
-      assert.equal((await relink()).accessNotice, undefined);
+      const coreState = async () => (await discovered.coreAccess(core.id, core.pathId))?.state;
+      assert.equal(await coreState(), 'activo');
       coreLink = 'sin_enlace';
-      const notices = [];
       for (denial of ['delegacion_revocada', 'delegacion_vencida']) {
         await callCore('balanza_consultar');
-        await callCore('enlace_estado');
-        const { accessNotice } = await relink();
-        assert.match(accessNotice!, /Fixture core/);
-        notices.push(accessNotice);
+        assert.deepEqual(await discovered.coreAccess(core.id, core.pathId), {
+          name: 'Fixture core',
+          state: denial,
+        });
       }
-      assert.notEqual(notices[0], notices[1]);
       coreLink = 'activo';
-      await callCore('enlace_estado');
-      assert.equal((await relink()).accessNotice, undefined);
+      assert.equal(await coreState(), 'activo');
       await pool.query('DELETE FROM discovered_connections');
       assert.deepEqual(await discovered.servers(), []);
     } finally {

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Pool } from 'pg';
 import { withdrawnSql } from './turn-chain.ts';
+import { withholdHistory } from './core-figures.ts';
 export function activeThreadSql(alias = 'm') {
   return `${alias}.thread_id=(SELECT th.id FROM threads th WHERE th.owner_id=${alias}.owner_id AND th.archived_at IS NULL)`;
 }
@@ -26,6 +27,7 @@ export interface HistoryMessage {
   id: string;
   role: string;
   text: string;
+  turn_id?: string | null;
   shortened: boolean;
   created_at: Date;
   match?: boolean;
@@ -64,7 +66,12 @@ export function createHistorySearch({
         [ownerId, around],
       );
       if (!rows.length) throw new Error('This history result is unavailable.');
-      return { messages: rows, complete: true, totalMatches: 1, nextCursor: null };
+      return {
+        messages: await withholdHistory(pool, rows),
+        complete: true,
+        totalMatches: 1,
+        nextCursor: null,
+      };
     }
     const boundary = before
       ? (
@@ -180,7 +187,7 @@ export function createHistorySearch({
       : { rows: [] as HistoryMessage[] };
     return {
       turns: turns.rows,
-      messages,
+      messages: await withholdHistory(pool, messages),
       complete: !nextCursor,
       totalMatches: page.rows[0]?.total ?? 0,
       nextCursor,

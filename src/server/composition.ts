@@ -2399,6 +2399,7 @@ async function initializeApplication(
       accountProfile,
       connectedApps: integrations.connectedApps,
       mcpServers: discovered.servers,
+      coreAccess: discovered.coreAccess,
       memoryContext: memory.context,
       recall: personal.recall,
       learnedSkills: learnedSkills.index,

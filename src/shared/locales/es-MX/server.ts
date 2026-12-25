@@ -192,6 +192,8 @@ export const server: Record<string, string> = {
     'A Linkoo le quitaron el permiso en {name}: ya no puede consultar nada ahí.',
   'Linkoo’s permission in {name} has expired, so it can no longer look anything up there.':
     'El permiso de Linkoo en {name} venció: ya no puede consultar nada ahí.',
+  'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?':
+    'Esa cifra viene de una consulta anterior en {name}, así que hay que consultarla de nuevo. ¿Lo hago ahora?',
   'Hi {name}! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':
     '¡Hola, {name}! Soy Linkoo. **Cuéntame qué te quito de encima** o empieza con una de las ideas de abajo. Te consulto antes de enviar, comprar o borrar algo que no me hayas pedido.',
   'Hi! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':

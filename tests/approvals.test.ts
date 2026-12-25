@@ -854,39 +854,30 @@ test('confirmation keeps bold on checked values and escapes every other Markdown
   }
 });
 
-test('confirmation states lost access itself and stores ordinary punctuation as written', async () => {
-  const accessNotice = 'Access to Core (fixture) was removed.';
+test('confirmation stores ordinary punctuation as written', async () => {
   const question = 'Core gives a code. Enter it in Admin > Link, then wait (5 min) - ready?';
-  let fails = false;
   const communication = createCommunication({
     pool: { query: async () => ({ rows: [] }) } as unknown as pg.Pool,
     ownerId: 'synthetic-owner',
-    review: async (_instructions, input) => {
-      assert.doesNotMatch(JSON.stringify(input), /accessNotice/);
-      if (fails) throw new Error('Synthetic model failure.');
-      return {
-        text: `${question}\n1. One\n2) Two\n# Three\n- Four\n+ Five`,
-        question,
-        action: 'Get code',
-      };
-    },
+    review: async () => ({
+      text: `${question}\n1. One\n2) Two\n# Three\n- Four\n+ Five`,
+      question,
+      action: 'Get code',
+    }),
   });
   const proposal: ApprovalDescription = {
     turn: { threadId: 'synthetic-thread', turnId: 'synthetic-turn' },
     action: 'CONNECTED_MCP_CALL',
     args: { tool: 'enlace_iniciar' },
-    details: { accessNotice },
+    details: {},
   };
   const result = await communication.describe(proposal);
-  assert.equal(result.cardQuestion, `${accessNotice}\n\n${question.replace('>', '\\>')}`);
-  assert.ok(result.question.startsWith(`${accessNotice}\n\n`));
+  assert.equal(result.cardQuestion, question.replace('>', '\\>'));
   assert.deepEqual([...new Set(markdownNodes(result.question).map((node) => node.type))].sort(), [
     'paragraph',
     'root',
     'text',
   ]);
-  fails = true;
-  assert.ok((await communication.describe(proposal)).question.startsWith(`${accessNotice}\n\n`));
 });
 
 test('Gmail deletion names verified identity without model wording', async () => {

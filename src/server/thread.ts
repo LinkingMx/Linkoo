@@ -46,6 +46,7 @@ import {
   taskMessageSql,
 } from './turn-chain.ts';
 import { dataRoot, databaseUrl, ownerId } from './config.ts';
+import { createCoreGuard, startsCoreLink, type CoreAccess } from './core-figures.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
 import {
@@ -267,6 +268,7 @@ type ConfirmAction = {
 };
 
 export interface ThreadDependencies {
+  coreAccess?: (connectionId: string, pathId: string) => Promise<CoreAccess | undefined>;
   proactivity?: (turn: TurnRef, signal: AbortSignal) => Promise<RuntimeContext['proactivity']>;
   analytics?: CaptureAnalytics;
   currentModel?: () => { provider: string; name: string; configured: boolean };
@@ -2148,7 +2150,7 @@ async function loadMessage(messageId: string | null) {
   const message = messageId
     ? (
         await pool.query(
-          `SELECT s.attachments,s.audio_caption,r.audio_caption AS reply_audio_caption,r.id,r.role,COALESCE(s.reply_quote,r.text) AS text,r.attachments AS reply_attachments,r.presentation,r.answer_choices,
+          `SELECT s.attachments,s.audio_caption,r.audio_caption AS reply_audio_caption,r.id,r.role,COALESCE(s.reply_quote,r.text) AS text,r.attachments AS reply_attachments,r.presentation,r.answer_choices,r.turn_id,
            s.role='user' AND NOT EXISTS (
              SELECT 1 FROM messages earlier WHERE earlier.owner_id=s.owner_id AND earlier.thread_id=s.thread_id
                AND earlier.role='user' AND (earlier.created_at,earlier.id)<(s.created_at,s.id)
@@ -2170,6 +2172,7 @@ async function loadMessage(messageId: string | null) {
         attachments: message.reply_attachments,
         presentation: message.presentation,
         answerChoices: message.answer_choices,
+        turnId: message.turn_id,
       }
     : undefined;
   return {
@@ -2569,6 +2572,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     }
     return next;
   };
+  let core: Awaited<ReturnType<typeof createCoreGuard>> | undefined;
   const post = async (
     text: string,
     attachments: Artifact[] = [],
@@ -2576,8 +2580,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     replyToMessageId?: string | null,
     presentation?: Presentation,
     handoff = false,
+    retry = false,
   ) => {
     const source = text;
+    if (core) ({ text, presentation } = await core.review(text, presentation, { retry }));
     const postedFor = sourceMessageId;
     let plain = !attachments.length && !presentation;
     const created = new Map<string, Artifact>();
@@ -2738,6 +2744,20 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (confirmed) turn.prompt = confirmed.prompt;
     await ensureCurrent();
     const loaded = await loadTurnContext(turn, dependencies);
+    const guard = await createCoreGuard({
+      pool,
+      ownerId,
+      threadId,
+      turnId,
+      sessionId: turn.session_id,
+      background: Boolean(turn.background),
+      access: dependencies.coreAccess,
+    });
+    core = guard;
+    if (turn.source === 'schedule') guard.hear(turn.prompt);
+    const { nod } = loaded.context.conversationLanguage;
+    if (nod) nod.text = guard.sample(nod.text);
+    const contextRestart = [loaded.context.contextRestart, guard.restart].filter(Boolean).join(' ');
     const proactivity = await dependencies.proactivity?.(ref, signal);
     sourceMessageId = loaded.sourceMessageId;
     if (sourceMessageId) {
@@ -2772,6 +2792,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         refresh();
       }
     }
+    await guard.look([loaded.replyTo?.turnId, ...loaded.history.map((row) => row.turnId)]);
     let voice = loaded.voice;
     let ownerMessage = turn.source === 'user';
     const stagedFiles = new Map<string, string>();
@@ -2874,6 +2895,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           }
         : row;
     };
+    const describeReply = (replyTo: Record<string, any>) => {
+      const { turnId: _turnId, ...row } = guard.withhold(describe(replyTo));
+      return row;
+    };
     const attach = async (
       bytes: Uint8Array,
       name: string,
@@ -2968,6 +2993,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
               ).rowCount,
             )));
     if (routeError) throw routeError;
+    const held = new Set<string>();
     const result = await dependencies.runTurn({
       threadId,
       turnId,
@@ -2980,10 +3006,11 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       ...(routed ? { model: routed.selection } : {}),
       channel: String(turn.channel).split(':')[0],
       ...loaded.context,
+      ...(contextRestart ? { contextRestart } : {}),
       speech,
       ...(proactivity ? { proactivity } : {}),
       taskContext,
-      tasks,
+      tasks: guard.withholdTasks(tasks),
       ...(checkIn ? { checkIn } : {}),
       ...(limit ? { spendingLimitReached: { monthlyUsd: limit.monthlyUsd } } : {}),
       currentMessageId: burst.at(-1),
@@ -2991,8 +3018,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         !loaded.sourceMessageId &&
         (turn.source !== 'resume' || String(turn.source_id).startsWith('task-check:')),
       ...(loaded.audioCaption !== undefined ? { audioCaption: loaded.audioCaption } : {}),
-      replyTo: loaded.replyTo && describe(loaded.replyTo),
-      history: loaded.history.map(describe),
+      replyTo: loaded.replyTo && describeReply(loaded.replyTo),
+      history: loaded.history.map((row) => guard.withhold(describe(row))),
       workspacePath,
       signal,
       attachments,
@@ -3002,7 +3029,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       emit,
       reply: async (text, streamId, replyToMessageId, presentation, handoff) => {
         const pending = shared.slice();
-        await post(text, pending, streamId, replyToMessageId, presentation, handoff);
+        await post(text, pending, streamId, replyToMessageId, presentation, handoff, true);
         shared.splice(0, pending.length);
       },
       validatePresentation: async (presentation) => {
@@ -3013,6 +3040,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         });
       },
       delta: (text, streamId, done) => {
+        if (streamId && !guard.previews(text)) held.add(streamId);
+        if (streamId && held.has(streamId) && !done) return;
         if (!signal.aborted && !turn.background && turn.channel === 'web')
           delta({ ownerId, channel: turn.channel, threadId, turnId, text, streamId, done });
       },
@@ -3075,10 +3104,15 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       integration: fenced(async (action, args, callSignal?: AbortSignal, admit?, nested?) => {
         const operation = callSignal ? AbortSignal.any([signal, callSignal]) : signal;
         operation.throwIfAborted();
+        if (startsCoreLink(action, args)) {
+          const notice = guard.announce();
+          if (notice) await post(notice);
+        }
         const result = await dependencies.integration(ref, action, args, {
           signal: operation,
           admit,
         });
+        await guard.refresh();
         operation.throwIfAborted();
         if (result && typeof result === 'object' && appConfirmation in result) return result;
         const saved = await saveIntegrationFiles(result, async (file) =>
@@ -3133,7 +3167,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             sourcePrompt,
           ).then((res) => {
             if (input.action === 'start') taskStarted = true;
-            return res;
+            return guard.withholdTasks(res);
           });
         }),
       takeMessages:
@@ -3175,13 +3209,15 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                 const { uploads, replyTo } = loadedMessage;
                 voice ||= loadedMessage.voice;
                 ownerMessage = true;
+                guard.hear(message.text);
+                guard.hear(loadedMessage.audioCaption);
                 messages.push({
                   ...message,
                   ...(loadedMessage.audioCaption !== undefined
                     ? { audioCaption: loadedMessage.audioCaption }
                     : {}),
                   attachments: await stageUploads(uploads, loadedMessage.inputAttachments),
-                  ...(replyTo ? { replyTo: describe(replyTo) } : {}),
+                  ...(replyTo ? { replyTo: describeReply(replyTo) } : {}),
                 });
               }
               return messages;
@@ -3193,6 +3229,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
               !(await Promise.resolve(dependencies.spendingLimit?.()).catch(() => true)) &&
               hasQueuedMessages(turn.session_id, turn.channel),
       createAudio: async (text) => {
+        if (guard.blocked(text))
+          throw new Error(
+            'Not recorded: this repeats a figure from an earlier lookup. Look it up again in this turn first.',
+          );
         explicitAudio = true;
         const audio = await fenced(() => dependencies.speech.synthesize(text, signal))();
         return attach(audio.bytes, audio.fileName, audio.mimeType);
@@ -3250,11 +3290,23 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     });
     if (!['succeeded', 'waiting_credentials', 'waiting_user'].includes(result.status))
       throw new Error('Invalid turn result.');
+    if (result.message) {
+      const reviewed = await guard.review(result.message, result.presentation, {
+        choices: result.answerChoices,
+      });
+      result.message = reviewed.text;
+      result.presentation = reviewed.presentation;
+      if (reviewed.blocked) result.answerChoices = undefined;
+    }
     if (taskContext && result.status === 'succeeded' && result.result)
       await post(result.result, shared.splice(0));
     const finishMessageId = replies.at(-1)?.id;
     if (taskContext && result.completed)
-      await dependencies.settleTask?.(ref, result.completed, finishMessageId);
+      await dependencies.settleTask?.(
+        ref,
+        guard.blocked(result.completed) ? (replies.at(-1)?.text ?? '') : result.completed,
+        finishMessageId,
+      );
     else if (taskContext && result.status === 'succeeded' && finishMessageId)
       await dependencies.settleTask?.(ref, '', finishMessageId);
     const opened =

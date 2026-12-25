@@ -517,11 +517,6 @@ export function createCommunication(options: {
     delete details.verifiedCalendarRevision;
     delete details.verifiedInstructionRevision;
     delete details.reason;
-    const notice =
-      typeof details.accessNotice === 'string'
-        ? `${confirmationQuestion(details.accessNotice, {})}\n\n`
-        : '';
-    delete details.accessNotice;
     const permanentDeletion =
       proposal.action === 'GMAIL_DELETE_DRAFT' || proposal.action === 'GMAIL_DELETE_MESSAGE';
     if (!permanentDeletion) {
@@ -545,9 +540,9 @@ export function createCommunication(options: {
       });
       if (drafted && 'action' in drafted && typeof drafted.action === 'string')
         return {
-          question: notice + drafted.text,
+          question: drafted.text,
           ...('question' in drafted && typeof drafted.question === 'string'
-            ? { cardQuestion: notice + drafted.question }
+            ? { cardQuestion: drafted.question }
             : {}),
           action: drafted.action,
           ...('decline' in drafted &&
@@ -556,8 +551,7 @@ export function createCommunication(options: {
             ? { decline: drafted.decline }
             : {}),
         };
-      const fallback = fallbackQuestion(proposal);
-      return { ...fallback, question: notice + fallback.question };
+      return fallbackQuestion(proposal);
     }
     const target =
       details.target && typeof details.target === 'object' && !Array.isArray(details.target)
