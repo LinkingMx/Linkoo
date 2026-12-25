@@ -25,6 +25,14 @@ const receipts = [
   estado: 'vigente',
   ...receipt,
 }));
+const invoiced = {
+  direccion: 'emitidos',
+  moneda: 'MXN',
+  importe: '110040.50',
+  importe_de_notas_de_credito: '7050.25',
+  conteo_de_notas_de_credito: 2,
+  importe_menos_notas_de_credito: '102990.25',
+};
 
 test(
   'a figure from Core needs a lookup in the same turn and a lost link is said in the reply',
@@ -163,7 +171,7 @@ test(
                     text: `Comprobantes de la empresa.\n${JSON.stringify({
                       solicitud_id: 'synthetic',
                       estado: 'ok',
-                      datos: { comprobantes: receipts },
+                      datos: { sumas: [invoiced], comprobantes: receipts },
                       alcance: { consultado_en: '2026-12-25T07:55:00-06:00' },
                     })}`,
                   },
@@ -392,6 +400,19 @@ test(
         const same = await ask('Is that invoice still pending?', ['Yes, it is still pending.']);
         assert.deepEqual(same.replies, ['Yes, it is still pending.']);
         assert.match(previews, /still pending/);
+      });
+
+      await t.test('a sum reaches the owner with its credit notes', async () => {
+        await fresh();
+        const look: Step = { tool: 'comprobantes_buscar' };
+        const said = 'You invoiced $110,040.50 MXN.';
+        const short = await ask('How much did we invoice?', [look, said]);
+        assert.equal(short.status, 'succeeded');
+        assert.deepEqual(short.replies, [
+          `${said}\n\nInvoiced to customers in MXN, before credit notes: $110,040.50. Credit notes: $7,050.25 (2). After subtracting them: $102,990.25.`,
+        ]);
+        const whole = 'You invoiced $110,040.50, less $7,050.25 in credit notes: $102,990.25.';
+        assert.deepEqual((await ask('And now?', [look, whole])).replies, [whole]);
       });
 
       await t.test('the local hour of a reading does not reach the person as UTC', async () => {
