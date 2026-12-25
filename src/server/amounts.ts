@@ -195,3 +195,37 @@ export function speakAmounts(text: string) {
     return `${sign && 'menos '}${whole}${decimals && `.${decimals}`} ${scale}${scale === 'mil' ? '' : ' de'} ${word ?? spokenCurrency(currency)}${stop}`;
   });
 }
+
+const figureNames =
+  'mxn|usd|eur|cad|m\\.? ?n\\.?|dls|k|mdp|mdd|mil(?:es)?|millon(?:es)?|pesos?|dolar(?:es)?|euros?';
+const attached = [
+  new RegExp(
+    `(?<!\\p{L})(?:pesos?|dolar(?:es)?|euros?)(?: (?:estadounidense|canadiense|american[oa]|mexican[oa])s?)?(?: (?:con|y) ${number} centavos?)?${end}`,
+    'gu',
+  ),
+  new RegExp(
+    `(?:(?<!\\S)(?:[-−]|[a-z]{0,3}[$€]|mxn|usd|eur) )*[-−]?[a-z]{0,3}[$€]?\\d[\\d.,]*(?: (?:de )?(?:${figureNames})(?!\\p{L})| \\d+/100)*`,
+    'gu',
+  ),
+];
+
+/** The words of a text, with every amount kept in one piece, so that a cut never falls inside one. */
+export function amountPieces(text: string) {
+  const words = text.split(' ');
+  const source = plain(text);
+  const inside = new Set<number>();
+  for (const pattern of [amounts, ...attached])
+    for (const match of source.matchAll(pattern)) {
+      const start = match.index + (match[0].length - match[0].trimStart().length);
+      const first = source.slice(0, start).split(' ').length - 1;
+      const extra = match[0].trim().split(' ').length - 1;
+      for (let at = first + 1; at <= first + extra; at++) inside.add(at);
+      if (words[first - 1]?.toLowerCase() === 'menos') inside.add(first);
+    }
+  const pieces: string[] = [];
+  words.forEach((word, at) => {
+    if (inside.has(at)) pieces.push(`${pieces.pop()} ${word}`);
+    else pieces.push(word);
+  });
+  return pieces;
+}
