@@ -45,12 +45,12 @@ El primer mensaje del chat (`welcomeGreeting` en `src/server/onboarding-suggesti
 - Estado: ejecutado con pruebas y modelo simulado; instalado en el Nod (ejecutado por Santi, 2026-12-25). Falta ver la redacción con un modelo real: la indicación reduce el riesgo, no lo elimina.
 
 ## Primer arranque de la app de escritorio (paquete 07, 2026-12-25)
-Ejecutado con pruebas y ventana simulada; sin ver en la app real. No instalado.
+Ejecutado con pruebas y ventana simulada; sin ver en la app real. El servidor del Nod lleva el paquete 07; la app de escritorio no se ha armado con él.
 - La primera configuración, la conexión a un servidor y el reporte de fallas de arranque salen en español cuando el sistema está en español (`es` o `es-*`). En los demás idiomas siguen en inglés. El idioma sale del sistema porque ahí todavía no hay servidor que mande `NOD_LOCALE` (`desktop/ui/locale.ts`).
 - Textos en `src/shared/locales/es-MX/desktop.ts`. `tests/i18n.test.ts` ya revisa también `desktop/ui`.
 - El botón de reintento del chat manda «Continuar» en lugar de `Continue`. Se revisó el servidor, el motor y las pruebas: nada compara ese texto (inspeccionado).
 - Siguen en inglés: los menús, diálogos y avisos propios del sistema (`desktop/main`), los mensajes con código técnico variable y los errores muy técnicos del Runtime.
-- Por revisar: nada en `desktop/` pasa `NOD_LOCALE` al motor local (inspeccionado), así que la app instalada en modo local probablemente siga en inglés después de esta pantalla. Ver [[Pendientes]].
+- El motor local recibe el idioma de la ventana (paquete 08, `desktop/main/main.mjs`; ejecutado con ventana simulada, sin instalar): si el sistema está en español, `NOD_LOCALE` lleva ese idioma. Si `NOD_LOCALE` ya viene definida, manda ella. En otros idiomas no se pasa nada y todo sigue igual.
 
 ## Límites conocidos
 Títulos de aprobación generados por apps conectadas o por el modelo siguen en inglés (solo se traduce el verbo del botón); páginas nuevas de upstream requieren traducción al actualizar; `docs/` sigue en inglés. Ver [[Pendientes]].

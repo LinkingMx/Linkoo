@@ -3383,6 +3383,9 @@ async function startEngine({ database, signal }) {
   const analytics = await analyticsConfiguration().catch(() => ({ enabled: false }));
   const build = buildIdentity(nodBuild);
   const started = Date.now();
+  // The engine speaks the language the window shows, by the same rule as desktop/ui/locale.ts.
+  const language =
+    process.env.NOD_LOCALE || (/^es\b/.test(app.getLocale()) ? app.getLocale() : undefined);
   const environment = {
     ...baseEnvironment(),
     DATABASE_URL: database.url,
@@ -3393,6 +3396,7 @@ async function startEngine({ database, signal }) {
     PORT: String(port),
     NOD_DESKTOP: 'true',
     NOD_HOST: '127.0.0.1',
+    ...(language ? { NOD_LOCALE: language } : {}),
     NOD_APP_VERSION: app.getVersion(),
     ...(build.appRelease ? { NOD_APP_RELEASE: build.appRelease } : {}),
     ...(build.appModified === null ? {} : { NOD_APP_MODIFIED: String(build.appModified) }),

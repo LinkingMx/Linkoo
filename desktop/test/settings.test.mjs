@@ -594,6 +594,7 @@ async function runningDesktop(
     startupFeedbackAction = async () => null,
     trustCertificates = () => {},
     version = '0.0.0-test',
+    locale = 'en-US',
     argv = [],
     onBattery = () => false,
     prompt = () => assert.fail('No restart prompt is needed.'),
@@ -704,6 +705,7 @@ async function runningDesktop(
       setPath: (name, path) => paths.set(name, path),
       getPath: (name) => paths.get(name) || dirname(storage.path),
       getVersion: () => version,
+      getLocale: () => locale,
       requestSingleInstanceLock: () => singleInstance,
       whenReady: () => new Promise(() => {}),
       getLoginItemSettings: () => {
@@ -1252,6 +1254,34 @@ test('the normal engine uses the release boundary for analytics during first set
           assert.ok(
             f.children.every((child) => child.environment.NOD_ANALYTICS_ENABLED === 'false'),
           );
+      } finally {
+        await f.close();
+      }
+    });
+  }
+});
+
+test('the local engine starts in the language the window shows', async (t) => {
+  for (const [locale, environment, expected] of [
+    ['es-MX', {}, 'es-MX'],
+    ['es-419', {}, 'es-419'],
+    ['es', {}, 'es'],
+    ['en-US', {}, undefined],
+    ['et', {}, undefined],
+    ['en-US', { NOD_LOCALE: 'es-MX' }, 'es-MX'],
+    ['es-MX', { NOD_LOCALE: 'en' }, 'en'],
+  ]) {
+    await t.test(`${locale} ${environment.NOD_LOCALE ?? ''}`.trim(), async (t) => {
+      const f = await runningDesktop(t, async () => Response.json({ ok: true }), {
+        initialState: 'fresh',
+        allowStart: true,
+        locale,
+        environment,
+      });
+      try {
+        await f.launch();
+        await f.prepare();
+        assert.equal(f.children[0].environment.NOD_LOCALE, expected);
       } finally {
         await f.close();
       }

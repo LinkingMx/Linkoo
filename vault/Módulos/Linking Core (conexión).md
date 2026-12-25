@@ -59,6 +59,8 @@ Dos detalles que atiende el paquete 07; ver «Direcciones y horas comprobadas».
 Sin probar: permiso vencido, conversación nueva después de quitarlo, mensajes normales después de quitarlo, segundo intento, celular, voz y tareas programadas con cifras.
 
 ## Instalación en el Nod (ejecutado por Santi, 2026-12-25)
+**Paquete 07:** instalado a las 11:10 UTC. Solo se recreó el servicio del servidor, con un corte de 9 segundos. El regreso a la versión anterior no se ha ensayado.
+
 **Paquete 06 (incluye el 05):** instalado. Solo se recreó el servicio del servidor, con un corte de 11.8 segundos. El regreso a la versión anterior no se ha ensayado.
 
 Antes, con los paquetes 02, 03 y 04:
@@ -102,13 +104,18 @@ Ejecutado con pruebas y modelo simulado; instalado en el Nod con el paquete 06.
 - El paquete 06 se ha visto una sola vez con un modelo real y Core, en laboratorio.
 
 ## Direcciones y horas comprobadas (paquete 07, 2026-12-25)
-Ejecutado con pruebas y modelo simulado. No instalado; falta verlo con un modelo real y Core. Código en `src/server/written-sources.ts`; vale para todo el chat, no solo para Core.
+Ejecutado con pruebas y modelo simulado; después, ejecutado por Santi en laboratorio con un modelo real y Core, un intento, e instalado en el Nod. Código en `src/server/written-sources.ts`; vale para todo el chat, no solo para Core.
 
 Lo que vio Santi con el paquete 06: la respuesta dijo «04:10 UTC» y eran las 04:10 de México, 10:10 UTC; y escribió una dirección que no existe.
 
 - **Enlaces.** Antes de enviar, el servidor compara cada dirección con las que entregó una herramienta, escribió la persona o vienen de la configuración. Si no reconoce una, pide al modelo que la corrija, una vez. Si insiste, el mensaje sale sin ella: de un enlace con texto queda el texto, y de una dirección suelta, «(enlace omitido: no se comprobó)». La vista en vivo tampoco la enseña.
 - **Horas.** Si una hora lleva «UTC» o «GMT» y contradice una hora leída en ese turno, el servidor corrige la etiqueta, por ejemplo a «UTC-6». Nunca cambia los números. Sin una lectura que lo demuestre, no toca nada.
 - El modelo recibe la indicación de escribir solo direcciones que le dieron, y las horas en la zona de la persona o con la que traiga la fuente; si no sabe la zona, no la nombra.
+
+Laboratorio con modelo real (ejecutado por Santi):
+- Ninguna dirección inventada en tres peticiones que la tentaban, la dirección que dio la persona se repitió igual y las horas salieron bien. Cada respuesta tardó de 13 a 25 segundos.
+- **Sin probar:** que el servidor corrija una dirección inventada por un modelo real. El modelo se negó solo y hubo 0 correcciones. La corrección está ejercida con modelo simulado de extremo a extremo, por `thread.ts` y el runtime (`tests/core-figures.test.ts`, ampliada en el paquete 08): en la respuesta final y en un mensaje a media tarea, cuando el modelo se corrige y cuando insiste.
+- Tampoco se probó: una hora mal etiquetada y corregida, turnos con imagen o PDF, direcciones conocidas después de reiniciar, celular, voz y segundo intento.
 
 Límites:
 - Dependen del modelo las horas sin etiqueta y las zonas por nombre («hora de Madrid»).
@@ -117,3 +124,11 @@ Límites:
 - Un nombre como «Booking.com» no cuenta como dirección.
 - Las direcciones conocidas viven en la memoria del servidor: al reiniciar se pierden y el modelo tiene que volver a leer la fuente.
 - Las que venían en una respuesta salida de Core no se dan por buenas en el turno siguiente.
+
+## Quién le debe a quién (paquete 08, 2026-12-25)
+Ejecutado con pruebas en Core; sin instalar y sin ver con un modelo real. El cambio vive en el repositorio de Core, no en el del agente.
+- En por cobrar, un modelo real escribió que a los clientes «se les deben» los importes: la cifra estaba bien y el sentido, al revés (visto por Santi).
+- Causa (inspeccionado): Core solo decía «por cobrar» y el modelo dedujo el resto.
+- Ahora la lectura de saldos trae el sentido escrito junto a la cifra, en los datos (`quien_debe`) y en el texto: «Total que los clientes le deben a la empresa» o «Total que la empresa les debe a sus proveedores». También con un solo tercero, en la lista por tercero y en los avisos de partes relacionadas, controversia y anticipos.
+- Un saldo negativo se descarta, porque diría lo contrario que el texto.
+- **En manos del modelo:** repetir el sentido tal como viene. El servidor del agente no lo compara antes de enviar.
