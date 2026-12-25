@@ -200,6 +200,18 @@ export const server: Record<string, string> = {
   'For a purchase, the payment is looked for in the payment complement the supplier sent (Recibidos).':
     'Si es compra, el pago se busca en el complemento de pago que mandó el proveedor (Recibidos).',
   'Not known': 'No se sabe',
+  'Invoiced to customers in {currency}, before credit notes: {gross}. Credit notes: {notes} ({count}). After subtracting them: {net}.':
+    'Facturado a clientes en {currency}, sin restar notas de crédito: {gross}. Notas de crédito: {notes} ({count}). Ya restadas: {net}.',
+  'Invoiced by suppliers in {currency}, before credit notes: {gross}. Credit notes: {notes} ({count}). After subtracting them: {net}.':
+    'Facturado por proveedores en {currency}, sin restar notas de crédito: {gross}. Notas de crédito: {notes} ({count}). Ya restadas: {net}.',
+  'The total receivable leaves out receipts without a calculated balance: {count}, issued for {amount} MXN. How much of that is still owed is not known.':
+    'El total por cobrar no incluye comprobantes sin saldo calculado: {count}, emitidos por {amount} MXN. No se sabe cuánto de eso se debe.',
+  'The total payable leaves out receipts without a calculated balance: {count}, issued for {amount} MXN. How much of that is still owed is not known.':
+    'El total por pagar no incluye comprobantes sin saldo calculado: {count}, emitidos por {amount} MXN. No se sabe cuánto de eso se debe.',
+  'Linkoo ERP did not say whether the total receivable leaves out receipts without a calculated balance: it may be incomplete.':
+    'Linkoo ERP no informó si el total por cobrar deja fuera comprobantes sin saldo calculado: puede estar incompleto.',
+  'Linkoo ERP did not say whether the total payable leaves out receipts without a calculated balance: it may be incomplete.':
+    'Linkoo ERP no informó si el total por pagar deja fuera comprobantes sin saldo calculado: puede estar incompleto.',
   Receipts: 'Comprobantes',
   'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?':
     'Esa cifra viene de una consulta anterior en {name}, así que hay que consultarla de nuevo. ¿Lo hago ahora?',

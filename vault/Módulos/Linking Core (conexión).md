@@ -150,3 +150,9 @@ Ejecutado con pruebas y modelo simulado; sin instalar y sin ver con un modelo re
 
 ## Quién le debe a quién en una tarjeta (paquete 09, 2026-12-25)
 Ejecutado con pruebas en Core; sin instalar y sin ver con un modelo real. La lectura de bancos dice, junto al saldo de cada tarjeta, «la empresa le debe al banco», «el banco le debe a la empresa» o «sin adeudo». Antes decía solo «se deben».
+
+## Un total que avisa lo que deja fuera (paquete 13, 2026-12-25)
+Ejecutado con pruebas y modelo simulado; sin instalar y sin ver con un modelo real.
+- En el laboratorio, 1 de 3 respuestas dio lo facturado sin el importe de las notas de crédito ni la suma ya restada, y el total por cobrar dejó fuera sin avisar una factura sin saldo calculado (visto por Santi).
+- Core ya entrega los tres datos y el aviso con texto fijo, pero no puede obligar al modelo a repetirlos. Por eso el agente los agrega (`src/server/core-totals.ts`): si la respuesta da una de esas cifras y le falta el resto, el servidor pone el renglón fijo al final. No quita ni cambia nada de lo escrito.
+- **Sin cubrir:** una cifra escrita con palabras, una lectura que el modelo transformó con código antes de contestar y el resultado de una tarea en segundo plano que se pasa al chat.

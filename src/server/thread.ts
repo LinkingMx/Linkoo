@@ -47,6 +47,7 @@ import {
 } from './turn-chain.ts';
 import { dataRoot, databaseUrl, ownerId } from './config.ts';
 import { createCoreGuard, startsCoreLink, type CoreAccess } from './core-figures.ts';
+import { createCoreTotals } from './core-totals.ts';
 import { createPaymentStates } from './payment-state.ts';
 import { createWrittenSources, spokenAddresses } from './written-sources.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
@@ -2576,6 +2577,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   };
   let core: Awaited<ReturnType<typeof createCoreGuard>> | undefined;
   let payments: ReturnType<typeof createPaymentStates> | undefined;
+  const totals = createCoreTotals();
   let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
     text: string,
@@ -2589,6 +2591,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     const source = text;
     if (core) ({ text, presentation } = await core.review(text, presentation, { retry }));
     if (payments) ({ text, presentation } = payments.review(text, presentation, { retry }));
+    ({ text, presentation } = totals.review(text, presentation));
     if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
     const postedFor = sourceMessageId;
     let plain = !attachments.length && !presentation;
@@ -3045,6 +3048,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       history: loaded.history.map((row) => guard.withhold(describe(row))),
       onRead: (tool, params, text) => {
         states.read(tool, text);
+        totals.read(tool, text);
         sources.read(tool, params, text);
       },
       workspacePath,
@@ -3275,7 +3279,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             'Not recorded: this calls a receipt paid or pending, and no lookup says so. Say that it is not known and where to check it.',
           );
         explicitAudio = true;
-        const spoken = sources.clean(text);
+        const spoken = sources.clean(totals.clean(text));
         const audio = await fenced(() => dependencies.speech.synthesize(spoken, signal))();
         return attach(audio.bytes, audio.fileName, audio.mimeType);
       },
@@ -3337,7 +3341,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         choices: result.answerChoices,
       });
       const stated = states.review(reviewed.text, reviewed.presentation);
-      const kept = sources.review(stated.text, stated.presentation, {
+      const completed = totals.review(stated.text, stated.presentation);
+      const kept = sources.review(completed.text, completed.presentation, {
         choices: reviewed.blocked ? undefined : result.answerChoices,
       });
       result.message = kept.text;
@@ -3352,7 +3357,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         ref,
         guard.blocked(result.completed)
           ? (replies.at(-1)?.text ?? '')
-          : sources.clean(states.clean(result.completed)),
+          : sources.clean(totals.clean(states.clean(result.completed))),
         finishMessageId,
       );
     else if (taskContext && result.status === 'succeeded' && finishMessageId)
