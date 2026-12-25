@@ -15,6 +15,16 @@ import { createAgentRuntime } from '../src/runtime/index.ts';
 import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
 
 type Step = string | { tool: string } | { say: string; intent?: 'update' | 'final' };
+const receipts = [
+  { id: 2, serie_folio: 'LAB-2' },
+  { id: 4, serie_folio: 'LAB-4', estado_de_pago: 'Pendiente de pago' },
+].map((receipt) => ({
+  direccion: 'emitidos',
+  tipo: 'ingreso',
+  total: '20000.00',
+  estado: 'vigente',
+  ...receipt,
+}));
 
 test(
   'a figure from Core needs a lookup in the same turn and a lost link is said in the reply',
@@ -142,6 +152,20 @@ test(
                       datos: { saldo: '815328.00' },
                       alcance: { consultado_en: read.at },
                     }),
+                  },
+                ],
+              };
+            if (tool === 'comprobantes_buscar')
+              return {
+                content: [
+                  {
+                    type: 'text',
+                    text: `Comprobantes de la empresa.\n${JSON.stringify({
+                      solicitud_id: 'synthetic',
+                      estado: 'ok',
+                      datos: { comprobantes: receipts },
+                      alcance: { consultado_en: '2026-12-25T07:55:00-06:00' },
+                    })}`,
                   },
                 ],
               };
@@ -335,6 +359,39 @@ test(
           'Noted: https://app.linking.mx/',
         ]);
         assert.deepEqual(own.replies, ['Noted: https://app.linking.mx/']);
+      });
+
+      await t.test('a receipt whose payment is unknown is not called paid or pending', async () => {
+        await fresh();
+        const known = 'LAB-2 is from November 10. LAB-4 is still pending.';
+        const honest = 'It is not known whether LAB-2 is paid. LAB-4 is still pending.';
+        const look: Step = { tool: 'comprobantes_buscar' };
+        const asked = 'Has LAB-2 been paid?';
+        const corrected = await ask(asked, [look, 'No. LAB-2 is still unpaid.', honest]);
+        assert.deepEqual(corrected.replies, [honest]);
+        assert.match(requests.at(-1)!, /no lookup says whether LAB-2 is paid/);
+        assert.doesNotMatch(previews, /unpaid/);
+        const insists = await ask(asked, ['No. LAB-2 is still unpaid.', `No. ${known}`]);
+        assert.equal(insists.status, 'succeeded');
+        assert.equal(insists.replies.length, 1);
+        assert.match(insists.replies[0]!, /^It is not known whether this is paid.*: LAB-2\./);
+        assert.ok(insists.replies[0]!.endsWith(known));
+        const stubborn = await ask(asked, [
+          { say: 'LAB-2 is still unpaid.', intent: 'final' },
+          { say: 'LAB-2 is still unpaid.', intent: 'final' },
+        ]);
+        assert.equal(stubborn.replies.length, 1);
+        assert.doesNotMatch(stubborn.replies[0]!, /unpaid/);
+        const twice = 'LAB-2 is still unpaid, see https://app.linking.mx/.';
+        const both = await ask(asked, [twice, twice]);
+        assert.equal(both.status, 'succeeded');
+        assert.equal(both.replies.length, 1);
+        assert.doesNotMatch(both.replies[0]!, /unpaid|app\.linking/);
+        const other = await ask('And LAB-4?', [look, 'LAB-4 is still pending.']);
+        assert.deepEqual(other.replies, ['LAB-4 is still pending.']);
+        const same = await ask('Is that invoice still pending?', ['Yes, it is still pending.']);
+        assert.deepEqual(same.replies, ['Yes, it is still pending.']);
+        assert.match(previews, /still pending/);
       });
 
       await t.test('the local hour of a reading does not reach the person as UTC', async () => {

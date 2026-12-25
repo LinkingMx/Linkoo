@@ -47,6 +47,7 @@ import {
 } from './turn-chain.ts';
 import { dataRoot, databaseUrl, ownerId } from './config.ts';
 import { createCoreGuard, startsCoreLink, type CoreAccess } from './core-figures.ts';
+import { createPaymentStates } from './payment-state.ts';
 import { createWrittenSources, spokenAddresses } from './written-sources.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
@@ -2574,6 +2575,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     return next;
   };
   let core: Awaited<ReturnType<typeof createCoreGuard>> | undefined;
+  let payments: ReturnType<typeof createPaymentStates> | undefined;
   let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
     text: string,
@@ -2586,6 +2588,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   ) => {
     const source = text;
     if (core) ({ text, presentation } = await core.review(text, presentation, { retry }));
+    if (payments) ({ text, presentation } = payments.review(text, presentation, { retry }));
     if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
     const postedFor = sourceMessageId;
     let plain = !attachments.length && !presentation;
@@ -2758,6 +2761,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     });
     core = guard;
     if (turn.source === 'schedule') guard.hear(turn.prompt);
+    const states = createPaymentStates({ threadId });
+    payments = states;
+    if (turn.source !== 'task') states.hear(turn.prompt);
     const sources = createWrittenSources({
       threadId,
       timeZone: loaded.context.timeZone,
@@ -3037,7 +3043,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       ...(loaded.audioCaption !== undefined ? { audioCaption: loaded.audioCaption } : {}),
       replyTo: loaded.replyTo && describeReply(loaded.replyTo),
       history: loaded.history.map((row) => guard.withhold(describe(row))),
-      onRead: sources.read,
+      onRead: (tool, params, text) => {
+        states.read(tool, text);
+        sources.read(tool, params, text);
+      },
       workspacePath,
       signal,
       attachments,
@@ -3058,7 +3067,14 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         });
       },
       delta: (text, streamId, done) => {
-        if (streamId && !(guard.previews(text) && sources.previews(streamId, text)))
+        if (
+          streamId &&
+          !(
+            guard.previews(text) &&
+            states.previews(streamId, text) &&
+            sources.previews(streamId, text)
+          )
+        )
           held.add(streamId);
         if (streamId && held.has(streamId) && !done) return;
         if (!signal.aborted && !turn.background && turn.channel === 'web')
@@ -3254,6 +3270,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           throw new Error(
             'Not recorded: this repeats a figure from an earlier lookup. Look it up again in this turn first.',
           );
+        if (states.claims(text))
+          throw new Error(
+            'Not recorded: this calls a receipt paid or pending, and no lookup says so. Say that it is not known and where to check it.',
+          );
         explicitAudio = true;
         const spoken = sources.clean(text);
         const audio = await fenced(() => dependencies.speech.synthesize(spoken, signal))();
@@ -3316,7 +3336,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       const reviewed = await guard.review(result.message, result.presentation, {
         choices: result.answerChoices,
       });
-      const kept = sources.review(reviewed.text, reviewed.presentation, {
+      const stated = states.review(reviewed.text, reviewed.presentation);
+      const kept = sources.review(stated.text, stated.presentation, {
         choices: reviewed.blocked ? undefined : result.answerChoices,
       });
       result.message = kept.text;
@@ -3331,7 +3352,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         ref,
         guard.blocked(result.completed)
           ? (replies.at(-1)?.text ?? '')
-          : sources.clean(result.completed),
+          : sources.clean(states.clean(result.completed)),
         finishMessageId,
       );
     else if (taskContext && result.status === 'succeeded' && finishMessageId)
