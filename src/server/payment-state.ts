@@ -91,7 +91,7 @@ const claims = new RegExp(
     'faltan?\\s+(?:(?:que|por|te|le|nos|se|la|lo|su|el)\\s+)*(?:pag|cobr|liquid)\\p{L}*',
     '(?:pag|cobr|liquid)(?:aste|amos)',
     'saldo de (?:la|el) (?:factura|nota|comprobante|\\p{L}{1,10}[-–]?\\d)|(?:parte|incluid[oa]|entra|está) (?:del|en el|de ese|en ese) saldo',
-    '(?:(?:se|te|nos|le)\\s+)+deben?',
+    '(?:(?:se|te|nos|le)\\s+)+(?:las?\\s+)?deben?',
     `(?:(?:la|lo|las|los|te|se|le|nos|ha|has|han|hemos|haya|hayan)\\s+)+(?:ya\\s+)?(?:${settled}|(?:pag|liquid|cobr)(?:ó|aron|aste|amos))`,
     '(?:está|están|sigue|siguen|lleva[^,;.]{0,20})\\s+(?:ya\\s+)?vencid[oa]s?',
     '(?:recibi(?:ste|ó|mos)|recibieron) (?:el|su) (?:pago|cobro)',
@@ -114,6 +114,8 @@ const unmarked = new RegExp(
   `${start}(?:no|tampoco|ni)\\s+(?:(?:est[áa]|estén?|(?:se\\s+)?(?:aparece|figura|consta|viene|sale|muestra|ve))n?\\s+)?(?:(?:marcad|registrad|señalad|clasificad|catalogad|reportad|considerad)[oa]s?\\s+)?como\\s+(?:${settled}|${owing})(?![\\p{L}\\d])`,
   'giu',
 );
+const deducted =
+  /(?<!\p{L})(?:descuent|descont|rest|disminuy|reduc|baj|compens|aplic)\p{L}*\s+(?:(?:en\s+)?[*$\d][*$\d.,]*(?:\s+(?:mxn|pesos))?[*]*\s+)?(?:(?:de|del|a|en|contra)\s+)?(?:lo|el total)\s+que\s+(?:(?:el|la|ese|esa|tu|su)\s+(?:cliente|proveedor|empresa)\s+)?(?:(?:se|te|nos|le)\s+)+deben?(?!\p{L})/giu;
 const conclusion =
   /:|(?<!\p{L})(?:así que|por (?:lo )?tanto|por eso|por ende|porque|(?:ya|puesto) que|de modo que|sino|entonces|o sea|es decir|en realidad|so|because|therefore|hence)(?!\p{L})/iu;
 const hedged = word(
@@ -201,7 +203,8 @@ const clauses = (sentence: string) =>
 /** The first claim no doubt covers: each «así que» or colon starts over. */
 function asserted(text: string, inherits: (before: string, claim: string) => boolean) {
   const blank = (whole: string) => ' '.repeat(whole.length);
-  const clause = text.replace(neither, blank).replace(unmarked, blank);
+  const own = text.replace(deducted, blank);
+  const clause = own.replace(neither, blank).replace(unmarked, blank);
   let from = 0;
   let hedge = false;
   let last: RegExpExecArray | undefined;
@@ -215,7 +218,7 @@ function asserted(text: string, inherits: (before: string, claim: string) => boo
     if (!hedge) return { claim, hedge };
     from = claim.index + claim[0].length;
   }
-  return { claim: last, hedge: hedge || clause !== text };
+  return { claim: last, hedge: hedge || clause !== own };
 }
 
 /** Keeps «nobody knows whether it is paid» from reaching the owner as «paid» or «pending». */

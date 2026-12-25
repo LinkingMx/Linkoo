@@ -144,7 +144,7 @@ export interface RuntimeContext {
     attachments?: MessageAttachment[];
   };
   /** Called with what a tool gave the model, before it is wrapped as untrusted data. */
-  onRead?: (tool: string, params: unknown, text: string) => void;
+  onRead?: (tool: string, params: unknown, text: string, pictured?: boolean) => void;
   history: Array<{
     role: string;
     text: string;
@@ -449,6 +449,7 @@ export const messageFailures = [
   'pick_with_final',
   'stale_figure',
   'malformed_figure',
+  'unread_figure',
   'unread_link',
   'unknown_payment',
   'delivery',

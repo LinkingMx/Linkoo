@@ -11945,9 +11945,13 @@ test(
       coreLink = 'activo';
       assert.equal(await coreState(), 'activo');
 
+      assert.deepEqual(await coreNames(), coreTools);
       const limits: number[] = [];
+      const elapse = AbortSignal.timeout.bind(AbortSignal);
+      let listing = false;
       const timeout = t.mock.method(AbortSignal, 'timeout', (ms: number) => {
         limits.push(ms);
+        if (listing) return elapse(100);
         return AbortSignal.abort(new DOMException('Synthetic timeout.', 'TimeoutError'));
       });
       coreFrozen = true;
@@ -11956,13 +11960,25 @@ test(
         cause.message.startsWith(`Fixture core did not answer within ${seconds} seconds`) &&
         end.test(cause.message);
       const unsent = /Nothing was sent\.$/;
-      await assert.rejects(callCore('balanza_consultar'), late(15, unsent));
+      await assert.rejects(callCore('balanza_consultar'), late(13, unsent));
       await assert.rejects(callCore('balanza_consultar'), late(4, unsent));
       now += 61_000;
-      await assert.rejects(callCore('balanza_consultar'), late(15, unsent));
-      assert.deepEqual(limits, [15_000, 4_000, 15_000]);
-      timeout.mock.restore();
+      await assert.rejects(callCore('balanza_consultar'), late(13, unsent));
+      assert.deepEqual(limits, [12_500, 4_000, 12_500]);
+      now += 61_000;
+      limits.length = 0;
+      listing = true;
+      assert.deepEqual(await coreNames(), coreTools);
+      listing = false;
+      assert.equal(await coreState(), undefined);
+      now += 5_000;
+      await assert.rejects(callCore('balanza_consultar'), late(8, unsent));
+      assert.deepEqual(limits, [20_000, 4_000, 7_500]);
+      now += 61_000;
+      limits.length = 0;
       coreFrozen = false;
+      timeout.mock.restore();
+      await coreNames();
       await callCore('enlace_estado');
       await pool.query('DELETE FROM discovered_connections');
       assert.deepEqual(await discovered.servers(), []);

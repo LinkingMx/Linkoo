@@ -494,10 +494,16 @@ export function createAgentRuntime(dependencies: {
     const reply = deliverReply;
     const needsLookup = (error: unknown) =>
       error instanceof MessageRejectedError &&
-      ['stale_figure', 'malformed_figure', 'unread_link', 'unknown_payment'].includes(error.reason);
+      [
+        'stale_figure',
+        'malformed_figure',
+        'unread_figure',
+        'unread_link',
+        'unknown_payment',
+      ].includes(error.reason);
     let uncheckedReply: { text: string; message: string } | undefined;
     // Each check asks for a correction once, then the server answers without what failed it.
-    const deliverChecked = (text: string, left = 4): ReturnType<typeof deliverReply> =>
+    const deliverChecked = (text: string, left = 5): ReturnType<typeof deliverReply> =>
       deliverReply(text).catch((error: unknown) => {
         if (!needsLookup(error) || !left) throw error;
         return deliverChecked(text, left - 1);
@@ -788,6 +794,7 @@ export function createAgentRuntime(dependencies: {
             name,
             params,
             result.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n'),
+            result.content.some((part) => part.type === 'image'),
           );
           if (!stopped)
             await context.emit(

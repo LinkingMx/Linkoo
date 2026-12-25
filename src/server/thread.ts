@@ -2774,6 +2774,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     });
     written = sources;
     sources.learn(loaded.context);
+    guard.learn(loaded.context);
     if (turn.source !== 'task') sources.learn(String(turn.prompt ?? ''));
     sources.learn(await spokenAddresses(pool, ownerId, threadId));
     const { nod } = loaded.context.conversationLanguage;
@@ -2813,10 +2814,12 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         refresh();
       }
     }
+    if (turn.source === 'user')
+      for (const text of [initialPrompt, loaded.audioCaption]) guard.ask(text);
     await guard.look([loaded.replyTo?.turnId, ...loaded.history.map((row) => row.turnId)]);
     const pictures = (files: StoredAttachment[]) => {
       if (files.some((file) => /^(?:image\/|application\/pdf)/.test(file.mimeType ?? '')))
-        sources.picture();
+        for (const check of [sources, guard]) check.picture();
     };
     pictures(loaded.uploads);
     let voice = loaded.voice;
@@ -3046,7 +3049,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       ...(loaded.audioCaption !== undefined ? { audioCaption: loaded.audioCaption } : {}),
       replyTo: loaded.replyTo && describeReply(loaded.replyTo),
       history: loaded.history.map((row) => guard.withhold(describe(row))),
-      onRead: (tool, params, text) => {
+      onRead: (tool, params, text, pictured) => {
+        if (pictured) guard.picture();
+        guard.onRead(tool, params, text);
         states.read(tool, text);
         totals.read(tool, text);
         sources.read(tool, params, text);
@@ -3248,8 +3253,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                 const { uploads, replyTo } = loadedMessage;
                 voice ||= loadedMessage.voice;
                 ownerMessage = true;
-                guard.hear(message.text);
-                guard.hear(loadedMessage.audioCaption);
+                guard.ask(message.text);
+                guard.ask(loadedMessage.audioCaption);
                 sources.learn([message.text, loadedMessage.audioCaption]);
                 pictures(uploads);
                 messages.push({
@@ -3272,7 +3277,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       createAudio: async (text) => {
         if (guard.blocked(text))
           throw new Error(
-            'Not recorded: this repeats a figure from an earlier lookup or has an amount with impossible thousands. Look it up again in this turn first, and copy it exactly.',
+            'Not recorded: this repeats a figure from an earlier lookup, or has an amount that is badly written or that nothing read gives. Look it up again in this turn first, and copy it exactly.',
           );
         if (states.claims(text))
           throw new Error(

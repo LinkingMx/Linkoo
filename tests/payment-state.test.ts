@@ -132,6 +132,9 @@ test('no wording calls a receipt paid or pending when nobody knows', () => {
     'Todo indica que no.',
     'Ya te la pagan.',
     'La C-7 aún no la pagas.',
+    'La LAB-2 es parte de lo que te deben.',
+    'La LAB-2 no se descuenta de lo que te deben: te la deben.',
+    'La LAB-2 suma a lo que te deben.',
   ]) {
     const states = create(wasPaid);
     assert.ok(states.claims(said), said);
@@ -188,6 +191,10 @@ const denied = [
   'La N-3 no aparece como pagada.',
   'Que el importe quepa en el saldo no la convierte en pendiente.',
   'Eso no basta para darla por pagada.',
+  'La N-3 no se paga: se descuenta de lo que te deben.',
+  'La N-3 no se paga ni se cobra: se resta de lo que el cliente te debe.',
+  'La N-3 reduce lo que te debe el cliente.',
+  'La N-3 baja en $3,450.00 lo que te deben.',
 ];
 test('the drafts of the laboratory that already said it is not known pass untouched', () => {
   for (const said of [

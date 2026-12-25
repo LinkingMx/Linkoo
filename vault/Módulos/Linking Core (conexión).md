@@ -85,7 +85,7 @@ Ejecutado con pruebas y modelo simulado; después, ejecutado por Santi en labora
 - Si Core negó en ese turno, tampoco sale ningún importe ni un número escrito en palabras, salvo los importes que escribió la persona.
 - El aviso («A Linkoo le quitaron el permiso en …» o «El permiso … venció») va en el texto de la respuesta y antes de la tarjeta. Lo escribe el servidor. Ya no va dentro de la tarjeta, como en el paquete 05.
 - `enlace_iniciar` siempre espera el sí de la persona: ni la revisión de confianza, ni una regla, ni una programación lo brincan.
-- **En manos del modelo:** las proporciones y los totales que calcule con cifras leídas en ese turno. Tiene la indicación de darlos exactos o no darlos; no hay guarda en código.
+- Las proporciones y los totales que calcule el modelo se comparan desde el paquete 19, ver «La cifra del mismo turno (paquete 19)».
 
 ## Textos limpios (paquete 05, 2026-12-25)
 Ejecutado con pruebas y modelo simulado; instalado en el Nod con el paquete 06.
@@ -96,7 +96,7 @@ Ejecutado con pruebas y modelo simulado; instalado en el Nod con el paquete 06.
 - Las respuestas anteriores al paquete 06 no tienen marca: al instalarlo conviene empezar una conversación nueva con `/clear`.
 - Tras un turno con cifras de Core, el modelo solo conserva los últimos mensajes de la conversación, no su sesión completa.
 - La guarda de salida no cubre adjuntos, documentos ni mensajes a otras personas, y no reconoce importes sin decimales, signo ni separador de menos de 5 dígitos.
-- Una lectura buena de Core en el turno deja pasar cualquier importe de ese turno.
+- Una lectura buena de Core en el turno dejaba pasar cualquier importe; el paquete 19 lo compara con lo leído.
 - Con varias conexiones a Core, el servidor solo pregunta por la última consultada.
 - El aviso sale en el idioma de la interfaz (`NOD_LOCALE`), no en el de la conversación.
 - Los mensajes ya guardados no se reescriben.
@@ -177,10 +177,23 @@ Validado de forma independiente por Santi en laboratorio con un modelo real: lo 
 - Los importes que escribe el modelo se corrigen en el paquete 16 y los de la llamada en vivo en el 18, ver [[Voz en vivo]].
 
 ## Pago en presente, importe mal formado y Core congelado (paquete 17, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Los tres defectos los vio Santi con el paquete 15.
+Validado por Santi en laboratorio con un modelo real e instalado en el Nod junto con el 18 el 25 de diciembre de 2026 (reportado). Los tres defectos los vio Santi con el paquete 15.
 - **Estado de pago en presente:** «todo indica que todavía no te la pagan» pasaba sin fuente. Ahora cae, igual que «aún no te pagan», «sigue sin pagarse» o «todo indica que no» (`src/server/payment-state.ts`). La respuesta empieza por «No se sabe si está pagado o pendiente» y conserva el resto. Las frases que niegan un estado siguen pasando.
 - **Importe mal formado:** el modelo escribió «$3,3450.00» por $3,450.00. Antes, el servidor no comparaba con la fuente ninguna cifra de una lectura hecha en el mismo turno, así que salía tal cual. Ahora un importe con miles imposibles sigue el camino de una cifra sin respaldo: vuelve al modelo una vez y, si insiste, sale un texto fijo sin cifras (`src/server/core-figures.ts`). Si lo escribió la persona, se le puede repetir. En voz se queda como está escrito.
-- **Sigue sin cubrir:** una cifra bien escrita pero distinta de la leída en ese turno no se detecta.
-- **Core congelado:** la consulta esperaba 60 segundos si había que abrir la conexión, y hasta 10 minutos si ya estaba abierta (ejecutado con un servidor que se congela). Ahora son 15 segundos, o 4 si esa cuenta ya falló en el último minuto, y el agente recibe la orden de decir que no pudo obtener la cifra (`src/server/discovered-connections.ts`). Solo aplica a Core; las demás conexiones siguen igual.
-- **Fuera del agente:** Core esperaba al ERP hasta 20 segundos, más que los 15 del agente. Desde el 25 de diciembre de 2026 espera 12 por petición (rama `etapa-3` de Core, ejecutado). Si además tiene que volver a pedir los permisos de la persona, espera dos veces, 24 segundos: ahí el agente corta primero.
+- Una cifra bien escrita pero distinta de la leída se detecta desde el paquete 19.
+- **Core congelado:** la consulta esperaba 60 segundos si había que abrir la conexión, y hasta 10 minutos si ya estaba abierta (ejecutado con un servidor que se congela). El paquete 17 lo dejó en 15 segundos, y el 19 en 12.5; o 4 si esa cuenta ya falló en el último minuto, y el agente recibe la orden de decir que no pudo obtener la cifra (`src/server/discovered-connections.ts`). Solo aplica a Core; las demás conexiones siguen igual.
+- **Fuera del agente:** Core esperaba al ERP hasta 20 segundos, más que los 15 del agente. Desde el 25 de diciembre de 2026 espera 12 en total por consulta, aunque tenga que volver a pedir los permisos de la persona: 12.03 segundos medidos, contra 24.05 antes (rama `etapa-3` de Core, commit `34cecda2`, ejecutado).
 - **Reversa:** Core `38d8473f` descarta las respuestas de un ERP con el parche 13 (visto por Santi). **Core y ERP se regresan juntos**, y después se reinicia el agente.
+
+## La cifra del mismo turno (paquete 19, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Código en `src/server/read-figures.ts`, llamado desde `src/server/core-figures.ts`.
+- **Regla:** en una conversación que ya consultó Core, en ese turno o antes, cada importe de la respuesta debe estar en algo que Linkoo leyó o que la persona escribió. Si no, vuelve al modelo una vez; si insiste, sale un texto fijo sin cifras. El servidor nunca corrige la cifra.
+- **Se acepta:** la cifra exacta; sin centavos, con menos de un peso de diferencia; un redondeo declarado («815 mil», «1.2 millones»); la suma o la resta de dos cifras, o la suma de varias seguidas, si esas cifras tienen respaldo y están escritas en la misma respuesta o en el mensaje de la persona.
+- **No se acepta:** multiplicaciones, porcentajes aplicados, promedios, proporciones, operaciones encadenadas, sumas sin sus partes a la vista ni mezcla de monedas.
+- **No se revisa:** folios, fechas, porcentajes y conteos. Tampoco el turno en que hay una imagen o un PDF.
+- **Vale para** la respuesta escrita, los avisos a media tarea, la vista en vivo, el audio pedido y la llamada, que lee la respuesta ya revisada.
+- **Medición:** 27 respuestas de una sesión real repetidas con sus lecturas: 0 detenidas. Con dos cifras vecinas intercambiadas en cada importe de esas respuestas, 227 de 227 se detienen.
+- **Límites:** la cifra de otro comprobante leído sí tiene respaldo y pasa; una cifra que la persona dijo mal también. Lo leído vive en la memoria del servidor: tras un reinicio, un importe de otra fuente puede volver una vez al modelo. Un precio o un tope que el modelo sabe de memoria se detiene en estas conversaciones.
+- **Core congelado:** la primera respuesta tardaba 25.6 segundos y ahora 13.6 (medido con un servidor que no contesta y un modelo simulado de 1 segundo). Los segundos de más salían de esperar la lista de consultas antes de empezar y luego otra vez en la llamada.
+- **La nota de crédito:** «no se paga: se descuenta de lo que te deben» ya no se lee como afirmación de pago (`src/server/payment-state.ts`).
+- **Sin cubrir:** contestar de otro documento sin dar una cifra falsa (visto una vez por Santi).

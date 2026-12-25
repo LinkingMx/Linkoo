@@ -4,6 +4,7 @@ import { answerChoicesSchema, type AnswerChoices } from '../shared/answer-choice
 import { t } from '../shared/i18n.ts';
 import { presentationSchema, presentationText, type Presentation } from '../shared/presentation.ts';
 import { coreTurns } from './core-figures.ts';
+import { isReading } from './read-figures.ts';
 
 const label = '[a-z\\d](?:[a-z\\d-]{0,61}[a-z\\d])?';
 const tail = '(?::\\d{1,5})?(?:[/?#][^\\s<>"\'`|\\\\^{}\\[\\]]*)?';
@@ -135,16 +136,6 @@ function offsetAt(timeZone: string, at: Date) {
   return Math.round((local - Math.floor(at.getTime() / 60_000) * 60_000) / 60_000);
 }
 
-// These tools carry the model's own words back, so nothing in them counts as read.
-const echoes = new Set([
-  'ask_user',
-  'create_audio',
-  'delegate',
-  'react_to_message',
-  'send_message',
-  'share_file',
-  'task',
-]);
 const visits = new Set(['browser_run', 'fetch_content', 'get_search_content', 'source_check']);
 const outside = new Set([
   'apps',
@@ -282,9 +273,8 @@ export function createWrittenSources({
       pictured = true;
     },
     read(tool: string, params: unknown, text: string) {
-      if (echoes.has(tool)) return;
+      if (!isReading(tool, params)) return;
       const input = (params ?? {}) as { action?: unknown };
-      if (tool === 'memory' && input.action === 'history_search') return;
       if (visits.has(tool) || (tool === 'browser' && input.action === 'open')) return learn(text);
       const own = new Set(
         [...addresses((JSON.stringify(params) ?? '').replace(/\\[nrt]/g, ' '))]
