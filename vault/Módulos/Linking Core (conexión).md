@@ -186,14 +186,24 @@ Validado por Santi en laboratorio con un modelo real e instalado en el Nod junto
 - **Reversa:** Core `38d8473f` descarta las respuestas de un ERP con el parche 13 (visto por Santi). **Core y ERP se regresan juntos**, y después se reinicia el agente.
 
 ## La cifra del mismo turno (paquete 19, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Código en `src/server/read-figures.ts`, llamado desde `src/server/core-figures.ts`.
+Ejecutado con pruebas y modelo simulado por Laura. Verificado y subido por Jhon en un PR borrador (reportado); Santi lo prueba con un modelo real. Sin instalar. Código en `src/server/read-figures.ts`, llamado desde `src/server/core-figures.ts`.
 - **Regla:** en una conversación que ya consultó Core, en ese turno o antes, cada importe de la respuesta debe estar en algo que Linkoo leyó o que la persona escribió. Si no, vuelve al modelo una vez; si insiste, sale un texto fijo sin cifras. El servidor nunca corrige la cifra.
 - **Se acepta:** la cifra exacta; sin centavos, con menos de un peso de diferencia; un redondeo declarado («815 mil», «1.2 millones»); la suma o la resta de dos cifras, o la suma de varias seguidas, si esas cifras tienen respaldo y están escritas en la misma respuesta o en el mensaje de la persona.
 - **No se acepta:** multiplicaciones, porcentajes aplicados, promedios, proporciones, operaciones encadenadas, sumas sin sus partes a la vista ni mezcla de monedas.
 - **No se revisa:** folios, fechas, porcentajes y conteos. Tampoco el turno en que hay una imagen o un PDF.
 - **Vale para** la respuesta escrita, los avisos a media tarea, la vista en vivo, el audio pedido y la llamada, que lee la respuesta ya revisada.
 - **Medición:** 27 respuestas de una sesión real repetidas con sus lecturas: 0 detenidas. Con dos cifras vecinas intercambiadas en cada importe de esas respuestas, 227 de 227 se detienen.
-- **Límites:** la cifra de otro comprobante leído sí tiene respaldo y pasa; una cifra que la persona dijo mal también. Lo leído vive en la memoria del servidor: tras un reinicio, un importe de otra fuente puede volver una vez al modelo. Un precio o un tope que el modelo sabe de memoria se detiene en estas conversaciones.
+- **Límites:** la cifra de otro comprobante leído sí tiene respaldo y pasa (lo revisa el paquete 20); una cifra que la persona dijo mal también. Lo leído vive en la memoria del servidor: tras un reinicio, un importe de otra fuente puede volver una vez al modelo. Un precio o un tope que el modelo sabe de memoria se detiene en estas conversaciones.
 - **Core congelado:** la primera respuesta tardaba 25.6 segundos y ahora 13.6 (medido con un servidor que no contesta y un modelo simulado de 1 segundo). Los segundos de más salían de esperar la lista de consultas antes de empezar y luego otra vez en la llamada.
 - **La nota de crédito:** «no se paga: se descuenta de lo que te deben» ya no se lee como afirmación de pago (`src/server/payment-state.ts`).
-- **Sin cubrir:** contestar de otro documento sin dar una cifra falsa (visto una vez por Santi).
+- **Contestar de otro documento** sin dar una cifra falsa (visto una vez por Santi): el paquete 20 le recuerda el folio al modelo; no lo detiene.
+
+## El folio de la respuesta anterior y el importe de cada folio (paquete 20, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Código en `src/server/payment-state.ts` y `src/server/receipt-figures.ts`.
+- **Recordar el folio:** si la pregunta no trae folio y la respuesta anterior habló de un solo comprobante leído en Core, el servidor le pasa ese folio al modelo junto con la pregunta (`previousReceipt`). Si la persona responde a un mensaje concreto, cuenta ese mensaje. Es un dato, no un freno: el modelo puede ignorarlo.
+- **Por qué hacía falta:** al ocultar las cifras de turnos anteriores, «LAB-2» le llegaba al modelo como «LAB-[…]».
+- **El importe de cada folio:** si la respuesta nombra un folio y le da un importe que no está en la lectura de ese folio, pero sí en otra lectura de Core, vuelve al modelo una vez. Si insiste, sale un texto fijo sin cifras.
+- **No detiene:** sumas y restas, saldos, pagos, impuestos y demás importes que no son el del comprobante; lo que escribió la persona; lo leído fuera de Core; ni el turno con imagen o PDF.
+- **Medición:** 242 respuestas guardadas, 78 con folio e importe: 0 detenidas. Al cambiar el total de un comprobante por el de otro, se detienen 150 de 158.
+- **Límites:** lo leído vive en la memoria del servidor; tras un reinicio no hay recordatorio ni comparación hasta la siguiente consulta. Si el folio está en un renglón y el importe en otro, solo se compara cuando la respuesta nombra un único folio. Un importe equivocado junto a palabras como «saldo» o «IVA» pasa. Un mensaje enviado a media tarea no lleva recordatorio.
+- **Imagen o PDF:** sin construir. Haría falta sacar el texto del archivo antes de responder, para tener con qué comparar.

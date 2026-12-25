@@ -172,6 +172,7 @@ export interface RuntimeContext {
   checkIn?: { budgetUsd: number; spentUsd: number; planUsd?: number };
   spendingLimitReached?: { monthlyUsd: number };
   previousFailure?: string;
+  previousReceipt?: string;
   withdrawnRequest?: 'stopped' | 'failed';
   confirmedActions?: string[];
   approvals?: Array<{ title: string; status: string; createdAt: string }>;
@@ -450,6 +451,7 @@ export const messageFailures = [
   'stale_figure',
   'malformed_figure',
   'unread_figure',
+  'other_receipt_figure',
   'unread_link',
   'unknown_payment',
   'delivery',

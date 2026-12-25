@@ -2819,7 +2819,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     await guard.look([loaded.replyTo?.turnId, ...loaded.history.map((row) => row.turnId)]);
     const pictures = (files: StoredAttachment[]) => {
       if (files.some((file) => /^(?:image\/|application\/pdf)/.test(file.mimeType ?? '')))
-        for (const check of [sources, guard]) check.picture();
+        for (const check of [sources, guard, states]) check.picture();
     };
     pictures(loaded.uploads);
     let voice = loaded.voice;
@@ -2924,6 +2924,21 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           }
         : row;
     };
+    const answer = loaded.history.findLast((row) => row.role === 'assistant');
+    const previousReceipt =
+      turn.source === 'user'
+        ? states.recall(
+            [initialPrompt, loaded.audioCaption].join('\n'),
+            (loaded.replyTo
+              ? [loaded.replyTo]
+              : loaded.history.filter(
+                  (row) => row.role === 'assistant' && row.turnId === answer?.turnId,
+                )
+            )
+              .map((row) => describe(row).text)
+              .join('\n'),
+          )
+        : undefined;
     const describeReply = (replyTo: Record<string, any>) => {
       const { turnId: _turnId, ...row } = guard.withhold(describe(replyTo));
       return row;
@@ -3048,11 +3063,12 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         (turn.source !== 'resume' || String(turn.source_id).startsWith('task-check:')),
       ...(loaded.audioCaption !== undefined ? { audioCaption: loaded.audioCaption } : {}),
       replyTo: loaded.replyTo && describeReply(loaded.replyTo),
+      ...(previousReceipt ? { previousReceipt } : {}),
       history: loaded.history.map((row) => guard.withhold(describe(row))),
       onRead: (tool, params, text, pictured) => {
-        if (pictured) guard.picture();
+        if (pictured) for (const check of [guard, states]) check.picture();
         guard.onRead(tool, params, text);
-        states.read(tool, text);
+        states.read(tool, text, params);
         totals.read(tool, text);
         sources.read(tool, params, text);
       },
@@ -3255,6 +3271,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                 ownerMessage = true;
                 guard.ask(message.text);
                 guard.ask(loadedMessage.audioCaption);
+                for (const text of [message.text, loadedMessage.audioCaption]) states.heard(text);
                 sources.learn([message.text, loadedMessage.audioCaption]);
                 pictures(uploads);
                 messages.push({
@@ -3278,6 +3295,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         if (guard.blocked(text))
           throw new Error(
             'Not recorded: this repeats a figure from an earlier lookup, or has an amount that is badly written or that nothing read gives. Look it up again in this turn first, and copy it exactly.',
+          );
+        if (states.strays(text).length)
+          throw new Error(
+            'Not recorded: this gives a receipt an amount that its own reading does not have. Copy it from the row of that folio.',
           );
         if (states.claims(text))
           throw new Error(
@@ -3348,7 +3369,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       const stated = states.review(reviewed.text, reviewed.presentation);
       const completed = totals.review(stated.text, stated.presentation);
       const kept = sources.review(completed.text, completed.presentation, {
-        choices: reviewed.blocked ? undefined : result.answerChoices,
+        choices: reviewed.blocked || stated.blocked ? undefined : result.answerChoices,
       });
       result.message = kept.text;
       result.presentation = kept.presentation;
@@ -3360,7 +3381,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (taskContext && result.completed)
       await dependencies.settleTask?.(
         ref,
-        guard.blocked(result.completed)
+        guard.blocked(result.completed) || states.strays(result.completed).length
           ? (replies.at(-1)?.text ?? '')
           : sources.clean(totals.clean(states.clean(result.completed))),
         finishMessageId,

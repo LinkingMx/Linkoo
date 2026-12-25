@@ -1,6 +1,8 @@
 import { MessageRejectedError } from '../ports/agent.ts';
 import { t } from '../shared/i18n.ts';
 import { presentationText, type Presentation } from '../shared/presentation.ts';
+import { isReading, numbers } from './read-figures.ts';
+import { misplaced } from './receipt-figures.ts';
 
 interface Receipt {
   folio: string;
@@ -10,10 +12,13 @@ interface Receipt {
   unknown: boolean;
   digits: string;
   names: RegExp;
+  figures: Set<number>;
 }
 interface Memory {
   receipts: Map<string, Receipt>;
   last: string[];
+  core: Set<number>;
+  elsewhere: Set<number>;
 }
 interface Part {
   text: string;
@@ -24,10 +29,16 @@ interface Part {
 
 const maxThreads = 200;
 const maxReceipts = 500;
+const maxFigures = 20_000;
 const remembered = new Map<string, Memory>();
 
 function memoryOf(threadId: string) {
-  const memory = remembered.get(threadId) ?? { receipts: new Map(), last: [] };
+  const memory = remembered.get(threadId) ?? {
+    receipts: new Map(),
+    last: [],
+    core: new Set(),
+    elsewhere: new Set(),
+  };
   remembered.delete(threadId);
   remembered.set(threadId, memory);
   if (remembered.size > maxThreads) remembered.delete(remembered.keys().next().value!);
@@ -228,6 +239,8 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
   const stopped = new Set<string>();
   let asked = '';
   let warned = false;
+  let corrected = false;
+  let pictured = false;
 
   const known = () => [...memory.receipts.values()];
   const doubtful = (folio: string) => {
@@ -493,11 +506,37 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
     return (paragraph === 'first' ? [said, rest] : [rest, said]).join('\n\n');
   };
 
+  const learn = (figures: Set<number>, text: string) => {
+    for (const figure of numbers(text)) figures.add(figure);
+    for (const old of figures) {
+      if (figures.size <= maxFigures) break;
+      figures.delete(old);
+    }
+  };
+  const strays = (text: string) =>
+    memory.receipts.size && !pictured
+      ? misplaced(plain(text).split('\n').flatMap(sentences), known(), memory)
+      : [];
+
   return {
     hear(text?: string | null) {
       asked = plain(text ?? '');
+      learn(memory.elsewhere, asked);
     },
-    read(tool: string, text: string) {
+    heard: (text?: string | null) => learn(memory.elsewhere, plain(text ?? '')),
+    recall(question: string, answer: string) {
+      const text = plain(question);
+      if (named(text).length || foreign.test(text)) return;
+      const folios = named(plain(answer));
+      return folios.length === 1 ? folios[0] : undefined;
+    },
+    strays,
+    picture() {
+      pictured = true;
+    },
+    read(tool: string, text: string, params?: unknown) {
+      const core = text.includes('solicitud_id') || text.includes('serie_folio');
+      if (isReading(tool, params)) learn(core ? memory.core : memory.elsewhere, text);
       if (!/^(?:apps|codemode)$|^mcp__/.test(tool)) return;
       const seen = new Set<string>();
       for (const item of listed(text)) {
@@ -512,6 +551,13 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
           folio,
           names,
           digits: folio.match(/\d+/g)?.at(-1) ?? '',
+          figures: new Set(
+            Object.entries(item).flatMap(([name, value]) =>
+              name !== 'id' && /^-?\d+(?:\.\d+)?$/.test(String(value))
+                ? Math.round(Math.abs(Number(value)) * 100)
+                : [],
+            ),
+          ),
           issued: direccion === 'emitidos',
           note: tipo === 'egreso',
           ...(typeof item.total === 'string' ? { total: item.total } : {}),
@@ -534,7 +580,12 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       const text = (drafts.get(streamId) ?? '') + chunk;
       drafts.set(streamId, text);
       if (stopped.has(streamId)) return false;
-      if (!(asking.test(asked) && subject().some(doubtful)) && !offended(text).length) return true;
+      if (
+        !(asking.test(asked) && subject().some(doubtful)) &&
+        !offended(text).length &&
+        !strays(text.replace(/[$€\s\d.,]+$/, '')).length
+      )
+        return true;
       stopped.add(streamId);
       return false;
     },
@@ -542,10 +593,26 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       text: string,
       presentation?: Presentation,
       { retry = false }: { retry?: boolean } = {},
-    ): { text: string; presentation?: Presentation } {
+    ): { text: string; presentation?: Presentation; blocked?: boolean } {
       const full = [text, presentation ? presentationText(presentation) : '']
         .filter(Boolean)
         .join('\n\n');
+      const astray = strays(full);
+      if (astray.length) {
+        if (retry && !corrected) {
+          corrected = true;
+          throw new MessageRejectedError(
+            'other_receipt_figure',
+            `Not sent: ${astray.join(', ')} is not in the reading of the receipt this answer gives it for; another reading of this conversation has it. Copy each amount from the row of its own folio, or look that folio up again. Keep the rest of the answer, and do not mention this check.`,
+          );
+        }
+        return {
+          text: t(
+            'An amount in my answer does not match the receipt I gave it for, so I left the answer out rather than give you a wrong figure. Should I look that receipt up again?',
+          ),
+          blocked: true,
+        };
+      }
       const folios = offended(full);
       if (folios.length && retry && !warned) {
         warned = true;
