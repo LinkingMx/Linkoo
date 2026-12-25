@@ -126,9 +126,27 @@ Límites:
 - Las que venían en una respuesta salida de Core no se dan por buenas en el turno siguiente.
 
 ## Quién le debe a quién (paquete 08, 2026-12-25)
-Ejecutado con pruebas en Core; sin instalar y sin ver con un modelo real. El cambio vive en el repositorio de Core, no en el del agente.
+Ejecutado con pruebas en Core; después, ejecutado por Santi en laboratorio con un modelo real (agente `1a22b5e6`, Core `c3feee2`). No instalado en el Nod. El cambio vive en el repositorio de Core, no en el del agente.
 - En por cobrar, un modelo real escribió que a los clientes «se les deben» los importes: la cifra estaba bien y el sentido, al revés (visto por Santi).
 - Causa (inspeccionado): Core solo decía «por cobrar» y el modelo dedujo el resto.
 - Ahora la lectura de saldos trae el sentido escrito junto a la cifra, en los datos (`quien_debe`) y en el texto: «Total que los clientes le deben a la empresa» o «Total que la empresa les debe a sus proveedores». También con un solo tercero, en la lista por tercero y en los avisos de partes relacionadas, controversia y anticipos.
 - Un saldo negativo se descarta, porque diría lo contrario que el texto.
 - **En manos del modelo:** repetir el sentido tal como viene. El servidor del agente no lo compara antes de enviar.
+
+Laboratorio con modelo real (reportado por Santi, 2026-12-25):
+- 0 sentidos invertidos en 10 conversaciones y cifras exactas: $157,000.00 por cobrar y $16,500.00 por pagar, datos inventados. Pasan las 150, 12 y 6 pruebas.
+- Diez casos no garantizan que nunca invierta el sentido.
+- Sin probar: el idioma del motor local en escritorio, partes relacionadas, controversias, anticipos, otra fecha de corte, celular y voz.
+- Una hora salió con la zona equivocada, 1 de 10; ver «La hora de una lectura y su zona».
+
+## La hora de una lectura y su zona (paquete 09, 2026-12-25)
+Ejecutado con pruebas y modelo simulado; sin instalar y sin ver con un modelo real.
+- El modelo respondió «consultado el 25/12/2026 06:22 (UTC)» y eran las 12:22 UTC (visto por Santi con el paquete 08).
+- Causa en Core (inspeccionado): el texto traía la hora local sin zona y el dato, la misma hora en UTC. El modelo juntó una con la etiqueta de la otra.
+- Por qué no actuó la revisión del paquete 07 (inspeccionado y reproducido): comparaba la hora escrita con el dato en UTC, en la zona del dato y en la zona de la persona. El dato venía en UTC y la hora local solo estaba en el texto, sin zona, así que no se registraba. Sin conocer la zona de la persona, no tenía con qué demostrar el error y dejó pasar la respuesta. Qué zona tenía el agente en ese laboratorio: desconocido.
+- **En Core:** toda hora de un texto lleva su zona, por ejemplo «06:22 (UTC-6)», y el dato va en esa misma zona.
+- **En el agente** (`src/server/written-sources.ts`): si una misma lectura da una fecha con hora sin zona y también ese instante con zona, de la diferencia sale la zona de la primera. Solo cuenta si los minutos coinciden y sale una sola zona posible; si no, no toca nada. Vale para cualquier conexión.
+- **Sigue sin revisarse:** una hora sin etiqueta, una zona por nombre, una lectura que solo trae la hora sin fecha, y dos horas que vienen en lecturas distintas.
+
+## Quién le debe a quién en una tarjeta (paquete 09, 2026-12-25)
+Ejecutado con pruebas en Core; sin instalar y sin ver con un modelo real. La lectura de bancos dice, junto al saldo de cada tarjeta, «la empresa le debe al banco», «el banco le debe a la empresa» o «sin adeudo». Antes decía solo «se deben».

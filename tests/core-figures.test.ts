@@ -48,6 +48,7 @@ test(
     const again =
       'That figure came from an earlier lookup in Fixture core, so it has to be looked up again. Should I do it now?';
     let link = 'activo';
+    let read: { text: string; at: string } | undefined;
     let steps: Step[] = [];
     let requests: string[] = [];
     let calls: string[] = [];
@@ -129,6 +130,21 @@ test(
           listTools: async () => ({ tools: [] }),
           callTool: async (_endpoint, _headers, tool) => {
             calls.push(tool);
+            if (read && tool === 'bancos_saldo')
+              return {
+                content: [
+                  { type: 'text', text: read.text },
+                  {
+                    type: 'text',
+                    text: JSON.stringify({
+                      solicitud_id: 'synthetic',
+                      estado: 'ok',
+                      datos: { saldo: '815328.00' },
+                      alcance: { consultado_en: read.at },
+                    }),
+                  },
+                ],
+              };
             const answer =
               link === 'activo'
                 ? {
@@ -319,6 +335,25 @@ test(
           'Noted: https://app.linking.mx/',
         ]);
         assert.deepEqual(own.replies, ['Noted: https://app.linking.mx/']);
+      });
+
+      await t.test('the local hour of a reading does not reach the person as UTC', async () => {
+        for (const [zone, at] of [
+          ['', '2026-12-25T12:22:57+00:00'],
+          [' (UTC-6)', '2026-12-25T06:22:57-06:00'],
+        ]) {
+          await fresh();
+          read = { text: `$815,328.00, consultado el 25/12/2026 06:22${zone}.`, at: at! };
+          const result = await ask('And the balance now?', [
+            { tool: 'bancos_saldo' },
+            'It is $815,328.00, consultado el 25/12/2026 06:22 (UTC).',
+          ]);
+          read = undefined;
+          assert.deepEqual(result.replies, [
+            'It is $815,328.00, consultado el 25/12/2026 06:22 (UTC-6).',
+          ]);
+          assert.doesNotMatch(previews, /\(UTC\)/);
+        }
       });
 
       // Nothing was read here, so every address the scripted model writes is invented.

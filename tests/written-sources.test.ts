@@ -109,6 +109,29 @@ test('a time keeps the zone its reading states', () => {
   }
 });
 
+test('a local time without a zone gets the one its own reading implies', () => {
+  const wrong = 'Consultado el 25/12/2026 06:22 (UTC).';
+  const right = 'Consultado el 25/12/2026 06:22 (UTC-6).';
+  const after = (...readings: string[]) => {
+    const sources = create();
+    for (const reading of readings) sources.learn(reading);
+    return sources.clean(wrong);
+  };
+  const data = '{"consultado_en":"2026-12-25T12:22:57+00:00"}';
+  assert.equal(after(`consultado el 25/12/2026 06:22. ${data}`), right);
+  assert.equal(after(`updated 2026-12-25 06:22:57 ${data}`), right);
+  assert.equal(after('consultado el 25/12/2026 06:22 (UTC-6).'), right);
+  for (const unclear of [
+    ['consultado el 25/12/2026 06:22.', data],
+    ['consultado el 24/12/2026 06:22. ' + data],
+    ['consultado el 25/12/2026 06:20. ' + data],
+    ['25/12/2026 06:22 ' + data + ' 2026-12-25T13:22:00+00:00'],
+    ['It opens at 06:22 UTC-6 there and 06:22 UTC+1 here'],
+    ['25/12/2026 06:22 UTC and 06:22 UTC-6'],
+  ])
+    assert.equal(after(...unclear), wrong);
+});
+
 test('the live text holds back an unread address and a wrong zone', () => {
   const sources = create();
   sources.learn('https://a.mx/b 2026-01-10T04:10:00-06:00');
