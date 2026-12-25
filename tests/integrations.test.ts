@@ -11765,6 +11765,8 @@ test(
       const coreTools = ['enlace_iniciar', 'enlace_estado'];
       let coreRequests = 0;
       let coreLink = 'activo';
+      let coreRelease = '0.6.1';
+      let coreDown = false;
       let denial = '';
       let toolsChanged!: (endpoint: string) => void;
       let entered!: () => void;
@@ -11805,7 +11807,15 @@ test(
           listTools: async (endpoint) => {
             if (endpoint === core.endpoint) {
               coreRequests += 1;
-              return { tools: coreTools.map((name) => ({ name, inputSchema: {} })) };
+              if (coreDown) throw new Error('Synthetic outage.');
+              await delay(0);
+              return {
+                tools: coreTools.map((name) => ({
+                  name,
+                  description: `${name} ${coreRelease}`,
+                  inputSchema: {},
+                })),
+              };
             }
             requests += 1;
             if (refresh) {
@@ -11897,6 +11907,25 @@ test(
       toolsChanged(core.endpoint);
       assert.deepEqual(await coreNames(), coreTools);
       assert.equal(coreRequests, 5);
+      assert.equal(requests, 2);
+      const coreTexts = async () =>
+        (await discovered.servers())
+          .find((server) => server.connectionId === core.id)
+          ?.tools.map(({ description }) => description?.split(' ')[1])
+          .join();
+      for (coreRelease of ['0.7.0', '0.6.1']) {
+        now += 6_000;
+        assert.deepEqual(
+          await Promise.all([coreTexts(), coreTexts()]),
+          Array(2).fill(coreTools.map(() => coreRelease).join()),
+        );
+      }
+      assert.equal(coreRequests, 7);
+      coreDown = true;
+      now += 6_000;
+      const kept = coreTools.map(() => '0.6.1').join();
+      assert.deepEqual(await Promise.all([coreTexts(), coreTexts()]), [kept, kept]);
+      coreDown = false;
       assert.equal(requests, 2);
       const coreState = async () => (await discovered.coreAccess(core.id, core.pathId))?.state;
       assert.equal(await coreState(), 'activo');

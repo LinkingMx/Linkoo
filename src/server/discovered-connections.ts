@@ -1245,6 +1245,8 @@ export async function createDiscoveredConnections(
   options.transport.onToolsChanged?.(forgetEndpoint);
   const linked = new Map<string, string>();
   const awaitsLink = (key: string) => unlinkedReasons.includes(linked.get(key) ?? '');
+  const listMs = (key: string) =>
+    linked.has(key) && catalogs.get(key)?.ready ? coreAccessMs : 20_000;
   const toolNames = ({ tools }: DiscoveredCatalog) => tools.map(({ name }) => name).join();
   function noteLink(key: string, tool: string, result: unknown) {
     const state = coreLinkState(tool, result);
@@ -1262,9 +1264,15 @@ export async function createDiscoveredConnections(
     signal?.throwIfAborted();
     const key = catalogKey(row, path);
     const awaitingLink = awaitsLink(key);
+    // Core's descriptions carry its rules: after an update or a rollback the old ones say something false.
+    const current = allowStale && linked.has(key);
     const cached = catalogs.get(key);
-    if (cached && Date.now() - cached.at < (awaitingLink ? awaitingLinkMs : catalogMs))
-      return allowStale && cached.ready ? cached.ready : cached.value;
+    if (cached && Date.now() - cached.at < (awaitingLink || current ? awaitingLinkMs : catalogMs))
+      return allowStale && cached.ready
+        ? current
+          ? cached.value.catch(() => cached.ready!)
+          : cached.ready
+        : cached.value;
     const value = (async () => {
       await assertBinding(row);
       signal?.throwIfAborted();
@@ -1332,7 +1340,7 @@ export async function createDiscoveredConnections(
         else catalogs.delete(key);
       },
     );
-    if (allowStale && entry.ready && !awaitingLink) return entry.ready;
+    if (allowStale && entry.ready && !current) return entry.ready;
     return cached && allowStale ? value.catch(() => cached.value) : value;
   }
   async function tokenFor(
@@ -1623,7 +1631,7 @@ export async function createDiscoveredConnections(
         row.paths.flatMap((path) =>
           path.kind === 'mcp'
             ? [
-                catalog(row, path, AbortSignal.timeout(20_000), true).then(
+                catalog(row, path, AbortSignal.timeout(listMs(catalogKey(row, path))), true).then(
                   ({ tools, instructions }): ConnectedMcpServer => ({
                     connectionId: row.id,
                     pathId: path.id,

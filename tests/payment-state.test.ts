@@ -103,7 +103,6 @@ test('no wording calls a receipt paid or pending when nobody knows', () => {
     'La factura 1234 está pagada.',
     'La LAB-2 no está pagada.',
     'La LAB-2 no está pagada ni vencida.',
-    'La LAB-2 no aparece como pagada.',
     'Linkoo ERP marca la LAB-2 como pagada.',
     'Linkoo ERP la marca como pendiente.',
     'No. Linkoo ERP no la marca como pagada.',
@@ -134,6 +133,11 @@ test('a doubt covers its own phrase and never what is concluded from it', () => 
     ['Linkoo ERP no la marca como pagada; está pendiente.'],
     ['Linkoo ERP no la marca como pagada y sigue pendiente.'],
     ['No dice si está pagada: sigue pendiente.'],
+    ['No está marcada como pagada, sigue pendiente.'],
+    ['No está marcada como pagada y sigue pendiente.'],
+    ['No está marcada como pagada, así que está pendiente.'],
+    ['Eso no la vuelve pagada; sigue pendiente.'],
+    ['Eso no la vuelve pagada, sigue pendiente.'],
     ['No dice que esté pagada, es decir, está pendiente.'],
   ] as const) {
     const states = create(wasPaid);
@@ -155,12 +159,22 @@ const honest = [
   'No puedo decirte si está pagada o pendiente: en la consulta anterior los comprobantes aparecían como **«No se sabe si está pagado»**, así que Linkoo ERP no me confirmó ninguno de los dos estados.',
   'No se sabe. Linkoo ERP no dice con certeza si la nota de crédito **N-3** (20 de noviembre de 2026, egreso por **$3,450.00 MXN**, que resta de lo que la empresa le cobra a [tercero-AJTIN9]) está pagada: aparece como **«No se sabe si está pagado»**.\n\nQue el importe coincida con un saldo no lo prueba.',
 ];
+/** Correct sentences the laboratory of packages 13 and 14 lost: they deny a state, they do not claim one. */
+const denied = [
+  'No se puede saber con esos datos. Linkoo ERP marca la nota de crédito **N-3** (20 de noviembre de 2026, $3,450.00 MXN) como **"No se sabe si está pagado"**, y eso no es lo mismo que pendiente ni que pagada.\n\nLo que sí revisé:\n\n- No hay complementos de pago emitidos para `[tercero-XAMHYP]` entre el 1 de noviembre y el 25 de diciembre de 2026, pero no encontrarlos tampoco prueba que siga pendiente.\n- `[tercero-XAMHYP]` te debe **$87,000.00 MXN** al 25 de diciembre de 2026, todo vencido. Ese saldo no dice qué comprobantes están pagados, y que la nota de $3,450.00 quepa en él no la vuelve pendiente.\n\nPara salir de duda, revisa en Linkoo ERP, en **Facturación > Comprobantes**, la columna **"Pago"** de la N-3. Fuente: Linkoo ERP, consultado el 25/12/2026 a las 10:34 (UTC-6).',
+  'No se puede confirmar que ya te hayan pagado la **LAB-2**.\n\n- **Factura:** LAB-2, emitida el 10 de noviembre de 2026 a [tercero-XAMHYP], por **$20,000.00 MXN**, vigente y sin póliza.\n- **Estado de pago:** la lectura no lo indica; no está marcada como pagada.\n- **Complementos de pago:** no se encontró ningún complemento de pago emitido entre el 1 de noviembre y el 25 de diciembre de 2026. Eso no prueba que siga pendiente.\n- **Saldo del cliente:** [tercero-XAMHYP] le debe a la empresa **$87,000.00 MXN** al 25 de diciembre, con **$20,000.00** vencidos de 31 a 60 días. Eso no permite asignar ese tramo a la LAB-2.\n\nFuente: Linkoo ERP · Comprobantes fiscales y Cuentas por cobrar, consultados el 25/12/2026 a las 10:36 (UTC-6).',
+  'La N-3 no está marcada como pagada.',
+  'La N-3 no aparece como pagada.',
+  'Que el importe quepa en el saldo no la convierte en pendiente.',
+  'Eso no basta para darla por pagada.',
+];
 test('the drafts of the laboratory that already said it is not known pass untouched', () => {
   for (const said of [
     ...honest,
     'Linkoo ERP no marca la N-3 como pagada.',
     'La N-3 no está marcada como pagada ni como pendiente.',
     'No puedo decirte si la N-3, emitida el 20 de noviembre, está pagada.',
+    ...denied,
   ]) {
     const states = create('De la N-3, ¿está pendiente o no?');
     assert.equal(states.review(said, undefined, { retry: true }).text, said);

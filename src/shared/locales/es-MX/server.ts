@@ -204,10 +204,10 @@ export const server: Record<string, string> = {
     'Facturado a clientes en {currency}, sin restar notas de crédito: {gross}. Notas de crédito: {notes} ({count}). Ya restadas: {net}.',
   'Invoiced by suppliers in {currency}, before credit notes: {gross}. Credit notes: {notes} ({count}). After subtracting them: {net}.':
     'Facturado por proveedores en {currency}, sin restar notas de crédito: {gross}. Notas de crédito: {notes} ({count}). Ya restadas: {net}.',
-  'The total receivable leaves out receipts without a calculated balance: {count}, issued for {amount} MXN. How much of that is still owed is not known.':
-    'El total por cobrar no incluye comprobantes sin saldo calculado: {count}, emitidos por {amount} MXN. No se sabe cuánto de eso se debe.',
-  'The total payable leaves out receipts without a calculated balance: {count}, issued for {amount} MXN. How much of that is still owed is not known.':
-    'El total por pagar no incluye comprobantes sin saldo calculado: {count}, emitidos por {amount} MXN. No se sabe cuánto de eso se debe.',
+  'The total receivable leaves out receipts without a calculated balance: {count}, issued for {amount}. How much of that is still owed is not known.':
+    'El total por cobrar no incluye comprobantes sin saldo calculado: {count}, emitidos por {amount}. No se sabe cuánto de eso se debe.',
+  'The total payable leaves out receipts without a calculated balance: {count}, issued for {amount}. How much of that is still owed is not known.':
+    'El total por pagar no incluye comprobantes sin saldo calculado: {count}, emitidos por {amount}. No se sabe cuánto de eso se debe.',
   'Linkoo ERP did not say whether the total receivable leaves out receipts without a calculated balance: it may be incomplete.':
     'Linkoo ERP no informó si el total por cobrar deja fuera comprobantes sin saldo calculado: puede estar incompleto.',
   'Linkoo ERP did not say whether the total payable leaves out receipts without a calculated balance: it may be incomplete.':
