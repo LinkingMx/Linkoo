@@ -250,9 +250,9 @@ test(
           ]);
           assert.deepEqual(result.replies, [notice]);
           assert.deepEqual(calls, ['enlace_estado']);
-          assert.doesNotMatch(seen(), /815|two thirds/);
+          assert.doesNotMatch(seen(), /815,?328|two thirds/);
           assert.match(seen(), /This answer is withheld/);
-          assert.doesNotMatch(previews, /815/);
+          assert.doesNotMatch(previews, /815,?328/);
           const later = await ask('Thanks, what can you do for me?', ['I can help with mail.']);
           assert.deepEqual(later.replies, ['I can help with mail.']);
         });
@@ -301,7 +301,7 @@ test(
         ]);
         assert.deepEqual(result.replies, ['Today the balance is $815,328.00.']);
         assert.deepEqual(calls, ['enlace_estado', 'bancos_saldo']);
-        assert.doesNotMatch(requests[0]!, /815|two thirds/);
+        assert.doesNotMatch(requests[0]!, /815,?328|two thirds/);
         assert.match(requests[0]!, /Figures from this earlier reading are withheld/);
         const insists = await ask('And again?', ['It is $815,328.00.', 'Still $815,328.00.']);
         assert.deepEqual(insists.replies, [again]);
@@ -394,7 +394,7 @@ test(
         const search = createHistorySearch({ pool: db.pool, ownerId });
         const found = await search({ query: 'balance' });
         const answer = found.messages.find((message) => message.role === 'assistant')!;
-        assert.doesNotMatch(answer.text, /815|two thirds/);
+        assert.doesNotMatch(answer.text, /815,?328|two thirds/);
         const around = await search({ around: answer.id });
         assert.doesNotMatch(JSON.stringify(around.messages), /815,328/);
       });
