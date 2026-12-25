@@ -8,7 +8,8 @@ import {
 
 export function currentUserTime(timeZone: string | undefined, now = new Date()) {
   const utc = `Current UTC time: ${now.toISOString()}.`;
-  if (!timeZone) return `${utc} User time zone: unknown, so ask before relying on local time.`;
+  if (!timeZone)
+    return `${utc} User time zone: unknown, so ask before relying on local time and give a time only with the offset its source states.`;
   const local = localTimestamp(timeZone, now);
   return `Current local time: ${local}. User time zone: ${timeZone}.`;
 }

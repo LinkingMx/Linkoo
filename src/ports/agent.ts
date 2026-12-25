@@ -143,6 +143,8 @@ export interface RuntimeContext {
     audioCaption?: string;
     attachments?: MessageAttachment[];
   };
+  /** Called with what a tool gave the model, before it is wrapped as untrusted data. */
+  onRead?: (tool: string, params: unknown, text: string) => void;
   history: Array<{
     role: string;
     text: string;
@@ -446,6 +448,7 @@ export const messageFailures = [
   'empty_message',
   'pick_with_final',
   'stale_figure',
+  'unread_link',
   'delivery',
 ] as const;
 export type MessageFailure = (typeof messageFailures)[number];

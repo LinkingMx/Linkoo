@@ -17,7 +17,7 @@ Interfaz completa en español latinoamericano (~2,900 textos), liberada el 2026-
 - `tests/i18n.test.ts` falla si un texto envuelto no tiene traducción.
 
 ## Regla de oro
-Solo se traduce lo que se **muestra**. Lo que el código compara, guarda, parsea o manda al modelo queda en inglés: títulos y verbos de aprobación, respuestas `Approve`/`Cancel`, `Continue`, encabezados de importación de memoria, etiquetas de secciones de ajustes (como id) y prompts del modelo. Las aprobaciones siguen exigiendo el botón; la voz o un "sí" no aprueba.
+Solo se traduce lo que se **muestra**. Lo que el código compara, guarda, parsea o manda al modelo queda en inglés: títulos y verbos de aprobación, respuestas `Approve`/`Cancel`, encabezados de importación de memoria, etiquetas de secciones de ajustes (como id) y prompts del modelo. Las aprobaciones siguen exigiendo el botón; la voz o un "sí" no aprueba.
 
 ## Glosario
 Ajustes, Bóveda, Programaciones, Habilidades, Accesos (logins), Sobre ti, Aprendizajes, Descartados (let go), Falla (bug), Registros de diagnóstico (traces), Aprobar / Rechazar. Trato de tú.
@@ -43,7 +43,14 @@ El primer mensaje del chat (`welcomeGreeting` en `src/server/onboarding-suggesti
 - Las ideas se guardan en el idioma en que se crearon: al tocar una, se manda ese mismo texto.
 - Género: el modelo dijo «que tienes que teclear tú misma». La frase no era nuestra. Ahora se le indica no suponer el género de nadie (`neutralWording` en `src/shared/conversation-style.ts`).
 - Estado: ejecutado con pruebas y modelo simulado; instalado en el Nod (ejecutado por Santi, 2026-12-25). Falta ver la redacción con un modelo real: la indicación reduce el riesgo, no lo elimina.
-- Sigue en inglés: la ventana de configuración de la app de escritorio (`desktop/ui/setup.tsx`), que no usa el diccionario. Ver [[Pendientes]].
+
+## Primer arranque de la app de escritorio (paquete 07, 2026-12-25)
+Ejecutado con pruebas y ventana simulada; sin ver en la app real. No instalado.
+- La primera configuración, la conexión a un servidor y el reporte de fallas de arranque salen en español cuando el sistema está en español (`es` o `es-*`). En los demás idiomas siguen en inglés. El idioma sale del sistema porque ahí todavía no hay servidor que mande `NOD_LOCALE` (`desktop/ui/locale.ts`).
+- Textos en `src/shared/locales/es-MX/desktop.ts`. `tests/i18n.test.ts` ya revisa también `desktop/ui`.
+- El botón de reintento del chat manda «Continuar» en lugar de `Continue`. Se revisó el servidor, el motor y las pruebas: nada compara ese texto (inspeccionado).
+- Siguen en inglés: los menús, diálogos y avisos propios del sistema (`desktop/main`), los mensajes con código técnico variable y los errores muy técnicos del Runtime.
+- Por revisar: nada en `desktop/` pasa `NOD_LOCALE` al motor local (inspeccionado), así que la app instalada en modo local probablemente siga en inglés después de esta pantalla. Ver [[Pendientes]].
 
 ## Límites conocidos
 Títulos de aprobación generados por apps conectadas o por el modelo siguen en inglés (solo se traduce el verbo del botón); páginas nuevas de upstream requieren traducción al actualizar; `docs/` sigue en inglés. Ver [[Pendientes]].

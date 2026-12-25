@@ -24,7 +24,7 @@ import {
 import { logFailure } from './failure-log.ts';
 import { cancelTurnOperations } from './turn-cancellation.ts';
 import { modelFailureAdvice, modelFailureReason } from '../shared/model-quota.ts';
-import { appPages } from '../shared/app-links.ts';
+import { appPages, publicOrigin } from '../shared/app-links.ts';
 import { errorCode } from '../shared/error-code.ts';
 import { loopbackHost } from '../shared/loopback.ts';
 import { pendingAnswerChoicesSql } from './answer-choices.ts';
@@ -47,6 +47,7 @@ import {
 } from './turn-chain.ts';
 import { dataRoot, databaseUrl, ownerId } from './config.ts';
 import { createCoreGuard, startsCoreLink, type CoreAccess } from './core-figures.ts';
+import { createWrittenSources, spokenAddresses } from './written-sources.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
 import {
@@ -2573,6 +2574,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     return next;
   };
   let core: Awaited<ReturnType<typeof createCoreGuard>> | undefined;
+  let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
     text: string,
     attachments: Artifact[] = [],
@@ -2584,6 +2586,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   ) => {
     const source = text;
     if (core) ({ text, presentation } = await core.review(text, presentation, { retry }));
+    if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
     const postedFor = sourceMessageId;
     let plain = !attachments.length && !presentation;
     const created = new Map<string, Artifact>();
@@ -2755,6 +2758,15 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     });
     core = guard;
     if (turn.source === 'schedule') guard.hear(turn.prompt);
+    const sources = createWrittenSources({
+      threadId,
+      timeZone: loaded.context.timeZone,
+      origin: publicOrigin(),
+    });
+    written = sources;
+    sources.learn(loaded.context);
+    if (turn.source !== 'task') sources.learn(String(turn.prompt ?? ''));
+    sources.learn(await spokenAddresses(pool, ownerId, threadId));
     const { nod } = loaded.context.conversationLanguage;
     if (nod) nod.text = guard.sample(nod.text);
     const contextRestart = [loaded.context.contextRestart, guard.restart].filter(Boolean).join(' ');
@@ -2793,6 +2805,11 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       }
     }
     await guard.look([loaded.replyTo?.turnId, ...loaded.history.map((row) => row.turnId)]);
+    const pictures = (files: StoredAttachment[]) => {
+      if (files.some((file) => /^(?:image\/|application\/pdf)/.test(file.mimeType ?? '')))
+        sources.picture();
+    };
+    pictures(loaded.uploads);
     let voice = loaded.voice;
     let ownerMessage = turn.source === 'user';
     const stagedFiles = new Map<string, string>();
@@ -3020,6 +3037,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       ...(loaded.audioCaption !== undefined ? { audioCaption: loaded.audioCaption } : {}),
       replyTo: loaded.replyTo && describeReply(loaded.replyTo),
       history: loaded.history.map((row) => guard.withhold(describe(row))),
+      onRead: sources.read,
       workspacePath,
       signal,
       attachments,
@@ -3040,7 +3058,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         });
       },
       delta: (text, streamId, done) => {
-        if (streamId && !guard.previews(text)) held.add(streamId);
+        if (streamId && !(guard.previews(text) && sources.previews(streamId, text)))
+          held.add(streamId);
         if (streamId && held.has(streamId) && !done) return;
         if (!signal.aborted && !turn.background && turn.channel === 'web')
           delta({ ownerId, channel: turn.channel, threadId, turnId, text, streamId, done });
@@ -3211,6 +3230,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                 ownerMessage = true;
                 guard.hear(message.text);
                 guard.hear(loadedMessage.audioCaption);
+                sources.learn([message.text, loadedMessage.audioCaption]);
+                pictures(uploads);
                 messages.push({
                   ...message,
                   ...(loadedMessage.audioCaption !== undefined
@@ -3234,7 +3255,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             'Not recorded: this repeats a figure from an earlier lookup. Look it up again in this turn first.',
           );
         explicitAudio = true;
-        const audio = await fenced(() => dependencies.speech.synthesize(text, signal))();
+        const spoken = sources.clean(text);
+        const audio = await fenced(() => dependencies.speech.synthesize(spoken, signal))();
         return attach(audio.bytes, audio.fileName, audio.mimeType);
       },
       publish: async (path, name) => {
@@ -3294,9 +3316,12 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       const reviewed = await guard.review(result.message, result.presentation, {
         choices: result.answerChoices,
       });
-      result.message = reviewed.text;
-      result.presentation = reviewed.presentation;
-      if (reviewed.blocked) result.answerChoices = undefined;
+      const kept = sources.review(reviewed.text, reviewed.presentation, {
+        choices: reviewed.blocked ? undefined : result.answerChoices,
+      });
+      result.message = kept.text;
+      result.presentation = kept.presentation;
+      result.answerChoices = kept.choices;
     }
     if (taskContext && result.status === 'succeeded' && result.result)
       await post(result.result, shared.splice(0));
@@ -3304,7 +3329,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (taskContext && result.completed)
       await dependencies.settleTask?.(
         ref,
-        guard.blocked(result.completed) ? (replies.at(-1)?.text ?? '') : result.completed,
+        guard.blocked(result.completed)
+          ? (replies.at(-1)?.text ?? '')
+          : sources.clean(result.completed),
         finishMessageId,
       );
     else if (taskContext && result.status === 'succeeded' && finishMessageId)

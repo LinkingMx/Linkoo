@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FeedbackReceipt, StartupFeedbackContext } from '../../src/shared/feedback';
 import { feedbackLimits } from '../../src/shared/feedback';
+import { t, tc } from '../../src/shared/i18n';
 import { Button, Dialog, DialogContent, DialogTitle } from '../../src/web/components/ui';
 import './feedback.css';
 
@@ -78,7 +79,7 @@ export function StartupFeedback({
       await action();
     } catch (cause) {
       if (active.current)
-        setError(cause instanceof Error ? cause.message : 'The report action failed.');
+        setError(cause instanceof Error ? t(cause.message) : t('The report action failed.'));
     } finally {
       pending.current = false;
       if (active.current) setBusy(false);
@@ -101,29 +102,31 @@ export function StartupFeedback({
       }}
     >
       <DialogContent className="startup-feedback" aria-describedby={undefined} aria-busy={busy}>
-        <DialogTitle>Report a startup bug</DialogTitle>
-        <p>Linkoo can send this report while its background service is stopped.</p>
+        <DialogTitle>{t('Report a startup bug')}</DialogTitle>
+        <p>{t('Linkoo can send this report while its background service is stopped.')}</p>
         {context && (
           <p>
-            Recipient:{' '}
+            {t('Recipient:')}{' '}
             <strong>
               {context.recipient === 'n8n'
-                ? 'The Nod team at n8n'
-                : context.recipient || 'Reports are turned off'}
+                ? t('The Nod team at n8n')
+                : context.recipient || t('Reports are turned off')}
             </strong>
             .
           </p>
         )}
         {context?.recovery && (
           <p role="alert">
-            {context.recovery.message}{' '}
+            {t(context.recovery.message)}{' '}
             {context.recovery.canPreserve &&
-              'The previous report may already have been sent. Starting a new report can create a duplicate. Linkoo will first keep a local copy of the unreadable saved status.'}
+              t(
+                'The previous report may already have been sent. Starting a new report can create a duplicate. Linkoo will first keep a local copy of the unreadable saved status.',
+              )}
           </p>
         )}
         {!receipt && (
           <>
-            <label htmlFor="startup-feedback-text">What happened?</label>
+            <label htmlFor="startup-feedback-text">{t('What happened?')}</label>
             <textarea
               id="startup-feedback-text"
               rows={4}
@@ -145,25 +148,26 @@ export function StartupFeedback({
                   setReview(undefined);
                 }}
               />
-              Include startup report
+              {t('Include startup report')}
             </label>
             <p>
-              The startup report includes technical states, counts and error codes. It omits log
-              text and personal details. Review it before sending. Chat and app content are not
-              collected.
+              {t(
+                'The startup report includes technical states, counts and error codes. It omits log text and personal details. Review it before sending. Chat and app content are not collected.',
+              )}
             </p>
             {review?.content && (
               <>
-                <label htmlFor="startup-feedback-report">Exact report attachment</label>
+                <label htmlFor="startup-feedback-report">{t('Exact report attachment')}</label>
                 <textarea id="startup-feedback-report" rows={12} readOnly value={review.content} />
               </>
             )}
             {review && (
               <p>
                 {review.content
-                  ? 'Check your description and the report.'
-                  : 'Check your description.'}{' '}
-                Only <strong>Send report</strong> sends {review.content ? 'them' : 'it'}.
+                  ? t('Check your description and the report.')
+                  : t('Check your description.')}{' '}
+                {tc('report review', 'Only')} <strong>{t('Send report')}</strong>{' '}
+                {review.content ? t('sends them.') : t('sends it.')}
               </p>
             )}
           </>
@@ -171,22 +175,25 @@ export function StartupFeedback({
         {receipt && (
           <p role="status">
             {receipt.status === 'submitted'
-              ? 'Your report was sent.'
+              ? t('Your report was sent.')
               : receipt.status === 'partial'
-                ? 'Sent without the diagnostic report.'
+                ? t('Sent without the diagnostic report.')
                 : receipt.status === 'rejected'
-                  ? `The collector rejected the report${httpStatus}. ${receipt.message || 'You can edit it and try again.'}`
-                  : `The send result is unknown${httpStatus}. Check its status before sending another report.`}
+                  ? `${t('The collector rejected the report{status}.', { status: httpStatus })} ${receipt.message ? t(receipt.message) : t('You can edit it and try again.')}`
+                  : t(
+                      'The send result is unknown{status}. Check its status before sending another report.',
+                      { status: httpStatus },
+                    )}
           </p>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="startup-feedback-actions">
           <Button type="button" variant="outline" disabled={busy} onClick={close}>
-            Close
+            {t('Close')}
           </Button>
           {(!context || context.recovery) && !busy && (
             <Button type="button" onClick={() => void run(loadContext)}>
-              {context?.recovery ? 'Retry saved status' : 'Try again'}
+              {context?.recovery ? t('Retry saved status') : t('Try again')}
             </Button>
           )}
           {context?.recovery?.canPreserve && (
@@ -200,7 +207,7 @@ export function StartupFeedback({
                 })
               }
             >
-              Start a new report
+              {t('Start a new report')}
             </Button>
           )}
           {receipt?.status === 'partial' && receipt.canRetryAttachments && (
@@ -223,7 +230,7 @@ export function StartupFeedback({
                 })
               }
             >
-              Send the report again
+              {t('Send the report again')}
             </Button>
           )}
           {(receipt?.status === 'unknown' || receipt?.status === 'partial') && (
@@ -238,13 +245,15 @@ export function StartupFeedback({
                     if (active.current) setReceipt(value);
                   } else if (!(await reconcileAttempt(id))) {
                     throw new Error(
-                      'The saved status belongs to a different report. This report is still unknown.',
+                      t(
+                        'The saved status belongs to a different report. This report is still unknown.',
+                      ),
                     );
                   }
                 })
               }
             >
-              Check status
+              {t('Check status')}
             </Button>
           )}
           {receipt?.status === 'rejected' && (
@@ -256,7 +265,7 @@ export function StartupFeedback({
                 setReview(undefined);
               }}
             >
-              Edit report
+              {t('Edit report')}
             </Button>
           )}
           {(receipt?.status === 'submitted' || receipt?.status === 'partial') && (
@@ -269,7 +278,7 @@ export function StartupFeedback({
                 setFeedback('');
               }}
             >
-              New report
+              {t('New report')}
             </Button>
           )}
           {!receipt && !review && (
@@ -286,7 +295,7 @@ export function StartupFeedback({
                 })
               }
             >
-              {busy ? 'Preparing…' : 'Review'}
+              {busy ? t('Preparing…') : t('Review')}
             </Button>
           )}
           {!receipt && review && (
@@ -309,7 +318,7 @@ export function StartupFeedback({
                 })
               }
             >
-              {busy ? 'Sending…' : 'Send report'}
+              {busy ? t('Sending…') : t('Send report')}
             </Button>
           )}
         </div>

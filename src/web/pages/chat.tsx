@@ -2546,7 +2546,7 @@ export function Chat({
                 state.configuration.llmReady
                   ? () => {
                       void send(
-                        'Continue',
+                        t('Continue'),
                         [],
                         { id: message.id, role: 'assistant', text: message.text },
                         'composer',

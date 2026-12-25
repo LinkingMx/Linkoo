@@ -45,7 +45,7 @@ test('extracts literal translation keys', () => {
 
 test('every wrapped string has a Latin-American Spanish translation', async () => {
   const missing = new Set<string>();
-  for (const file of await sources('src'))
+  for (const file of [...(await sources('src')), ...(await sources('desktop/ui'))])
     for (const key of translationKeys(await readFile(file, 'utf8')))
       if (!(key in esMX)) missing.add(key);
   assert.deepEqual([...missing].sort(), []);

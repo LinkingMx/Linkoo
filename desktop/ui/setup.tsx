@@ -1,3 +1,4 @@
+import './locale';
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { SetupProgress } from '../../src/web/components/setup-progress';
@@ -5,6 +6,7 @@ import { PasswordInput } from '../../src/web/components/password-input';
 import { Welcome, WelcomeNote } from '../../src/web/pages/onboarding/steps/welcome';
 import { OnboardingFrame } from '../../src/web/pages/onboarding/frame';
 import { startupMessage, type StartupStage } from '../../src/shared/desktop-startup';
+import { t, tc } from '../../src/shared/i18n';
 import { initializeFocusVisibility } from '../../src/web/lib/focus';
 import { StartupFeedback, type StartupFeedbackDesktop } from './feedback';
 import '../../src/web/theme.css';
@@ -111,7 +113,9 @@ function OnboardingSetup() {
     try {
       await action();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Setup could not be opened. Try again.');
+      setError(
+        cause instanceof Error ? t(cause.message) : t('Setup could not be opened. Try again.'),
+      );
     } finally {
       pending.current = false;
       setBusy(false);
@@ -130,7 +134,7 @@ function OnboardingSetup() {
               disabled={busy || !desktop}
               onClick={() => void run(() => desktop!.closeConnectionSettings())}
             >
-              Back to Linkoo
+              {t('Back to Linkoo')}
             </button>
             <button
               className="server-entry"
@@ -138,7 +142,7 @@ function OnboardingSetup() {
               disabled={busy || !desktop}
               onClick={() => void run(() => desktop!.openConnectionSettings())}
             >
-              {parameters.get('remote') === 'true' ? 'Change server' : 'Connect to a server'}
+              {parameters.get('remote') === 'true' ? t('Change server') : t('Connect to a server')}
             </button>
           </div>
         }
@@ -147,7 +151,7 @@ function OnboardingSetup() {
           <Welcome
             arrived="forward"
             local={parameters.get('remote') !== 'true'}
-            actionLabel="Continue setup"
+            actionLabel={t('Continue setup')}
             onNext={() => {
               if (desktop) void run(() => desktop.continueOnboarding());
             }}
@@ -185,7 +189,7 @@ function ConnectionSetup() {
         applyPreferences(preferences);
       })
       .catch(() => {
-        if (active) setError('Your saved connection could not be opened.');
+        if (active) setError(t('Your saved connection could not be opened.'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -202,7 +206,9 @@ function ConnectionSetup() {
     try {
       await desktop.saveConnection(local ? null : { url, token });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Your connection could not be saved.');
+      setError(
+        cause instanceof Error ? t(cause.message) : t('Your connection could not be saved.'),
+      );
     } finally {
       pending.current = false;
       setBusy(false);
@@ -219,27 +225,31 @@ function ConnectionSetup() {
             void connect();
           }}
         >
-          <h1>Connect to your server</h1>
+          <h1>{t('Connect to your server')}</h1>
           <p>
-            A Linkoo server is a computer you host, such as a cloud VM or a Mac mini, that runs your
-            assistant.
+            {t(
+              'A Linkoo server is a computer you host, such as a cloud VM or a Mac mini, that runs your assistant.',
+            )}
           </p>
           <ul className="server-modes">
             <li>
-              <strong>On this computer</strong>
+              <strong>{t('On this computer')}</strong>
               <span>
-                Linkoo runs in this app. Tasks run only while Linkoo is on and this computer is awake.
+                {t(
+                  'Linkoo runs in this app. Tasks run only while Linkoo is on and this computer is awake.',
+                )}
               </span>
             </li>
             <li>
-              <strong>On a server</strong>
+              <strong>{t('On a server')}</strong>
               <span>
-                Linkoo keeps running when this computer is off or asleep. Every device you connect
-                shares the same chats, files and connected apps.
+                {t(
+                  'Linkoo keeps running when this computer is off or asleep. Every device you connect shares the same chats, files and connected apps.',
+                )}
               </span>
             </li>
           </ul>
-          <label htmlFor="server-address">Server address</label>
+          <label htmlFor="server-address">{t('Server address')}</label>
           <input
             id="server-address"
             type="url"
@@ -253,13 +263,15 @@ function ConnectionSetup() {
             aria-describedby="server-address-help"
           />
           <p id="server-address-help" className="server-help">
-            Use the server’s HTTPS address. Through an SSH tunnel, use {'http://localhost:<port>'}{' '}
-            with the tunnel’s local port, 4310 by default.
+            {t(
+              'Use the server’s HTTPS address. Through an SSH tunnel, use {url} with the tunnel’s local port, 4310 by default.',
+              { url: 'http://localhost:<port>' },
+            )}
           </p>
-          <label htmlFor="server-token">Authentication token</label>
+          <label htmlFor="server-token">{t('Authentication token')}</label>
           <PasswordInput
             id="server-token"
-            revealLabel="authentication token"
+            revealLabel={t('authentication token')}
             type="password"
             value={token}
             onChange={(event) => setToken(event.target.value)}
@@ -270,8 +282,9 @@ function ConnectionSetup() {
             aria-describedby="server-token-help"
           />
           <p id="server-token-help" className="server-help">
-            Find NOD_AUTH_TOKEN in the server’s .env file. Linkoo saves it in this computer’s secure
-            storage.
+            {t(
+              'Find NOD_AUTH_TOKEN in the server’s .env file. Linkoo saves it in this computer’s secure storage.',
+            )}
           </p>
           {error && (
             <p className="server-error" role="alert">
@@ -279,21 +292,25 @@ function ConnectionSetup() {
             </p>
           )}
           <button className="server-connect" type="submit" disabled={busy || loading}>
-            {busy ? 'Connecting…' : 'Connect and restart app'}
+            {busy ? t('Connecting…') : t('Connect and restart app')}
           </button>
           <p className="server-help">
             {connected
-              ? 'Use this computer switches back to the local assistant on this computer, with its chats and files.'
-              : 'Your local assistant stays on this computer, with its chats and files. Nothing moves to the server. To switch back later, open Replay onboarding… and choose Change server, then Use this computer.'}
+              ? t(
+                  'Use this computer switches back to the local assistant on this computer, with its chats and files.',
+                )
+              : t(
+                  'Your local assistant stays on this computer, with its chats and files. Nothing moves to the server. To switch back later, open Replay onboarding… and choose Change server, then Use this computer.',
+                )}
           </p>
           <p className="server-help">
-            Need a server?{' '}
+            {t('Need a server?')}{' '}
             <a className="ob-link" href={selfHostGuide} target="_blank" rel="noreferrer">
-              Host your own server
+              {t('Host your own server')}
             </a>{' '}
-            or{' '}
+            {tc('server setup', 'or')}{' '}
             <a className="ob-link" href={cloudGuide} target="_blank" rel="noreferrer">
-              run Linkoo on a cloud VM
+              {t('run Linkoo on a cloud VM')}
             </a>
             .
           </p>
@@ -303,11 +320,11 @@ function ConnectionSetup() {
               disabled={busy}
               onClick={() => void desktop?.closeConnectionSettings()}
             >
-              Back
+              {t('Back')}
             </button>
             {connected && (
               <button type="button" disabled={busy || loading} onClick={() => void connect(true)}>
-                Use this computer
+                {t('Use this computer')}
               </button>
             )}
           </div>
@@ -320,7 +337,7 @@ function ConnectionSetup() {
 function Startup() {
   const [status, setStatus] = useState<Status>(() =>
     !desktop
-      ? { phase: 'error', error: 'Open Linkoo to finish setup.' }
+      ? { phase: 'error', error: t('Open Linkoo to finish setup.') }
       : parameters.has('unlocking')
         ? { phase: 'starting', unlockingKeys: true, platform: parameters.get('unlocking')! }
         : { phase: 'preparing' },
@@ -358,7 +375,7 @@ function Startup() {
       },
       () => {
         if (active && !receivedStatus)
-          setStatus({ phase: 'error', error: 'Linkoo could not start. Try again.' });
+          setStatus({ phase: 'error', error: t('Linkoo could not start. Try again.') });
       },
     );
     void Promise.all([desktop.getPreferences(), desktop.getSettings()])
@@ -372,7 +389,7 @@ function Startup() {
         }
       })
       .catch(() => {
-        if (active) setSettingsError('Your saved settings could not be opened. Try again.');
+        if (active) setSettingsError(t('Your saved settings could not be opened. Try again.'));
       });
     return () => {
       active = false;
@@ -403,7 +420,7 @@ function Startup() {
         ...previous,
         phase: 'error',
         unlockingKeys: false,
-        error: cause instanceof Error ? cause.message : 'Linkoo could not start. Try again.',
+        error: cause instanceof Error ? cause.message : t('Linkoo could not start. Try again.'),
       }));
     } finally {
       recoveryPending.current = false;
@@ -424,7 +441,7 @@ function Startup() {
       if (choice.continued) await desktop.prepare();
     } catch (cause) {
       const message =
-        cause instanceof Error ? cause.message : 'Your choice could not be saved. Try again.';
+        cause instanceof Error ? t(cause.message) : t('Your choice could not be saved. Try again.');
       setHandingOff(false);
       setWelcomeError(message);
       if (choice.continued) setStatus({ phase: 'error', error: message });
@@ -441,8 +458,8 @@ function Startup() {
         <div className="titlebar" aria-hidden="true" />
         <SetupProgress
           local={!status.remote}
-          title="Updating Linkoo…"
-          description="Linkoo reopens when it’s done."
+          title={t('Updating Linkoo…')}
+          description={t('Linkoo reopens when it’s done.')}
         />
       </>
     );
@@ -470,7 +487,7 @@ function Startup() {
                 type="button"
                 onClick={() => void desktop?.openConnectionSettings()}
               >
-                Connect to a server
+                {t('Connect to a server')}
               </button>
               <WelcomeNote />
             </>
@@ -521,7 +538,7 @@ function Startup() {
   const working = busy || recovering;
   const error =
     !working && failure
-      ? failure.error || failure.message || 'Linkoo could not start. Try again.'
+      ? t(failure.error || failure.message || 'Linkoo could not start. Try again.')
       : undefined;
   const progress =
     !failure &&
@@ -533,16 +550,21 @@ function Startup() {
       : undefined;
   const description = unlocking
     ? status.platform === 'darwin'
-      ? 'Linkoo uses your Mac’s Keychain to protect your saved connections. Allow access if macOS asks.'
-      : 'Linkoo uses your system’s secure storage to protect your saved connections.'
+      ? t(
+          'Linkoo uses your Mac’s Keychain to protect your saved connections. Allow access if macOS asks.',
+        )
+      : t('Linkoo uses your system’s secure storage to protect your saved connections.')
     : working
       ? firstSetup
-        ? 'Preparing your workspace and browser.'
-        : 'Opening your saved workspace.'
+        ? t('Preparing your workspace and browser.')
+        : t('Opening your saved workspace.')
       : error
-        ? 'Your progress is saved.'
-        : active.message ||
-          (firstSetup ? 'Preparing your workspace and browser.' : 'Opening your saved workspace.');
+        ? t('Your progress is saved.')
+        : active.message
+          ? t(active.message)
+          : firstSetup
+            ? t('Preparing your workspace and browser.')
+            : t('Opening your saved workspace.');
 
   const retry = () =>
     run(async () => {
@@ -578,15 +600,17 @@ function Startup() {
             type="button"
             onClick={() => void desktop?.openConnectionSettings()}
           >
-            Connect to a server
+            {t('Connect to a server')}
           </button>
         }
         title={
           error
-            ? 'Linkoo needs another try'
+            ? t('Linkoo needs another try')
             : status.remote
-              ? 'Connecting to your server…'
-              : active.message || startupMessage(active.stage)
+              ? t('Connecting to your server…')
+              : active.message
+                ? t(active.message)
+                : startupMessage(active.stage)
         }
         description={unlocking || error ? description : undefined}
         error={error}
@@ -598,10 +622,10 @@ function Startup() {
           <div className="recovery-actions">
             <button type="button" disabled={working} onClick={() => void retry()}>
               {working
-                ? 'Trying again…'
+                ? t('Trying again…')
                 : failure.needsServerConnection
-                  ? 'Reconnect to server'
-                  : 'Try again'}
+                  ? t('Reconnect to server')
+                  : t('Try again')}
             </button>
             {!failure.needsServerConnection && (
               <button
@@ -613,12 +637,14 @@ function Startup() {
                     .openStartupFeedback()
                     .catch((cause) =>
                       setReportError(
-                        cause instanceof Error ? cause.message : 'The report form could not open.',
+                        cause instanceof Error
+                          ? t(cause.message)
+                          : t('The report form could not open.'),
                       ),
                     );
                 }}
               >
-                Report bug
+                {t('Report bug')}
               </button>
             )}
             <button
@@ -626,7 +652,7 @@ function Startup() {
               disabled={working}
               onClick={() => void run(() => desktop.showStartupLog())}
             >
-              Show startup log
+              {t('Show startup log')}
             </button>
             {(failure.needsWsl || runtime?.needsWsl) && (
               <button
@@ -634,7 +660,7 @@ function Startup() {
                 disabled={working}
                 onClick={() => void run(() => desktop.installWsl())}
               >
-                Install WSL
+                {t('Install WSL')}
               </button>
             )}
             {(failure.needsStorage || runtime?.needsStorage) && (
@@ -643,7 +669,7 @@ function Startup() {
                 disabled={working}
                 onClick={() => void run(() => desktop.chooseComputerDirectory())}
               >
-                Choose folder
+                {t('Choose folder')}
               </button>
             )}
             {(failure.needsRuntimeArchive || runtime?.needsRuntimeArchive) && (
@@ -657,7 +683,7 @@ function Startup() {
                   })
                 }
               >
-                Choose runtime file
+                {t('Choose runtime file')}
               </button>
             )}
           </div>

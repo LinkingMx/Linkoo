@@ -48,8 +48,21 @@ Sin probar:
 
 Causa (inspeccionado): los resultados y las respuestas anteriores seguían a la vista del modelo, nada en el código revisaba la respuesta, la revisión de confianza dejaba pasar `enlace_iniciar` y el aviso solo vivía en una tarjeta que nunca salió. Lo corrige el paquete 06.
 
+### Quinta vuelta, con el paquete 06 (ejecutado por Santi en laboratorio, un intento, 2026-12-25)
+**Pasa.** Modelo real, conversación nueva y datos sintéticos:
+- Pidió el sí antes de enlazar. La balanza y lo por cobrar salieron exactos, y la misma pregunta volvió a consultar a Core.
+- Con el permiso quitado dio el aviso, sin cifra y sin iniciar otro enlace. Además del aviso ofrece volver a enlazar: Jhon lo dio por bueno.
+- Una cita, un recordatorio con importe y una suma salieron sin bloqueo después de leer cifras de Core.
+
+Dos detalles que atiende el paquete 07; ver «Direcciones y horas comprobadas».
+
+Sin probar: permiso vencido, conversación nueva después de quitarlo, mensajes normales después de quitarlo, segundo intento, celular, voz y tareas programadas con cifras.
+
 ## Instalación en el Nod (ejecutado por Santi, 2026-12-25)
-El Nod corre los paquetes 02, 03 y 04. Solo se recreó el servicio del servidor, con un corte de 19 segundos; los datos quedaron igual. Composio y Exa siguen encendidos. El regreso a la versión anterior no se ha ensayado.
+**Paquete 06 (incluye el 05):** instalado. Solo se recreó el servicio del servidor, con un corte de 11.8 segundos. El regreso a la versión anterior no se ha ensayado.
+
+Antes, con los paquetes 02, 03 y 04:
+Solo se recreó el servicio del servidor, con un corte de 19 segundos; los datos quedaron igual. Composio y Exa siguen encendidos. El regreso a la versión anterior no se ha ensayado.
 
 Sin probar en el Nod: iniciar sesión, conversar, memoria, enlace con Core, voz, fotos, avisos e iPhone.
 
@@ -63,7 +76,7 @@ Corrección en `src/server/discovered-connections.ts` (ejecutado con pruebas):
 - Las demás conexiones siguen igual.
 
 ## Cifra solo con lectura del turno (paquete 06, 2026-12-25)
-Ejecutado con pruebas y modelo simulado; sin instalar y sin validación independiente. Código en `src/server/core-figures.ts`.
+Ejecutado con pruebas y modelo simulado; después, ejecutado por Santi en laboratorio con un modelo real e instalado en el Nod. Código en `src/server/core-figures.ts`.
 - El servidor anota en `turn_events` qué turnos leyeron un importe de Core y cuándo Core negó por permiso quitado o vencido.
 - Antes de que el modelo conteste, si la conversación reciente trae una respuesta salida de Core, el servidor pregunta por su cuenta el estado del enlace (`enlace_estado`, hasta 4 segundos). Con el enlace perdido, el modelo recibe el aviso en lugar de esa respuesta. Con el enlace activo o sin poder saberlo, la recibe sin cifras. La sesión del modelo empieza de nuevo para que no queden resultados viejos; la búsqueda del historial y las notas de tareas también salen sin cifras.
 - Antes de enviar, un mensaje con un importe de una lectura anterior y sin lectura en ese turno no sale. Con el enlace perdido sale solo el aviso. Con el enlace activo se pide al modelo que consulte, una vez; si insiste, sale una frase fija que ofrece consultar.
@@ -73,7 +86,7 @@ Ejecutado con pruebas y modelo simulado; sin instalar y sin validación independ
 - **En manos del modelo:** las proporciones y los totales que calcule con cifras leídas en ese turno. Tiene la indicación de darlos exactos o no darlos; no hay guarda en código.
 
 ## Textos limpios (paquete 05, 2026-12-25)
-Ejecutado con pruebas y modelo simulado; sin instalar.
+Ejecutado con pruebas y modelo simulado; instalado en el Nod con el paquete 06.
 - El texto guardado de la tarjeta de confirmación ya no lleva diagonales inversas en puntos, guiones ni paréntesis. Solo se escapa lo que Markdown convertiría en formato o en enlace.
 - El modelo recibe la indicación de no dejar valores crudos como «none» o «null» en una frase. Reduce el riesgo, no lo elimina.
 
@@ -86,4 +99,21 @@ Ejecutado con pruebas y modelo simulado; sin instalar.
 - El aviso sale en el idioma de la interfaz (`NOD_LOCALE`), no en el de la conversación.
 - Los mensajes ya guardados no se reescriben.
 - Las herramientas nuevas aparecen a partir del siguiente mensaje; dentro del mismo turno, Linkoo las encuentra al buscar.
-- El paquete 06 no se ha visto con un modelo real ni contra Core.
+- El paquete 06 se ha visto una sola vez con un modelo real y Core, en laboratorio.
+
+## Direcciones y horas comprobadas (paquete 07, 2026-12-25)
+Ejecutado con pruebas y modelo simulado. No instalado; falta verlo con un modelo real y Core. Código en `src/server/written-sources.ts`; vale para todo el chat, no solo para Core.
+
+Lo que vio Santi con el paquete 06: la respuesta dijo «04:10 UTC» y eran las 04:10 de México, 10:10 UTC; y escribió una dirección que no existe.
+
+- **Enlaces.** Antes de enviar, el servidor compara cada dirección con las que entregó una herramienta, escribió la persona o vienen de la configuración. Si no reconoce una, pide al modelo que la corrija, una vez. Si insiste, el mensaje sale sin ella: de un enlace con texto queda el texto, y de una dirección suelta, «(enlace omitido: no se comprobó)». La vista en vivo tampoco la enseña.
+- **Horas.** Si una hora lleva «UTC» o «GMT» y contradice una hora leída en ese turno, el servidor corrige la etiqueta, por ejemplo a «UTC-6». Nunca cambia los números. Sin una lectura que lo demuestre, no toca nada.
+- El modelo recibe la indicación de escribir solo direcciones que le dieron, y las horas en la zona de la persona o con la que traiga la fuente; si no sabe la zona, no la nombra.
+
+Límites:
+- Dependen del modelo las horas sin etiqueta y las zonas por nombre («hora de Madrid»).
+- Si la persona manda una imagen o un PDF, en ese turno no se revisan direcciones, porque la dirección puede venir ahí.
+- No se revisan las direcciones dentro de correos o archivos que cree el agente, ni en los encargos entre tareas.
+- Un nombre como «Booking.com» no cuenta como dirección.
+- Las direcciones conocidas viven en la memoria del servidor: al reiniciar se pierden y el modelo tiene que volver a leer la fuente.
+- Las que venían en una respuesta salida de Core no se dan por buenas en el turno siguiente.

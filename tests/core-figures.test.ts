@@ -126,7 +126,14 @@ test(
               link === 'activo'
                 ? {
                     estado: 'ok',
-                    datos: tool === 'enlace_estado' ? { enlace: link } : { saldo: '815328.00' },
+                    datos:
+                      tool === 'enlace_estado'
+                        ? { enlace: link }
+                        : {
+                            saldo: '815328.00',
+                            consultado_en: '2026-12-24T04:10:00-06:00',
+                            fuente: 'https://core.mx/a/b',
+                          },
                   }
                 : { estado: 'denegada', motivo: link };
             return {
@@ -286,6 +293,25 @@ test(
           ]);
           assert.deepEqual(result.replies, [`Noted: ${amount} for 2027.`]);
         }
+      });
+
+      await t.test('an invented link and a wrong zone do not reach the person', async () => {
+        await fresh();
+        const invented = 'It is $815,328.00, see [Linkoo](https://app.linking.mx/).';
+        const result = await ask('And the balance now?', [
+          { tool: 'bancos_saldo' },
+          invented,
+          'It is $815,328.00 at 04:10 UTC. See https://app.linking.mx/ or https://core.mx/a.',
+        ]);
+        assert.deepEqual(result.replies, [
+          'It is $815,328.00 at 04:10 UTC-6. See (link left out: it was not checked) or https://core.mx/a.',
+        ]);
+        assert.match(requests.at(-1)!, /Never guess an address/);
+        assert.doesNotMatch(previews, /app\.linking/);
+        const own = await ask('Save https://app.linking.mx/ for me', [
+          'Noted: https://app.linking.mx/',
+        ]);
+        assert.deepEqual(own.replies, ['Noted: https://app.linking.mx/']);
       });
 
       await t.test('a history search does not bring the figure back', async () => {

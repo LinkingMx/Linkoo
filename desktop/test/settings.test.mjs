@@ -2419,6 +2419,58 @@ test('local selection shows startup progress and hands off to app onboarding bef
   }
 });
 
+test('native setup follows a Spanish system language and keeps English for the rest', async (t) => {
+  const output = await mkdtemp(join(tmpdir(), 'nod-native-language-'));
+  t.after(() => rm(output, { recursive: true, force: true }));
+  await buildDesktopUI(output);
+  const html = await readFile(join(output, 'index.html'), 'utf8');
+  const script = await readFile(join(output, 'setup.js'), 'utf8');
+  const rejected = 'Your server rejected this token. Check its address and authentication token.';
+  const technical = 'Could not reach your server (ECONNREFUSED). Check its address.';
+  for (const [language, lang, reconnect, message] of [
+    ['es-MX', 'es-MX', 'Volver a conectar al servidor', 'Tu servidor rechazó este token.'],
+    ['es', 'es', 'Volver a conectar al servidor', 'Tu servidor rechazó este token.'],
+    ['en-US', 'en', 'Reconnect to server', 'Your server rejected this token.'],
+    ['fr-FR', 'en', 'Reconnect to server', 'Your server rejected this token.'],
+  ]) {
+    await t.test(language, async (t) => {
+      const page = new JSDOM(html, {
+        url: 'file:///synthetic/setup.html',
+        runScripts: 'outside-only',
+      });
+      t.after(() => page.window.close());
+      Object.defineProperty(page.window.navigator, 'language', { value: language });
+      page.window.matchMedia = () => ({ matches: true });
+      let publish;
+      const failure = { phase: 'error', remote: true, needsServerConnection: true };
+      page.window.nodDesktop = {
+        onStatus(listener) {
+          publish = listener;
+        },
+        onPreferences() {},
+        getPreferences: async () => ({ theme: 'light' }),
+        getSettings: async () => ({}),
+        status: async () => ({ ...failure, error: rejected }),
+      };
+      page.window.eval(script);
+      const alert = () => page.window.document.querySelector('[role="alert"]')?.textContent ?? '';
+      const settle = async (text) => {
+        for (let attempt = 0; attempt < 100 && !alert().includes(text); attempt++)
+          await new Promise((accept) => setTimeout(accept, 10));
+        assert.ok(alert().includes(text), alert());
+      };
+      await settle(message);
+      assert.equal(page.window.document.documentElement.lang, lang);
+      assert.equal(
+        page.window.document.querySelector('.recovery-actions button').textContent,
+        reconnect,
+      );
+      publish({ ...failure, error: technical });
+      await settle(technical);
+    });
+  }
+});
+
 test('native startup recovery keeps current status and serializes retry, prerequisite installation, and runtime import', async (t) => {
   for (const initialResult of ['stale response', 'stale failure']) {
     await t.test(initialResult, async (t) => {
@@ -7666,7 +7718,8 @@ function updateReleaseFixture(sourceUrl, arch = 'arm64', redirectAssets = false)
     update: { file: `nod-${arch}.zip`, bytes: 1000, sha256: 'e'.repeat(64) },
   };
   const base = sourceUrl || 'https://github.com/LinkingMx/Linkoo/releases';
-  const direct = (tag, file) => `https://github.com/LinkingMx/Linkoo/releases/download/${tag}/${file}`;
+  const direct = (tag, file) =>
+    `https://github.com/LinkingMx/Linkoo/releases/download/${tag}/${file}`;
   const alias = `https://github.com/LinkingMx/Linkoo/releases/latest/download/${name('release')}`;
   const redirects = new Map([[alias, direct(release.tag_name, name('release'))]]);
   const feed = { url: direct(release.tag_name, `nod-${arch}.zip`), name: 'Linkoo 0.2.0' };
@@ -7792,7 +7845,9 @@ test('public GitHub metadata redirects resolve to verified Mac runtime and Windo
   const macUpdate = await mac.source.latest('0.1.0');
   assert(mac.calls.includes(mac.alias));
   assert(
-    mac.calls.includes('https://github.com/LinkingMx/Linkoo/releases/download/nod-v0.2.0/release.json'),
+    mac.calls.includes(
+      'https://github.com/LinkingMx/Linkoo/releases/download/nod-v0.2.0/release.json',
+    ),
   );
   assert(
     mac.calls.some((url) =>
