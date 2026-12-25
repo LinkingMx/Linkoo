@@ -5,7 +5,7 @@ import type { ProviderUsageEvent } from '../../ports/provider-usage.ts';
 import type { SpeechVoice } from '../../shared/speech.ts';
 import { appPages } from '../../shared/app-links.ts';
 import { nodFetch } from '../attribution.ts';
-import { readSpeechResponse } from '../speech.ts';
+import { languageCode, readSpeechResponse } from '../speech.ts';
 
 export class ElevenLabsConnectionError extends SpeechProviderError {}
 
@@ -238,6 +238,7 @@ export function createElevenLabsSpeechProvider(options: {
       return measured('transcribe', signal, report, async () => {
         const body = new FormData();
         body.set('model_id', 'scribe_v2');
+        body.set('language_code', languageCode(audio.language));
         body.set('tag_audio_events', 'false');
         body.set('diarize', 'false');
         body.set('timestamps_granularity', 'none');

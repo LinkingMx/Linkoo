@@ -53,6 +53,7 @@ import {
 } from './prompt.ts';
 import { untrustedBlock } from '../shared/untrusted.ts';
 import { shorten } from '../shared/text.ts';
+import { modelImageBudget, modelImageBytes, modelImageTypes } from '../shared/model-images.ts';
 import { currentUserTime, localResultTimes } from './time-context.ts';
 import { connectedTools, mcpNamespaces, nodTools, normalizePresentationInput } from './tools.ts';
 import type { ReplyDelivery, Turn } from './turn.ts';
@@ -60,7 +61,6 @@ import type { ExecutionScope, WorkspaceCommandRecord } from '../shared/execution
 import type { MemoryBrief } from '../ports/memory-recall.ts';
 import { delimit } from './untrusted.ts';
 
-const imageBytes = (5 * 1024 * 1024 * 3) / 4;
 const invalidToolCall =
   /^(?:Validation failed for tool |Invalid (?:arguments for tool |[\w ]+ (?:input[.:]|arguments(?: at|[.:])))|Tool \S+ not found)/;
 const repeatedToolFailure =
@@ -135,8 +135,6 @@ function withNote(output: unknown, note: string) {
     : { result: output, note };
 }
 const inlineChars = 40_000;
-const imageBudget = 16 * 1024 * 1024;
-const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp']);
 const parentTools = new Set([
   'computer',
   'sign_in',
@@ -1400,16 +1398,16 @@ export function createAgentRuntime(dependencies: {
       const inline = async (
         attachments: RuntimeContext['attachments'],
         request: string,
-        budget = { left: imageBudget },
+        budget = { left: modelImageBudget },
       ) => {
         const images: AgentImage[] = [];
         const paths: string[] = [];
         const omitted = new Set<string>();
         for (const attachment of attachments) {
-          if (!imageTypes.has(attachment.mimeType)) continue;
+          if (!modelImageTypes.has(attachment.mimeType)) continue;
           const path = resolve(attachment.path);
           if (!path.startsWith(root + sep)) continue;
-          const limit = Math.min(imageBytes, budget.left);
+          const limit = Math.min(modelImageBytes, budget.left);
           try {
             const bytes =
               (session?.readsImages !== false || dependencies.analyzeImages) && limit > 0
@@ -1518,7 +1516,7 @@ export function createAgentRuntime(dependencies: {
         nextMessages:
           takeMessages &&
           (async () => {
-            const budget = { left: imageBudget };
+            const budget = { left: modelImageBudget };
             const messages = [];
             const incoming = await takeMessages();
             if (incoming.length) {

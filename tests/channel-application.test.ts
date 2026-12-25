@@ -966,7 +966,7 @@ test(
         'transcribe',
         async (recording: Parameters<NonNullable<SpeechProvider['transcribe']>>[0]) => {
           localCalls++;
-          assert.deepEqual(recording, audio);
+          assert.deepEqual(recording, { ...audio, language: 'es-MX' });
           return 'Synthetic local transcription';
         },
       );

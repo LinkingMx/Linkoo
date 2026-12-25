@@ -2,6 +2,7 @@ import { t } from '../../shared/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import type { Activity } from '../../shared/contracts';
+import { useMascotAnimated } from '../lib/mascot-motion';
 import { Check, ChevronDown } from './icons';
 
 const quietMinutes = (since: string) => Math.floor((Date.now() - Date.parse(since)) / 60_000);
@@ -60,7 +61,8 @@ function useQuietMinutes(since: string, enabled: boolean) {
   return enabled && minutes > 0 ? minutes : 0;
 }
 
-function useIdleWord(enabled: boolean) {
+function useIdleWord(idle: boolean) {
+  const enabled = useMascotAnimated() && idle;
   const [order] = useState(() => {
     const words = [...idleWords];
     for (let index = words.length - 1; index > 0; index--) {
@@ -75,7 +77,7 @@ function useIdleWord(enabled: boolean) {
     const timer = setInterval(() => setIndex((current) => (current + 1) % order.length), 2500);
     return () => clearInterval(timer);
   }, [enabled, order]);
-  return order[index]!;
+  return enabled ? order[index]! : t('Working…');
 }
 
 export function LiveLine({

@@ -167,9 +167,12 @@ export function createComposerExtensions(callbacks: {
                 if (!clipboard) return false;
                 const files = clipboardFiles(clipboard);
                 const text = clipboard.getData('text/plain');
-                if (!files.length && !text) return false;
+                const items = Array.from(clipboard.items ?? []);
+                const unreadable =
+                  !files.length && items.length > 0 && items.every((item) => item.kind === 'file');
+                if (!files.length && !text && !unreadable) return false;
                 event.preventDefault();
-                if (files.length) callbacks.upload(files);
+                if (files.length || unreadable) callbacks.upload(files);
                 if (text) {
                   const value = text.replace(/\r\n?/g, '\n');
                   if (

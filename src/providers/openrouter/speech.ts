@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { SpeechProviderError, type SpeechProvider } from '../../ports/speech.ts';
 import type { ProviderUsageEvent } from '../../ports/provider-usage.ts';
 import { nodFetch } from '../attribution.ts';
-import { readSpeechResponse } from '../speech.ts';
+import { languageCode, readSpeechResponse } from '../speech.ts';
 import { speechVoices } from '../../shared/speech.ts';
 
 export function createOpenRouterSpeechProvider(options: {
@@ -116,6 +116,7 @@ export function createOpenRouterTranscriptionProvider(options: {
       const body = new FormData();
       body.set('model', model);
       body.set('response_format', 'json');
+      body.set('language', languageCode(audio.language));
       body.set(
         'file',
         new Blob([Uint8Array.from(audio.bytes)], { type: audio.mimeType }),

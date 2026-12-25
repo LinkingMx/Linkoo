@@ -1,14 +1,25 @@
+import { fileBytes } from '../../shared/files';
 import { isNativeApp } from './native-app';
 
 export type NativeActionName = 'ask' | 'voice' | 'call';
 
+export interface AttachmentRejections {
+  overCount: number;
+  overSize: number;
+  unreadable: number;
+}
+
+export interface NativeAttachments {
+  files: File[];
+  rejected: AttachmentRejections;
+}
+
 export interface NativeActionListener {
   action?(action: NativeActionName): void;
-  attach?(files: File[]): void;
+  attach?(attachments: NativeAttachments): void;
 }
 
 export const maxAttachmentFiles = 10;
-export const maxAttachmentBytes = 90 * 1024 * 1024;
 
 const actionNames: readonly string[] = ['ask', 'voice', 'call'];
 
@@ -32,33 +43,42 @@ function decodeBase64(data: string) {
   return bytes;
 }
 
-export function decodeAttachments(value: unknown): File[] | null {
+export function decodeAttachments(value: unknown): NativeAttachments | null {
   if (!value || typeof value !== 'object') return null;
-  const files = (value as { files?: unknown }).files;
-  if (!Array.isArray(files) || !files.length || files.length > maxAttachmentFiles) return null;
+  const items = (value as { files?: unknown }).files;
+  if (!Array.isArray(items) || !items.length) return null;
+  const files: File[] = [];
+  const rejected = { overCount: 0, overSize: 0, unreadable: 0 };
   let total = 0;
-  const entries: Array<{ name: string; type: string; data: string }> = [];
-  for (const item of files) {
-    if (!item || typeof item !== 'object') return null;
-    const { name, type, data } = item as { name?: unknown; type?: unknown; data?: unknown };
-    if (typeof name !== 'string' || !name || typeof data !== 'string' || !data) return null;
-    total += base64Size(data);
-    if (total > maxAttachmentBytes) return null;
-    entries.push({ name, type: typeof type === 'string' ? type : '', data });
+  for (const item of items) {
+    const { name, type, data } = (item ?? {}) as { name?: unknown; type?: unknown; data?: unknown };
+    if (typeof name !== 'string' || !name || typeof data !== 'string' || !data) {
+      rejected.unreadable++;
+      continue;
+    }
+    const size = base64Size(data);
+    if (files.length >= maxAttachmentFiles) rejected.overCount++;
+    else if (total + size > fileBytes) rejected.overSize++;
+    else {
+      try {
+        files.push(
+          new File([decodeBase64(data) as BlobPart], name, {
+            type: typeof type === 'string' ? type : '',
+          }),
+        );
+        total += size;
+      } catch {
+        rejected.unreadable++;
+      }
+    }
   }
-  try {
-    return entries.map(
-      (entry) => new File([decodeBase64(entry.data) as BlobPart], entry.name, { type: entry.type }),
-    );
-  } catch {
-    return null;
-  }
+  return { files, rejected };
 }
 
 export function createNativeActionBridge() {
   const listeners = new Set<NativeActionListener>();
   let pendingAction: NativeActionName | null = null;
-  let pendingFiles: File[] | null = null;
+  let pendingAttachments: NativeAttachments | null = null;
 
   function dispatchAction(action: NativeActionName) {
     const target = [...listeners].find((listener) => listener.action);
@@ -69,13 +89,24 @@ export function createNativeActionBridge() {
     target.action(action);
   }
 
-  function dispatchAttach(files: File[]) {
+  function dispatchAttach(attachments: NativeAttachments) {
     const target = [...listeners].find((listener) => listener.attach);
     if (!target?.attach) {
-      pendingFiles = files;
+      const { files, rejected } = attachments;
+      const earlier = pendingAttachments;
+      pendingAttachments = earlier
+        ? {
+            files: [...earlier.files, ...files],
+            rejected: {
+              overCount: earlier.rejected.overCount + rejected.overCount,
+              overSize: earlier.rejected.overSize + rejected.overSize,
+              unreadable: earlier.rejected.unreadable + rejected.unreadable,
+            },
+          }
+        : attachments;
       return;
     }
-    target.attach(files);
+    target.attach(attachments);
   }
 
   return {
@@ -83,10 +114,7 @@ export function createNativeActionBridge() {
       const action = parseNativeAction(value);
       if (action) dispatchAction(action);
     },
-    attach(value: unknown) {
-      const files = decodeAttachments(value);
-      if (files) dispatchAttach(files);
-    },
+    attach: dispatchAttach,
     subscribe(listener: NativeActionListener) {
       listeners.add(listener);
       if (pendingAction && listener.action) {
@@ -94,10 +122,10 @@ export function createNativeActionBridge() {
         pendingAction = null;
         listener.action(action);
       }
-      if (pendingFiles && listener.attach) {
-        const files = pendingFiles;
-        pendingFiles = null;
-        listener.attach(files);
+      if (pendingAttachments && listener.attach) {
+        const attachments = pendingAttachments;
+        pendingAttachments = null;
+        listener.attach(attachments);
       }
       return () => {
         listeners.delete(listener);
@@ -124,8 +152,9 @@ export function installNativeActions(openChat?: () => void) {
     bridge.action(value);
   };
   target.linkooAttach = (value) => {
-    if (!decodeAttachments(value)) return;
+    const attachments = decodeAttachments(value);
+    if (!attachments) return;
     openChat?.();
-    bridge.attach(value);
+    bridge.attach(attachments);
   };
 }

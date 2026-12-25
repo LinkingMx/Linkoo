@@ -1,6 +1,6 @@
 ---
 tipo: pendientes
-actualizado: 2026-12-06
+actualizado: 2026-12-24
 tags: [linkoo, pendientes]
 ---
 # Pendientes
@@ -26,6 +26,11 @@ Sesión cerrada el 2026-12-06 por el dueño: todo fusionado en `main`, desplegad
 - [ ] Voz en vivo: verificar la forma de onda del audio remoto en Safari iOS.
 - [ ] Voz en vivo: 404 transitorio "realtime websocket handshake failed" tras muchas llamadas rápidas; investigar.
 - [ ] Voz en vivo: preguntas abiertas: duración máxima, `cancel_agent` por voz, estados de mascota `listening`/`speaking`.
+- [ ] Robot fijo, voz en español y fotos (2026-12-24): probar en un iPhone real antes de darlo por liberado. Ver [[Avatar y header del chat]], [[Voz en vivo]] y [[Fotos y adjuntos]].
+- [ ] Voz: transcribir una nota real en español con el proveedor en uso; todo lo probado es simulado. Ver [[Voz en vivo]].
+- [ ] Fotos, app iOS (`MediaPicker.swift`): las fotos que no se pueden leer se omiten en silencio, y un PNG transparente puede quedar con fondo negro. Requiere compilar iOS. Ver [[Fotos y adjuntos]].
+- [ ] Fotos: una foto chica con orientación EXIF viaja sin tocarse; si el modelo ignora EXIF la verá girada. Ver [[Fotos y adjuntos]].
+- [ ] Pruebas de navegador (`tests/e2e-harness.ts`): fallan desde antes porque nadie acepta el consentimiento de IA (409 `ai_consent_required`).
 - [ ] Opcional: decidir si quitar los Report bug restantes (onboarding, pantalla de error, menú de escritorio). Ver [[Privacidad, telemetría y soporte]].
 - [ ] Los clips del avatar ya están aprobados por el dueño (2026-12-05, tras verlos en vivo, sin ver todos los estados). Falta comprobar los estados difíciles de provocar (esperando aprobación, error, sin conexión). Ver [[Avatar y header del chat]].
 - [ ] Llevar el script de renombre de docs (`Nod` → `Linkoo`) a `scripts/` para repetirlo en cada merge de upstream.

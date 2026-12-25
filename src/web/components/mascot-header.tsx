@@ -8,6 +8,7 @@ import {
   type AvatarState,
 } from '../lib/avatar-state';
 import { useActivityLog } from '../lib/activity-log';
+import { useMascotAnimated } from '../lib/mascot-motion';
 import { t } from '../../shared/i18n';
 
 const FRAME_NAMES = [
@@ -30,6 +31,17 @@ const MOOD_FRAMES: Record<AvatarMood, Frame> = {
   typing: 'neutral',
   waiting: 'listening',
   done: 'happy',
+  error: 'error',
+  offline: 'sleepy',
+};
+
+const STILL_FRAMES: Record<AvatarMood, Frame> = {
+  idle: 'neutral',
+  thinking: 'neutral',
+  working: 'neutral',
+  typing: 'neutral',
+  waiting: 'listening',
+  done: 'neutral',
   error: 'error',
   offline: 'sleepy',
 };
@@ -251,17 +263,19 @@ export function MascotHeader({
 }) {
   const derived = useAvatarState(input);
   const { mood, status } = override ?? derived;
-  const animName = MOOD_ANIM[mood];
+  const motion = useMascotAnimated();
+  const animName = motion ? MOOD_ANIM[mood] : null;
   const animated = useAnimReady(animName);
-  const blinking = useIdleBlink(mood === 'idle' && !animated);
-  const target = useBlinkedFrame(MOOD_FRAMES[mood], animated);
+  const blinking = useIdleBlink(motion && mood === 'idle' && !animated);
+  const target = useBlinkedFrame((motion ? MOOD_FRAMES : STILL_FRAMES)[mood], !motion || animated);
   useEffect(preloadFrames, []);
   useEffect(() => {
+    if (!motion) return;
     for (const next of NEXT_MOODS[mood] ?? []) {
       const name = MOOD_ANIM[next];
       if (name) void loadAnim(name);
     }
-  }, [mood]);
+  }, [mood, motion]);
   const frame: Frame = blinking ? 'sleepy' : target;
   const labels = moodLabels();
   const shownStatus = status === ERROR_TEXT ? t('Something went wrong') : status;
@@ -273,7 +287,7 @@ export function MascotHeader({
   const pillNode = (
     <div className="mascot-status" aria-hidden="true">
       {pill ? (
-        <span className="mascot-pill" key={pill}>
+        <span className="mascot-pill" key={motion ? pill : undefined}>
           <span className="mascot-pill-text">
             {MOOD_PREFIX[mood]}
             {clampPillLabel(pill)}

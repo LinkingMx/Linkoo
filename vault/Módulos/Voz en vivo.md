@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-06
+actualizado: 2026-12-24
 tags: [linkoo, voz]
 ---
 # Voz en vivo
@@ -36,6 +36,18 @@ El token de "Sign in with ChatGPT" **no sirve** para OpenAI Realtime: las sesion
 - Los resultados **tardíos** de tareas en segundo plano lanzadas desde la llamada se hablan al terminar (patrón aprendido de OpenBot).
 - Una sola cola de voz. Respuestas de más de 600 bytes se acortan a ~60 palabras + "El detalle completo está en el chat."
 - Colgar **nunca cancela** trabajo. Incidente: en la primera prueba se canceló una tarea, probablemente por tocar Detener del agente al colgar (de ahí ocultarlo en llamada).
+
+## Idioma fijo y peticiones repetidas (2026-12-24)
+
+> [!info] Estado
+> Hecho con pruebas simuladas. Sin probar con un proveedor real ni en una llamada real. Sin desplegar.
+
+- Toda transcripción lleva idioma: `SpeechRecording.language` (`src/ports/speech.ts`) es obligatorio. Sale de `NOD_LOCALE` y, si está vacío, es `es-MX` (`src/server/speech.ts`). Con `NOD_LOCALE=en-US` se transcribe en inglés.
+- A los proveedores les llega `es`: sus campos piden el idioma, no el país. OpenAI, OpenRouter, ElevenLabs y Whisper local lo reciben.
+- Nombres propios (Linkoo, Linking, CFDI, SAT, REP): solo en OpenAI directo con `gpt-transcribe`. OpenRouter puede rechazar el campo y ElevenLabs cobra 20 % más por él.
+- Llamada: Codex 0.171.0 no tiene campo de idioma. Solo queda la instrucción de `voice-live-prompt.ts` (hablar y entender en español de México): ayuda, no garantiza.
+- `live.handoff` se borra al usarse (`src/providers/codex/realtime.ts`), así la frase anterior no se reenvía.
+- Antes de subir Codex de versión: en su rama principal ya no existe `voice` en el mensaje de inicio, y nosotros lo enviamos.
 
 ## Límites conocidos
 Ver [[Pendientes]]: puede cortar audio que aún suena, tareas fallidas/canceladas y preguntas del agente no se anuncian por voz, forma de onda del audio remoto sin verificar en Safari iOS, 404 transitorio tras muchas llamadas rápidas, y dependencia experimental de endpoints no documentados de OpenAI (riesgo de términos; el dueño debe firmarlo antes de activarlo con clientes).

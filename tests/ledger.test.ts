@@ -322,6 +322,7 @@ test(
                       bytes: new Uint8Array(),
                       mimeType: 'audio/wav',
                       name: 'synthetic.wav',
+                      language: 'es-MX',
                     });
                 }
               }

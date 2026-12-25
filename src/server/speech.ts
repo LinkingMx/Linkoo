@@ -3,12 +3,15 @@ import {
   SpeechProviderError,
   type GeneratedAudio,
   type SpeechProvider,
+  type SpeechRecording,
   type SpeechSynthesisOptions,
 } from '../ports/speech.ts';
 import type { ProviderUsageEvent } from '../ports/provider-usage.ts';
 import type { ModelReview } from '../ports/decisions.ts';
 import { spendingLimitReached } from './ledger.ts';
 import { appPages } from '../shared/app-links.ts';
+
+const defaultRecordingLanguage = 'es-MX';
 
 export class TranscriptionLengthError extends SpeechProviderError {
   constructor() {
@@ -113,7 +116,7 @@ export function createSpeech(provider: SpeechProvider) {
       await cancellable(provider.refreshVoices?.(signal, force) ?? Promise.resolve(), signal);
     },
     async transcribe(
-      audio: { bytes: Uint8Array; mimeType: string; name: string },
+      audio: Omit<SpeechRecording, 'language'>,
       signal?: AbortSignal,
       report?: (usage: ProviderUsageEvent) => void,
     ) {
@@ -129,7 +132,16 @@ export function createSpeech(provider: SpeechProvider) {
         const text = z
           .string()
           .trim()
-          .parse(await cancellable(provider.transcribe(audio, signal, report), signal));
+          .parse(
+            await cancellable(
+              provider.transcribe(
+                { ...audio, language: process.env.NOD_LOCALE || defaultRecordingLanguage },
+                signal,
+                report,
+              ),
+              signal,
+            ),
+          );
         if (!text)
           throw new SpeechProviderError(
             'No speech was detected. Check your microphone and record again.',

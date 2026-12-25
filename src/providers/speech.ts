@@ -3,6 +3,10 @@ import { modelServiceError } from './model-error.ts';
 import { appPages } from '../shared/app-links.ts';
 import { shorten } from '../shared/text.ts';
 
+export function languageCode(locale: string) {
+  return locale.trim().toLowerCase().split(/[-_]/)[0]!;
+}
+
 export async function readSpeechResponse(
   response: Response,
   limit: number,

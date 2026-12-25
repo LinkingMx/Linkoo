@@ -1,4 +1,4 @@
-import type { LocalSpeechControls, SpeechProvider } from '../ports/speech.ts';
+import type { LocalSpeechControls, SpeechProvider, SpeechRecording } from '../ports/speech.ts';
 import type { ProviderUsageEvent } from '../ports/provider-usage.ts';
 
 export interface SpeechRouterInput {
@@ -7,7 +7,7 @@ export interface SpeechRouterInput {
   openRouterTranscription: {
     configured: boolean;
     transcribe(
-      audio: { bytes: Uint8Array; mimeType: string; name: string },
+      audio: SpeechRecording,
       signal?: AbortSignal,
       report?: (usage: ProviderUsageEvent) => void,
     ): Promise<string>;

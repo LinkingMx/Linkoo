@@ -1310,7 +1310,10 @@ test(
               const fallback = delivered[0].content.text as string;
               for (const line of answer.replaceAll('**', '').split('\n'))
                 assert.ok(fallback.includes(line));
-              assert.equal(delivered[1].content.text, `The file ${file.name} is available in Linkoo.`);
+              assert.equal(
+                delivered[1].content.text,
+                `The file ${file.name} is available in Linkoo.`,
+              );
               assert.ok(delivered.every((message) => !message.content.image));
               assert.deepEqual(
                 result.ids,
@@ -2460,7 +2463,9 @@ test('Telegram refusing a file still delivers the reply and passes on its reason
           await assert.rejects(post, /delivery was not confirmed/, method);
           assert.deepEqual(notices, [], method);
           assert.ok(
-            sent.every((call) => call.method !== 'sendMessage' || !call.text?.includes('in Linkoo')),
+            sent.every(
+              (call) => call.method !== 'sendMessage' || !call.text?.includes('in Linkoo'),
+            ),
             method,
           );
         }
@@ -2625,6 +2630,7 @@ test('Telegram downloads stop at 20 MB whatever size the sender, Bot API or file
 
 test('speech uses a bounded transcription request and generates Ogg voice output without exposing credentials', async () => {
   const bytes = Buffer.from('synthetic voice bytes');
+  const recording = { bytes, mimeType: 'audio/ogg', name: 'voice.ogg' };
   const usage: import('../src/ports/provider-usage.ts').ProviderUsageEvent[] = [];
   let key: string | undefined;
   let region: 'global' | 'eu' | 'us' = 'global';
@@ -2641,6 +2647,9 @@ test('speech uses a bounded transcription request and generates Ogg voice output
       if (String(input).endsWith('/transcriptions')) {
         assert.ok(init?.body instanceof FormData);
         assert.equal(init.body.get('model'), 'gpt-transcribe');
+        assert.deepEqual(init.body.getAll('languages[]'), ['es']);
+        assert.equal(init.body.has('language'), false);
+        assert.ok(init.body.getAll('keywords[]').includes('CFDI'));
         assert.equal(init.body.get('response_format'), 'json');
         const file = init.body.get('file');
         assert.ok(file instanceof File);
@@ -2705,7 +2714,7 @@ test('speech uses a bounded transcription request and generates Ogg voice output
         { status: 503 },
       ),
   });
-  await assert.rejects(failed.transcribe!({ bytes, mimeType: 'audio/ogg', name: 'voice.ogg' }));
+  await assert.rejects(failed.transcribe!({ ...recording, language: 'es-MX' }));
   await assert.rejects(failed.synthesize('Synthetic provider error'));
   assert.equal(cancelled, 2);
   const regionalKey = 'fixture-"regional-key';
@@ -2721,7 +2730,7 @@ test('speech uses a bounded transcription request and generates Ogg voice output
     },
   });
   for (const run of [
-    () => denied.transcribe!({ bytes, mimeType: 'audio/ogg', name: 'voice.ogg' }),
+    () => denied.transcribe!({ ...recording, language: 'es-MX' }),
     () => denied.synthesize('Synthetic text.'),
   ])
     await assert.rejects(run, (error: Error) => {
@@ -2784,6 +2793,41 @@ test('speech uses a bounded transcription request and generates Ogg voice output
   await assert.rejects(silent.transcribe({ bytes, mimeType: 'audio/ogg', name: 'voice.ogg' }), {
     statusCode: 400,
   });
+});
+
+test('transcription sends the configured language in the field each OpenAI model accepts', async (t) => {
+  const locale = process.env.NOD_LOCALE;
+  t.after(() => {
+    if (locale === undefined) delete process.env.NOD_LOCALE;
+    else process.env.NOD_LOCALE = locale;
+  });
+  const sent: FormData[] = [];
+  const service = (transcriptionModel?: string) =>
+    createSpeech(
+      createOpenAISpeechProvider({
+        connection: { key: 'fixture-never-live' },
+        transcriptionModel,
+        fetch: async (_url, init) => {
+          sent.push(init?.body as FormData);
+          return Response.json({ text: 'Synthetic transcript.' });
+        },
+      }),
+    );
+  const recording = { bytes: Buffer.from('x'), mimeType: 'audio/ogg', name: 'voice.ogg' };
+  delete process.env.NOD_LOCALE;
+  await service().transcribe(recording);
+  await service('whisper-1').transcribe(recording);
+  process.env.NOD_LOCALE = 'en-US';
+  await service().transcribe(recording);
+  assert.deepEqual(
+    sent.map((body) => [body.getAll('languages[]'), body.get('language')]),
+    [
+      [['es'], null],
+      [[], 'es'],
+      [['en'], null],
+    ],
+  );
+  assert.equal(sent[1].has('keywords[]'), false);
 });
 
 test('speech honors the selected OpenAI voice and refuses voices from another engine before requesting audio', async () => {
@@ -2993,7 +3037,12 @@ test('OpenRouter speech refuses failed, empty, oversized and non-audio responses
 
 test('speech errors keep the service reason and status, and separate a rate limit from credits', async () => {
   const reply = (status: number, body: unknown) => async () => Response.json(body, { status });
-  const audio = { bytes: Buffer.from('abc'), mimeType: 'audio/ogg', name: 'a.ogg' };
+  const audio = {
+    bytes: Buffer.from('abc'),
+    mimeType: 'audio/ogg',
+    name: 'a.ogg',
+    language: 'es-MX',
+  };
   const synthesize = (status: number, body: unknown) =>
     createOpenRouterSpeechProvider({
       apiKey: async () => 'fixture-never-live',
@@ -3206,7 +3255,12 @@ test('ElevenLabs direct speech uses account voices and current credentials witho
   });
   assert.equal(requests[1].key, 'fixture-elevenlabs-rotated');
   const transcript = await provider.transcribe!(
-    { bytes: Buffer.from('synthetic clip'), mimeType: 'audio/mp4', name: 'voice.m4a' },
+    {
+      bytes: Buffer.from('synthetic clip'),
+      mimeType: 'audio/mp4',
+      name: 'voice.m4a',
+      language: 'es-MX',
+    },
     undefined,
     (event) => usage.push(event),
   );
@@ -3215,7 +3269,7 @@ test('ElevenLabs direct speech uses account voices and current credentials witho
   assert.equal(form.get('model_id'), 'scribe_v2');
   assert.equal(form.get('tag_audio_events'), 'false');
   assert.equal(form.get('diarize'), 'false');
-  assert.equal(form.get('language_code'), null);
+  assert.equal(form.get('language_code'), 'es');
   assert.equal((form.get('file') as File).type, 'audio/mp4');
   assert.equal(await (form.get('file') as File).text(), 'synthetic clip');
   assert.deepEqual(
@@ -3232,7 +3286,12 @@ test('ElevenLabs direct speech uses account voices and current credentials witho
   assert.deepEqual(provider.voices, []);
   await assert.rejects(provider.synthesize('Do not send.'));
   await assert.rejects(
-    provider.transcribe!({ bytes: Buffer.from('x'), mimeType: 'audio/wav', name: 'voice.wav' }),
+    provider.transcribe!({
+      bytes: Buffer.from('x'),
+      mimeType: 'audio/wav',
+      name: 'voice.wav',
+      language: 'es-MX',
+    }),
   );
   assert.equal(requests.length, 3);
 });
@@ -3617,7 +3676,7 @@ test('local transcription prepares only input assets and keeps voice synthesis u
     });
   `,
   );
-  const requests: { method: string; transcription?: boolean }[] = [];
+  const requests: { method: string; transcription?: boolean; language?: string }[] = [];
   const provider = createLocalSpeechProvider({
     cacheDir: join(root, 'models'),
     fork: (_path, args, options) => {
@@ -3648,9 +3707,11 @@ test('local transcription prepares only input assets and keeps voice synthesis u
       bytes: new Uint8Array([1]),
       mimeType: 'audio/wav',
       name: 'synthetic.wav',
+      language: 'es-MX',
     }),
     'Synthetic recorded words.',
   );
+  assert.equal(requests.at(-1)?.language, 'es');
   await assert.rejects(provider.synthesize('Synthetic reply.'));
   await provider.prepare();
   assert.equal(provider.configured, true);
@@ -4104,6 +4165,7 @@ test('OpenRouter transcribes with its own current key, bounds responses, and rep
       assert.equal(new Headers(init?.headers).get('authorization'), `Bearer ${key}`);
       assert.ok(init?.body instanceof FormData);
       assert.equal(init.body.get('model'), 'qwen/qwen3-asr-1.7b');
+      assert.equal(init.body.get('language'), 'es');
       assert.equal(init.body.get('response_format'), 'json');
       const file = init.body.get('file');
       assert.ok(file instanceof File);
@@ -4947,7 +5009,10 @@ test('channel presentation isolates private links from the model and rejects uns
   assert.equal(await channelReply(ordinary, { threadId: 'owned-thread', present }), ordinary);
   assert.equal(presentation.length, 1);
   for (const page of ['/vault', '/trust']) {
-    await channelReply(`Save it in Linkoo: ${page}?add=login`, { threadId: 'owned-thread', present });
+    await channelReply(`Save it in Linkoo: ${page}?add=login`, {
+      threadId: 'owned-thread',
+      present,
+    });
     assert.doesNotMatch(JSON.stringify(presentation), /(?:vault|trust)\?add/);
   }
   for (const generated of [

@@ -1,6 +1,6 @@
 ---
 tipo: referencia
-actualizado: 2026-12-06
+actualizado: 2026-12-24
 tags: [linkoo, fork]
 ---
 # Mapa de cambios vs upstream
@@ -86,6 +86,10 @@ tags: [linkoo, fork]
 ### Respuestas suaves (ver [[Marca e interfaz]])
 - Nuevos: `src/web/hooks/use-paced-text.ts`, `src/web/lib/smooth-replies.ts`, `tests/smooth-replies.test.ts`. Modificados: `src/web/components/message.tsx` y `src/web/pages/chat.tsx` (archivos calientes; línea base por hilo para la entrada de mensajes del usuario).
 - Riesgo: **medio**; lo nuevo no choca; los puntos de contacto son `message.tsx` y `chat.tsx`. El runtime (`src/runtime/index.ts`) no se tocó.
+
+### Robot fijo, idioma de voz y fotos (2026-12-24)
+- Nuevos: `src/web/lib/{mascot-motion,photo}.ts`, `src/shared/model-images.ts`. Modificados: `src/ports/speech.ts`, `src/server/{speech,speech-router,voice-live-prompt}.ts`, `src/providers/{openai,openrouter,elevenlabs}/speech.ts`, `src/providers/local-speech/`, `src/providers/codex/realtime.ts`, `src/runtime/index.ts` (solo toma los topes de imagen de `model-images.ts`), `src/web/components/{composer,mascot-header,live-line,settings-preferences}.tsx`, `src/web/pages/chat.tsx`.
+- Riesgo: **medio**; los puntos de contacto con upstream son `composer.tsx`, `chat.tsx` y el contrato `speech.ts` (un proveedor nuevo de upstream no compila hasta que reciba `language`, a propósito).
 
 ### Deployment y raíz
 - `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { t } from '../../shared/i18n';
 import { idleWords } from '../components/live-line';
 import { displayLocale } from './date-format';
+import { useMascotAnimated } from './mascot-motion';
 import { ERROR_TEXT, type AvatarInput, type AvatarMood, type AvatarState } from './avatar-state';
 
 export type LogLine = { tag: string; text: string; at: number };
@@ -72,6 +73,7 @@ export function useActivityLog(input: AvatarInput, avatar: AvatarState) {
   seedRef.current = seed;
   const received = input.activity.some((item) => !item.background && item.received);
   const { mood, status } = avatar;
+  const motion = useMascotAnimated();
 
   useEffect(() => {
     const seen = memory.current;
@@ -92,7 +94,8 @@ export function useActivityLog(input: AvatarInput, avatar: AvatarState) {
     if (received && !seen.received) entries.push({ tag: 'in', text: RECEIPT_TEXT, at: Date.now() });
     if (mood !== seen.mood || (status ?? '') !== seen.status) {
       if (mood === 'thinking' && seen.mood !== 'thinking') seen.rotation = 0;
-      const entry = lineFor(mood, status, pickWord(idleWords, seedRef.current, seen.rotation));
+      const word = motion ? pickWord(idleWords, seedRef.current, seen.rotation) : t('Thinking');
+      const entry = lineFor(mood, status, word);
       if (entry) entries.push(entry);
     }
     seen.mood = mood;
@@ -100,10 +103,10 @@ export function useActivityLog(input: AvatarInput, avatar: AvatarState) {
     seen.received = received;
     if (entries.length)
       setLines((current) => entries.reduce((acc, line) => appendLine(acc, line), current));
-  }, [mood, status, received]);
+  }, [mood, status, received, motion]);
 
   useEffect(() => {
-    if (mood !== 'thinking') return;
+    if (!motion || mood !== 'thinking') return;
     const timer = setInterval(() => {
       const seen = memory.current;
       seen.rotation += 1;
@@ -119,7 +122,7 @@ export function useActivityLog(input: AvatarInput, avatar: AvatarState) {
       });
     }, WORD_ROTATE_MS);
     return () => clearInterval(timer);
-  }, [mood]);
+  }, [mood, motion]);
 
   return { lines: lines.slice(-LOG_SHOWN), clock: clockLabel(lines[lines.length - 1]) };
 }
