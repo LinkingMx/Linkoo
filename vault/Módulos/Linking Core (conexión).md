@@ -15,6 +15,21 @@ Instancia aparte, sin Docker para el agente y con un modelo real.
 - Tras aprobar el enlace tardó unos 12 minutos en ver las consultas.
 - La negativa fiscal era confusa y la bienvenida salía en inglés: ver [[Privacidad, telemetría y soporte]] e [[Interfaz en español (es-MX)]].
 
+### Segunda vuelta, con el paquete 03 (ejecutado por Santi, 2026-12-25)
+Mismo laboratorio, con datos inventados, Core y un modelo real juntos. Pasan los cinco puntos:
+- De la aprobación del enlace a la cifra pasaron unos 22 segundos, con el aviso de «Preliminar».
+- Sin enlace no aparece ninguna cifra.
+- El criterio fiscal se rechaza con su motivo y no se guarda.
+- La preferencia normal sí se guarda.
+- La bienvenida sale en español.
+
+Sin probar:
+- Cada pregunta se hizo una sola vez; no se sabe qué tan estable es la respuesta del modelo.
+- Otras formas de pedir un criterio fiscal, o uno mezclado con una preferencia, con modelo real.
+- Quitar el enlace desde la consola de Core.
+- Navegador, escritorio y iPhone.
+- Instalación en el Nod.
+
 ## Lista de herramientas al cambiar el enlace
 Causa de la espera (inspeccionado): la lista se guarda 10 minutos y, al vencer, se entregaba primero la vieja.
 
@@ -26,4 +41,4 @@ Corrección en `src/server/discovered-connections.ts` (ejecutado con pruebas):
 
 ## Límites
 - Las herramientas nuevas aparecen a partir del siguiente mensaje; dentro del mismo turno, Linkoo las encuentra al buscar.
-- Sin probar: la corrección con el agente, Core y un modelo real juntos.
+- Quitar el enlace desde la consola de Core: sin probar con el agente.

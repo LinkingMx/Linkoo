@@ -28,8 +28,9 @@ Sesión cerrada el 2026-12-06 por el dueño: todo fusionado en `main`, desplegad
 - [ ] Voz en vivo: preguntas abiertas: duración máxima, `cancel_agent` por voz, estados de mascota `listening`/`speaking`.
 - [ ] Robot fijo, voz en español y fotos (2026-12-24): probar en un iPhone real antes de darlo por liberado. Ver [[Avatar y header del chat]], [[Voz en vivo]] y [[Fotos y adjuntos]].
 - [ ] Interruptores de salidas y memoria sin criterios fiscales (2026-12-24): en laboratorio, sin instalar. Falta decidir si se apagan en cada servidor y si se revisan las notas ya guardadas. Ver [[Privacidad, telemetría y soporte]].
-- [ ] Enlace con Core sin espera, negativa fiscal clara y bienvenida en español (2026-12-25): en laboratorio, sin instalar. Falta repetir con el agente, Core y un modelo real juntos. Ver [[Linking Core (conexión)]].
-- [ ] Mensaje de ideas del primer arranque: sigue en inglés con `es-MX`. Ver [[Interfaz en español (es-MX)]].
+- [ ] Enlace con Core sin espera, negativa fiscal clara y bienvenida en español (2026-12-25): pasan los cinco puntos en laboratorio con un modelo real (ejecutado por Santi). Falta: preguntar más de una vez, otras formas de pedir un criterio fiscal o mezclado con una preferencia, quitar el enlace desde la consola de Core, navegador, escritorio y iPhone, e instalar en el Nod. Ver [[Linking Core (conexión)]].
+- [ ] Primer arranque en español y sin suponer género (2026-12-25): ejecutado con pruebas, sin instalar. Falta ver la redacción con un modelo real. Ver [[Interfaz en español (es-MX)]].
+- [ ] Ventana de configuración de la app de escritorio: sigue en inglés (inspeccionado). Ver [[Interfaz en español (es-MX)]].
 - [ ] Probar la búsqueda con Exa abierto y capturar el primer segundo del arranque. Ver [[Privacidad, telemetría y soporte]].
 - [ ] Voz: transcribir una nota real en español con el proveedor en uso; todo lo probado es simulado. Ver [[Voz en vivo]].
 - [ ] Fotos, app iOS (`MediaPicker.swift`): las fotos que no se pueden leer se omiten en silencio, y un PNG transparente puede quedar con fondo negro. Requiere compilar iOS. Ver [[Fotos y adjuntos]].
@@ -46,7 +47,6 @@ Sesión cerrada el 2026-12-06 por el dueño: todo fusionado en `main`, desplegad
 - [ ] Respuestas suaves: el primer mensaje de un hilo nuevo y vacío no tiene animación de entrada. Ver [[Marca e interfaz]].
 - [ ] Respuestas suaves: no hay fundido cruzado entre el indicador de trabajo y la respuesta. Ver [[Marca e interfaz]].
 - [ ] Opcional: fundido sutil en las palabras recién reveladas (requiere markup por `span` en el render de Markdown). Ver [[Marca e interfaz]].
-- [ ] Borrar `src/server/turn-manage.ts.bak`, commiteado por error en `9a885ab`.
 - [ ] Restos de n8n: `NOD_FEEDBACK_URL` de n8n en el `.env.example` de la raíz; correo de privacidad de n8n en mensajes de `src/server/onboarding-profile.ts`; links `nod.n8n.io` en `src/providers/attribution.ts`; Composio sigue vía n8n. Ver [[Privacidad, telemetría y soporte]].
 
 ## App Store y push (nuevo, 2026-12-06)

@@ -116,7 +116,7 @@ const updatesEmailInput = z
   .strict();
 
 function label(list: readonly { id: string; label: string }[], id?: string) {
-  return list.find((option) => option.id === id)?.label;
+  return t(list.find((option) => option.id === id)?.label ?? '');
 }
 
 export function profileNote(profile: OnboardingProfile) {
@@ -133,13 +133,18 @@ export function profileNote(profile: OnboardingProfile) {
     own(profile.jobsText),
   ].filter(Boolean);
   return [
-    profile.scope && `Where they want Linkoo’s help: ${label(profileScopes, profile.scope)}.`,
-    roles.length && `What they do: ${roles.join('; ')}.`,
+    profile.scope &&
+      t('Where they want Linkoo’s help: {answer}.', {
+        answer: label(profileScopes, profile.scope),
+      }),
+    roles.length && t('What they do: {answer}.', { answer: roles.join('; ') }),
     profileAsksWhoFor(profile.scope, profile.roles) &&
       profile.whoFor &&
-      `Who it’s for: ${label(profileWhoFor, profile.whoFor)}.`,
-    profile.companySize && `Company size: ${label(profileCompanySizes, profile.companySize)}.`,
-    jobs.length && `What they want off their plate first: ${jobs.join('; ')}.`,
+      t('Who it’s for: {answer}.', { answer: label(profileWhoFor, profile.whoFor) }),
+    profile.companySize &&
+      t('Company size: {answer}.', { answer: label(profileCompanySizes, profile.companySize) }),
+    jobs.length &&
+      t('What they want off their plate first: {answer}.', { answer: jobs.join('; ') }),
   ]
     .filter(Boolean)
     .join(' ');
