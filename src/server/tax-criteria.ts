@@ -41,5 +41,7 @@ export function taxCriterion(...texts: Array<string | undefined>) {
 
 export const taxCriteriaInstruction =
   'Never save tax or social security criteria, whoever states them: rates, deductibility, filing deadlines, law articles or rules, or how IVA, ISR, IEPS, IMSS or CFDI apply. They change, and the answer belongs in the ERP or with the tax adviser. Still save ordinary facts and preferences that only mention them, such as who the accountant is or that invoices go as PDF.';
+export const taxCriteriaAnswer =
+  'If the owner asked you to remember it, tell them plainly, in their language: you did not save it, because tax criteria change and a saved copy goes out of date, and they live in the reviewed tax source (the ERP or their tax adviser), not in your memory. Do not say that you will keep it in mind or only that no changes were recorded.';
 export const taxCriteriaRejection =
   'states a tax criterion (rate, deductibility, deadline, law article or tax treatment), which memory never keeps because it changes; look it up in the ERP or ask the tax adviser each time';

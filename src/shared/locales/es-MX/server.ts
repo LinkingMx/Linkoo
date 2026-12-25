@@ -188,6 +188,10 @@ export const server: Record<string, string> = {
   'Finish signing in in the other window.': 'Termina de iniciar sesión en la otra ventana.',
   'Finish signing in in the other window. You can then return to Linkoo.':
     'Termina de iniciar sesión en la otra ventana. Después puedes volver a Linkoo.',
+  'Hi {name}! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':
+    '¡Hola, {name}! Soy Linkoo. **Cuéntame qué te quito de encima** o empieza con una de las ideas de abajo. Te consulto antes de enviar, comprar o borrar algo que no me hayas pedido.',
+  'Hi! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':
+    '¡Hola! Soy Linkoo. **Cuéntame qué te quito de encima** o empieza con una de las ideas de abajo. Te consulto antes de enviar, comprar o borrar algo que no me hayas pedido.',
   'Hello, I’m Linkoo. Here’s how I sound. What would you like to work on?':
     'Hola, soy Linkoo. Así suena mi voz. ¿En qué quieres trabajar?',
   "I couldn't finish this. {error}{next}": 'No pude terminar esto. {error}{next}',

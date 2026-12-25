@@ -81,6 +81,7 @@ type ProposalRow = {
 type ReturnTarget = 'apps' | 'onboarding' | 'window' | 'desktop';
 
 const catalogMs = 10 * 60_000;
+const awaitingLinkMs = 5_000;
 
 const oauthErrors = [
   'access_denied',
@@ -176,6 +177,28 @@ function redact(
       ]),
     );
   return value;
+}
+
+const coreAnswer = z.object({
+  estado: z.string(),
+  solicitud_id: z.string(),
+  motivo: z.string().optional(),
+  datos: z.object({ enlace: z.string().optional() }).optional(),
+});
+const unlinkedReasons = ['sin_delegacion', 'delegacion_vencida', 'delegacion_revocada'];
+
+function coreLinkState(tool: string, result: unknown): boolean | undefined {
+  const content = result && typeof result === 'object' && 'content' in result && result.content;
+  for (const block of Array.isArray(content) ? content : []) {
+    if (typeof block?.text !== 'string' || !block.text.includes('"solicitud_id"')) continue;
+    try {
+      const { estado, motivo, datos } = coreAnswer.parse(JSON.parse(block.text));
+      if (motivo === 'enlace_vigente') return true;
+      if (motivo) return unlinkedReasons.includes(motivo) ? false : undefined;
+      if (estado !== 'ok') return undefined;
+      return tool === 'enlace_estado' ? datos?.enlace === 'activo' : tool !== 'enlace_iniciar';
+    } catch {}
+  }
 }
 
 function target(path: Extract<AccessPath, { kind: 'http' }>, relative: string) {
@@ -464,7 +487,10 @@ export async function createDiscoveredConnections(
     if (!options.local) throw error(t('Connections to local addresses are unavailable.'), 503);
     const origin = new URL(path.endpoint).origin;
     let bound = locals.get(origin);
-    if (!bound) locals.set(origin, (bound = options.local(origin)));
+    if (!bound) {
+      locals.set(origin, (bound = options.local(origin)));
+      bound.transport.onToolsChanged?.(forgetEndpoint);
+    }
     return bound;
   }
   async function nearby(service: string) {
@@ -1198,6 +1224,21 @@ export async function createDiscoveredConnections(
     string,
     { at: number; value: Promise<DiscoveredCatalog>; ready?: DiscoveredCatalog }
   >();
+  const catalogKey = (row: AccountRow, path: Extract<AccessPath, { kind: 'mcp' }>) =>
+    JSON.stringify([row.id, row.account_id, path]);
+  function forgetEndpoint(endpoint: string) {
+    for (const key of catalogs.keys())
+      if (JSON.parse(key)[2].endpoint === endpoint) catalogs.delete(key);
+  }
+  options.transport.onToolsChanged?.(forgetEndpoint);
+  const linked = new Map<string, boolean>();
+  const toolNames = ({ tools }: DiscoveredCatalog) => tools.map(({ name }) => name).join();
+  function noteLink(key: string, tool: string, result: unknown) {
+    const state = coreLinkState(tool, result);
+    if (state === undefined || state === linked.get(key)) return;
+    linked.set(key, state);
+    catalogs.delete(key);
+  }
   async function catalog(
     row: AccountRow,
     path: Extract<AccessPath, { kind: 'mcp' }>,
@@ -1205,9 +1246,10 @@ export async function createDiscoveredConnections(
     allowStale = false,
   ): Promise<DiscoveredCatalog> {
     signal?.throwIfAborted();
-    const key = JSON.stringify([row.id, row.account_id, path]);
+    const key = catalogKey(row, path);
+    const awaitingLink = linked.get(key) === false;
     const cached = catalogs.get(key);
-    if (cached && Date.now() - cached.at < catalogMs)
+    if (cached && Date.now() - cached.at < (awaitingLink ? awaitingLinkMs : catalogMs))
       return allowStale && cached.ready ? cached.ready : cached.value;
     const value = (async () => {
       await assertBinding(row);
@@ -1266,6 +1308,8 @@ export async function createDiscoveredConnections(
     catalogs.set(key, entry);
     void value.then(
       (ready) => {
+        if (awaitingLink && cached?.ready && toolNames(cached.ready) !== toolNames(ready))
+          linked.delete(key);
         entry.ready = ready;
       },
       () => {
@@ -1274,7 +1318,7 @@ export async function createDiscoveredConnections(
         else catalogs.delete(key);
       },
     );
-    if (allowStale && entry.ready) return entry.ready;
+    if (allowStale && entry.ready && !awaitingLink) return entry.ready;
     return cached && allowStale ? value.catch(() => cached.value) : value;
   }
   async function tokenFor(
@@ -1755,6 +1799,7 @@ export async function createDiscoveredConnections(
               call.input,
               signal,
             );
+          if (call.kind === 'mcp') noteLink(catalogKey(row, call.path), call.tool, result);
           if (call.kind === 'cli') {
             const { stdout: _stdout, stderr: _stderr, ...value } = result as ConnectedCliResult;
             return hide(value);

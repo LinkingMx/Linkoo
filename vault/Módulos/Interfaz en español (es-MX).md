@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-06
+actualizado: 2026-12-25
 tags: [linkoo, i18n, es-mx, ui]
 ---
 
@@ -33,6 +33,10 @@ Para que la traducción y la marca persistan al traer releases de n8n:
 - `scripts/linkoo-i18n-audit.ts`: textos faltantes, llaves obsoletas, textos sin envolver; `--since <ref>`.
 - `tests/linkoo-brand.test.ts`: `linking.css` al final, `/locale.js`, paleta Linking, `productName`/bundle id, `NOTICE`.
 - Simulacro contra `upstream/main` (37 commits): 13 archivos / 16 bloques en conflicto, 29 textos nuevos detectados y traducidos. Limitación: el auditor no ve mapas de etiquetas a nivel módulo; hay que leer las páginas nuevas.
+
+## Bienvenida (2026-12-25)
+El primer mensaje del chat (`welcomeGreeting` en `src/server/onboarding-suggestions.ts`) salía en inglés con `NOD_LOCALE=es-MX` porque el texto no pasaba por `t()` (visto por Santi en laboratorio). Ahora sale en español; en inglés no cambia. Ejecutado con pruebas, sin instalar. Los mensajes ya guardados no se traducen.
+Sigue en inglés el mensaje de ideas que llega después si el dueño aún no escribe (`src/server/onboarding-suggestions.ts`): fuera del encargo. Inspeccionado. Ver [[Pendientes]].
 
 ## Límites conocidos
 Títulos de aprobación generados por apps conectadas o por el modelo siguen en inglés (solo se traduce el verbo del botón); páginas nuevas de upstream requieren traducción al actualizar; `docs/` sigue en inglés. Ver [[Pendientes]].

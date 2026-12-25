@@ -95,6 +95,10 @@ tags: [linkoo, fork]
 - Nuevos: `src/server/{outbound,tax-criteria}.ts`. Modificados: `src/server/{composition,index,integrations,memory-ops,memory-learning,learned-skills}.ts`, `src/providers/composio/{integrations,proxy}.ts`, `src/providers/pi/index.ts`, `src/ports/integrations.ts`, `src/shared/contracts.ts`, `src/web/components/setup-notice.tsx`, `desktop/main/main.mjs`, los dos `.env.example`.
 - Riesgo: **medio**; los puntos de contacto con upstream son `composition.ts` y las instrucciones de `memory-learning.ts`.
 
+### Enlace con Core, negativa fiscal y bienvenida (2026-12-25)
+- Modificados: `src/server/{discovered-connections,memory-learning,tax-criteria,onboarding-suggestions}.ts`, `src/providers/discovered/remote.ts`, `src/ports/discovered.ts`, `src/shared/locales/es-MX/server.ts`, dos páginas de `docs/`. Pruebas ampliadas en `tests/{integrations,memory-application,thread}.test.ts`; `memory-application` acepta ahora el consentimiento de IA y sus tres fallas viejas quedaron resueltas.
+- Riesgo: **medio**; el punto de contacto es `catalog()` en `discovered-connections.ts`.
+
 ### Deployment y raíz
 - `deployment/self-host/.env.example` (+5: feedback, traces y email de onboarding apagados), `NOTICE` (crédito Linkoo, Apache-2.0), `index.html`. Riesgo: **bajo**.
 

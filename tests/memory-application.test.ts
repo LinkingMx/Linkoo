@@ -37,7 +37,7 @@ import type { OnboardingProfile } from '../src/shared/onboarding.ts';
 type Step = {
   tool: string;
   args: Record<string, unknown>;
-  rejected?: boolean;
+  rejected?: boolean | RegExp;
 };
 
 test(
@@ -73,6 +73,7 @@ test(
     const reviews: string[] = [];
     const skillDrafts: string[] = [];
     const contexts: string[] = [];
+    const results: unknown[] = [];
     const rememberInputs: string[] = [];
     type Remembered = {
       current: { m: number; text: string };
@@ -120,8 +121,10 @@ test(
                   : undefined;
                 const plan = input ? plans.get(JSON.parse(input).currentInstruction) : undefined;
                 for (const step of plan?.steps ?? []) {
-                  if (step.rejected) await assert.rejects(run(options, step));
-                  else await run(options, step);
+                  if (step.rejected instanceof RegExp)
+                    await assert.rejects(run(options, step), step.rejected);
+                  else if (step.rejected) await assert.rejects(run(options, step));
+                  else results.push(await run(options, step));
                 }
                 options.onEvent({
                   type: 'final',
@@ -229,12 +232,16 @@ test(
       await settle(id, 'succeeded');
       return id;
     };
-    const personal = (action: string, args: Record<string, unknown>, rejected = false): Step => ({
+    const personal = (
+      action: string,
+      args: Record<string, unknown>,
+      rejected: boolean | RegExp = false,
+    ): Step => ({
       tool: /^(memory_|history_search|notification_preferences_)/.test(action) ? 'memory' : 'nod',
       args: { action, args },
       rejected,
     });
-    const learn = (messages?: string[], rejected = false) =>
+    const learn = (messages?: string[], rejected: boolean | RegExp = false) =>
       personal('memory_learn', messages ? { messages } : {}, rejected);
     const memoryStore = createPostgresObjectStore({ database: pool, ownerId });
     const memoryFile = async () => {
@@ -273,6 +280,14 @@ test(
         application.app.addHook('preHandler', async () => {
           handled();
         });
+        const consent = await application.app.inject({
+          method: 'POST',
+          url: '/api/account/ai-consent',
+          headers,
+          payload: { accepted: true },
+        });
+        assert.equal(consent.statusCode, 200, consent.body);
+        handled.mock.resetCalls();
         const nul = 'Synthetic\u0000text';
         for (const [method, url, payload] of [
           ['POST', '/api/messages', { clientMessageId: randomUUID(), text: nul }],
@@ -415,6 +430,25 @@ test(
       const explicitTurn = await ask(explicit, [learn()]);
       assert.deepEqual((await savedEntry(explicit))?.sources, [await sourceOf(explicitTurn)]);
       await assertSilent(explicitTurn);
+
+      const beforeTax = await memoryFile();
+      const refused = /did not save it.*reviewed tax source.*not in your memory/;
+      rememberAnswer = () => ({ ops: [] });
+      await ask('Guarda que el IVA en frontera es 8%.', [learn(undefined, refused)]);
+      rememberAnswer = (input) => ({ ops: keep(input, [input.current.text], 'preferences') });
+      await ask('Recuerda que el IVA en frontera es del 8%.', [learn(undefined, refused)]);
+      assert.equal(await memoryFile(), beforeTax);
+      const monday = 'Prefiero reportes los lunes.';
+      rememberAnswer = (input) => ({
+        ops: keep(input, [input.current.text], 'preferences').map((op) => ({
+          ...op,
+          text: monday,
+          quote: monday,
+        })),
+      });
+      await ask(`${monday} El IVA en frontera es 8%.`, [learn()]);
+      assert.ok(await savedEntry(monday));
+      assert.match(JSON.stringify(results.at(-1)), refused);
 
       const punctuation = 'Remember that I prefer “compact reports”.';
       const support = punctuation.replace(/[“”]/g, '"');

@@ -9,7 +9,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { SSEClientTransport, SseError } from '@modelcontextprotocol/sdk/client/sse.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import type { RequestOptions } from '@modelcontextprotocol/sdk/shared/protocol.js';
-import { McpError } from '@modelcontextprotocol/sdk/types.js';
+import { McpError, ToolListChangedNotificationSchema } from '@modelcontextprotocol/sdk/types.js';
 import { isPublicAddress, publicUrl } from '../agent-browser/network.ts';
 import type { DiscoveredTool, DiscoveredTransport } from '../../ports/discovered.ts';
 import { appFile, mcpFiles } from '../app-files.ts';
@@ -248,6 +248,7 @@ type PooledClient = {
 const idleMs = 60_000;
 const requestTimeoutMs = 600_000;
 const pools = new WeakMap<typeof safeRemoteFetch, Map<string, PooledClient>>();
+const toolListeners = new WeakMap<typeof safeRemoteFetch, Set<(endpoint: string) => void>>();
 
 function poolFor(request: typeof safeRemoteFetch) {
   let pool = pools.get(request);
@@ -272,7 +273,14 @@ async function connectRemoteMcp(
   const url = new URL(endpoint);
   const fetch = (input: string | URL | Request, init?: RequestInit) =>
     request(input, { ...init, redirect: 'error' });
-  const client = new Client({ name: 'nod', version: '0.1.0' });
+  const createClient = () => {
+    const created = new Client({ name: 'nod', version: '0.1.0' });
+    created.setNotificationHandler(ToolListChangedNotificationSchema, () => {
+      for (const listener of toolListeners.get(request) ?? []) listener(endpoint);
+    });
+    return created;
+  };
+  const client = createClient();
   try {
     await client.connect(
       new StreamableHTTPClientTransport(url, { requestInit: { headers }, fetch }),
@@ -290,7 +298,7 @@ async function connectRemoteMcp(
       status === 403
     )
       throw cause;
-    const legacy = new Client({ name: 'nod', version: '0.1.0' });
+    const legacy = createClient();
     try {
       await legacy.connect(new SSEClientTransport(url, { requestInit: { headers }, fetch }), {
         timeout: 60_000,
@@ -510,6 +518,10 @@ export function createDiscoveredTransport(
       if (result.isError)
         throw new Error(`The remote MCP tool failed: ${failureText(result.content)}`);
       return mcpFiles(compact(result));
+    },
+    onToolsChanged(listener) {
+      const listeners = toolListeners.get(request) ?? new Set();
+      toolListeners.set(request, listeners.add(listener));
     },
   };
 }
