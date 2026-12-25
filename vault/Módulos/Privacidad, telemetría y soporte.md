@@ -48,7 +48,7 @@ Siguen presentes (no se quitaron; posible seguimiento en [[Pendientes]]): botón
 ## Interruptores de salidas y memoria fiscal (2026-12-24)
 
 > [!info] Estado
-> Ejecutado en laboratorio con pruebas sintéticas. Sin instalar, sin probar en navegador ni contra Composio o Exa reales.
+> Ejecutado en laboratorio con pruebas sintéticas. Instalado en el Nod con las dos salidas encendidas (ejecutado por Santi, 2026-12-25). Sin probar en navegador ni contra Composio o Exa reales.
 
 - `NOD_COMPOSIO_ENABLED` y `NOD_EXA_ENABLED`: vacío o `true` deja todo como estaba; `false` corta esas peticiones y Linkoo dice por qué; otro valor detiene el arranque.
 - Al arrancar, el servidor escribe una línea con los destinos opcionales abiertos y cerrados, sin llaves (`src/server/outbound.ts`). No incluye modelos, voz normal, canales, Google Flights, sitios web ni apps conectadas directo.

@@ -112,7 +112,10 @@ function confirmationQuestion(value: string, data: unknown, bold = false) {
     .replace(/!?\[([^\]\n]{1,200})\]\(((?:https?:\/\/|www\.)[^)\s]+)\)/gi, '$1 ($2)')
     .replace(/^[ \t]+/gm, '');
   const escape = (part: string) =>
-    part.replace(/\\/g, '\\\\').replace(/([`*_{}\[\]()#+\-.!|<>~])/g, '\\$1');
+    part
+      .replace(/[\\`*_{}[\]<>|~]/g, '\\$&')
+      .replace(/^(\d+)([.)])/gm, '$1\\$2')
+      .replace(/^[#+-]/gm, '\\$&');
   const linkLike = /(?:https?:\/\/|www\.)[^\s<>]+|[\w.+-]+@[\w.-]+\.[a-z]{2,}/gi;
   const plain = (part: string) => {
     let result = '';
@@ -514,6 +517,11 @@ export function createCommunication(options: {
     delete details.verifiedCalendarRevision;
     delete details.verifiedInstructionRevision;
     delete details.reason;
+    const notice =
+      typeof details.accessNotice === 'string'
+        ? `${confirmationQuestion(details.accessNotice, {})}\n\n`
+        : '';
+    delete details.accessNotice;
     const permanentDeletion =
       proposal.action === 'GMAIL_DELETE_DRAFT' || proposal.action === 'GMAIL_DELETE_MESSAGE';
     if (!permanentDeletion) {
@@ -537,9 +545,9 @@ export function createCommunication(options: {
       });
       if (drafted && 'action' in drafted && typeof drafted.action === 'string')
         return {
-          question: drafted.text,
+          question: notice + drafted.text,
           ...('question' in drafted && typeof drafted.question === 'string'
-            ? { cardQuestion: drafted.question }
+            ? { cardQuestion: notice + drafted.question }
             : {}),
           action: drafted.action,
           ...('decline' in drafted &&
@@ -548,7 +556,8 @@ export function createCommunication(options: {
             ? { decline: drafted.decline }
             : {}),
         };
-      return fallbackQuestion(proposal);
+      const fallback = fallbackQuestion(proposal);
+      return { ...fallback, question: notice + fallback.question };
     }
     const target =
       details.target && typeof details.target === 'object' && !Array.isArray(details.target)

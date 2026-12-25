@@ -187,16 +187,18 @@ const coreAnswer = z.object({
 });
 const unlinkedReasons = ['sin_delegacion', 'delegacion_vencida', 'delegacion_revocada'];
 
-function coreLinkState(tool: string, result: unknown): boolean | undefined {
+function coreLinkState(tool: string, result: unknown): string | undefined {
   const content = result && typeof result === 'object' && 'content' in result && result.content;
   for (const block of Array.isArray(content) ? content : []) {
     if (typeof block?.text !== 'string' || !block.text.includes('"solicitud_id"')) continue;
     try {
       const { estado, motivo, datos } = coreAnswer.parse(JSON.parse(block.text));
-      if (motivo === 'enlace_vigente') return true;
-      if (motivo) return unlinkedReasons.includes(motivo) ? false : undefined;
+      if (motivo === 'enlace_vigente') return 'activo';
+      if (motivo) return unlinkedReasons.includes(motivo) ? motivo : undefined;
       if (estado !== 'ok') return undefined;
-      return tool === 'enlace_estado' ? datos?.enlace === 'activo' : tool !== 'enlace_iniciar';
+      return (tool === 'enlace_estado' ? datos?.enlace === 'activo' : tool !== 'enlace_iniciar')
+        ? 'activo'
+        : 'sin_delegacion';
     } catch {}
   }
 }
@@ -1231,11 +1233,13 @@ export async function createDiscoveredConnections(
       if (JSON.parse(key)[2].endpoint === endpoint) catalogs.delete(key);
   }
   options.transport.onToolsChanged?.(forgetEndpoint);
-  const linked = new Map<string, boolean>();
+  const linked = new Map<string, string>();
+  const awaitsLink = (key: string) => unlinkedReasons.includes(linked.get(key) ?? '');
   const toolNames = ({ tools }: DiscoveredCatalog) => tools.map(({ name }) => name).join();
   function noteLink(key: string, tool: string, result: unknown) {
     const state = coreLinkState(tool, result);
-    if (state === undefined || state === linked.get(key)) return;
+    if (!state || state === linked.get(key)) return;
+    if (state === 'sin_delegacion' && awaitsLink(key)) return;
     linked.set(key, state);
     catalogs.delete(key);
   }
@@ -1247,7 +1251,7 @@ export async function createDiscoveredConnections(
   ): Promise<DiscoveredCatalog> {
     signal?.throwIfAborted();
     const key = catalogKey(row, path);
-    const awaitingLink = linked.get(key) === false;
+    const awaitingLink = awaitsLink(key);
     const cached = catalogs.get(key);
     if (cached && Date.now() - cached.at < (awaitingLink ? awaitingLinkMs : catalogMs))
       return allowStale && cached.ready ? cached.ready : cached.value;
@@ -1720,6 +1724,19 @@ export async function createDiscoveredConnections(
     const matches = tools.filter((tool) => tool.name === call.tool);
     if (matches.length !== 1)
       throw error('The selected MCP tool is unavailable in this connection’s tool list.', 409);
+    const lost = linked.get(catalogKey(row, call.path));
+    const accessNotice =
+      lost === 'delegacion_revocada'
+        ? t(
+            'Linkoo’s permission in {name} was removed, so it can no longer look anything up there.',
+            { name: account.name },
+          )
+        : lost === 'delegacion_vencida'
+          ? t(
+              'Linkoo’s permission in {name} has expired, so it can no longer look anything up there.',
+              { name: account.name },
+            )
+          : undefined;
     return {
       account: {
         ...account,
@@ -1727,6 +1744,7 @@ export async function createDiscoveredConnections(
         endpoint: call.path.endpoint,
       },
       tool: matches[0]!,
+      accessNotice,
       verifiedBinding,
     };
   }
