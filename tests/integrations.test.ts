@@ -11960,11 +11960,11 @@ test(
         cause.message.startsWith(`Fixture core did not answer within ${seconds} seconds`) &&
         end.test(cause.message);
       const unsent = /Nothing was sent\.$/;
-      await assert.rejects(callCore('balanza_consultar'), late(13, unsent));
+      await assert.rejects(callCore('balanza_consultar'), late(10, unsent));
       await assert.rejects(callCore('balanza_consultar'), late(4, unsent));
       now += 61_000;
-      await assert.rejects(callCore('balanza_consultar'), late(13, unsent));
-      assert.deepEqual(limits, [12_500, 4_000, 12_500]);
+      await assert.rejects(callCore('balanza_consultar'), late(10, unsent));
+      assert.deepEqual(limits, [9_500, 4_000, 9_500]);
       now += 61_000;
       limits.length = 0;
       listing = true;
@@ -11972,8 +11972,8 @@ test(
       listing = false;
       assert.equal(await coreState(), undefined);
       now += 5_000;
-      await assert.rejects(callCore('balanza_consultar'), late(8, unsent));
-      assert.deepEqual(limits, [20_000, 4_000, 7_500]);
+      await assert.rejects(callCore('balanza_consultar'), late(5, unsent));
+      assert.deepEqual(limits, [20_000, 4_000, 4_500]);
       now += 61_000;
       limits.length = 0;
       coreFrozen = false;

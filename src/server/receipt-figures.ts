@@ -18,8 +18,10 @@ const apart = new RegExp(
   'iu',
 );
 const described =
-  /(?:estado|métodos?|forma|complementos?) de pago|no se sabe si está pagad[oa]|(?:pendiente|sin) (?:de )?pago|sigue pendiente|no (?:entra|suma|cuenta)(?: en las sumas)?/giu;
+  /· ?pagad[oa](?: en parte)?(?= ?·)|estado(?: de pago)?:? ?[*_]*[«“"][^»”"]{1,30}(?:[»”"]|$)|(?:estado|métodos?|forma|complementos?) de pago|no se sabe si está pagad[oa]|(?:pendiente|sin) (?:de )?pago|sigue pendiente|no (?:entra|suma|cuenta)(?: en las sumas)?/giu;
 const compares = (text: string) => apart.test(text.replace(described, ''));
+const operation =
+  /(?<!\p{L})(?:(?:mayor|menor|superior|inferior|más|menos|difieren?|supera|rebasa|excede|higher|lower|larger|smaller|more|less|differ|exceeds)(?: \p{L}+){0,4} (?:por|en|by)|rest(?:ar|ando|as|amos)|(?:la|una) resta|difference)(?!\p{L})|\d(?: \p{L}{3})? (?:más|menos|more|less)(?!\p{L})|\.\d\d(?: \p{L}{3})? - \$?\d|[−+=]/iu;
 const labelled =
   /(?:(?<!\p{L})(?:importes?|montos?|total|valor|por|es|son|de|cobra(?: a [^:.;]{1,40})?|resta|descuenta|amount|for|is)|[:|·(—-])[\s:$]*$/iu;
 
@@ -37,11 +39,19 @@ export function misplaced(
   };
   const singles = new Set(receipts.flatMap(({ figures }) => [...figures]));
   let carried: string[] = [];
+  let headed = false;
+  let listed = false;
   const whole = sentences.join('\n');
   const named = [
     ...new Set(receipts.filter(({ names }) => names.test(whole)).map(({ folio }) => folio)),
   ];
   const lone = named.length === 1 ? named[0] : undefined;
+  const written = said(whole).all;
+  const parts = receipts
+    .filter(({ folio }) => named.includes(folio))
+    .flatMap(({ figures }) =>
+      [...figures].filter((figure) => written.some((item) => near([figure], item))),
+    );
   for (const sentence of sentences) {
     const spans = receipts
       .flatMap(({ folio, names }) =>
@@ -56,22 +66,34 @@ export function misplaced(
     const given = all.filter(({ value }) => value !== 0);
     const direct = [...new Set(spans.map(({ folio }) => folio))];
     const mine = ownOf(direct.length ? direct : carried);
-    const adds = (item: Said) => {
-      const terms = [
-        ...mine,
-        ...given.map(({ value }) => value).filter((value) => value !== item.value),
-      ];
-      return terms.some((one, index) =>
+    const pairs = (terms: number[], item: Said) =>
+      terms.some((one, index) =>
         terms.slice(index + 1).some((two) => near([one + two, Math.abs(one - two)], item)),
       );
-    };
+    const adds = (item: Said) =>
+      pairs(
+        [...mine, ...given.map(({ value }) => value).filter((value) => value !== item.value)],
+        item,
+      ) ||
+      (operation.test(sentence.replace(/[*_]/g, '')) && pairs(parts, item));
     for (const item of given) {
       if (near(others.elsewhere, item)) continue;
       const placed = item.at >= 0 && length === sentence.length;
       if (!spans.length) {
-        if (carried.length !== 1 || lone !== carried[0] || !near(singles, item) || near(mine, item))
+        if (!placed || carried.length !== 1 || !near(singles, item) || near(mine, item)) continue;
+        const lead = sentence.slice(0, item.at);
+        const end = item.at + item.written.length;
+        const opens =
+          headed &&
+          /^[\s$:*•-]*$/.test(lead) &&
+          !compares(sentence.slice(end, end + 30).split(/[·;)]/)[0]!);
+        const priced = listed && /^[\s*•-]*importe:?[\s$:*]*$/iu.test(lead);
+        if (
+          !opens &&
+          !priced &&
+          (lone !== carried[0] || !labelled.test(lead) || compares(sentence))
+        )
           continue;
-        if (!placed || !labelled.test(sentence.slice(0, item.at)) || compares(sentence)) continue;
         found.add(item.written);
         continue;
       }
@@ -99,6 +121,8 @@ export function misplaced(
       found.add(item.written);
     }
     if (direct.length) carried = direct;
+    listed = !given.length && (direct.length ? direct.length === 1 : listed);
+    headed = listed && direct.length === 1 && !compares(sentence);
   }
   return [...found];
 }

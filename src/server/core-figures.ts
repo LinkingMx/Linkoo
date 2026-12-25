@@ -20,6 +20,9 @@ export function startsCoreLink(action: string, args: unknown) {
   return action === 'CONNECTED_MCP_CALL' && (args as { tool?: unknown })?.tool === 'enlace_iniciar';
 }
 
+/** In a chat, how long after the question Core can still be looked up again. */
+const lookupsMs = 45_000;
+
 export function coreNotice({ name, state }: CoreAccess) {
   if (state === 'delegacion_revocada')
     return t(
@@ -185,7 +188,7 @@ export async function createCoreGuard(options: {
   };
   if (last) await listen();
 
-  let now: { type: string; name: string; state: string } | undefined;
+  let now: { type: string; name: string; state: string; detail: string } | undefined;
   let probed: Promise<CoreAccess | undefined> | undefined;
   let earlier: CoreAccess | undefined;
   let told = false;
@@ -193,8 +196,8 @@ export async function createCoreGuard(options: {
   const drafts = new Map<string, string>();
   const refresh = async () => {
     now = (
-      await pool.query<{ type: string; name: string; state: string }>(
-        `SELECT type,site AS name,summary AS state FROM turn_events
+      await pool.query<{ type: string; name: string; state: string; detail: string }>(
+        `SELECT type,site AS name,summary AS state,detail FROM turn_events
          WHERE turn_id=$1 AND type IN ('core_read','core_lost') ORDER BY created_at DESC LIMIT 1`,
         [turnId],
       )
@@ -247,6 +250,20 @@ export async function createCoreGuard(options: {
     learn: figures.learn,
     picture: figures.picture,
     onRead: figures.read,
+    /** Core already answered, and the person has waited enough: what is still missing is said, not searched for. */
+    enough(askedAt: number, action: string, args: unknown) {
+      const { tool, connectionId } = (args ?? {}) as { tool?: unknown; connectionId?: unknown };
+      if (now?.type !== 'core_read' || Date.now() - askedAt < lookupsMs) return;
+      if (action !== 'CONNECTED_MCP_CALL' || JSON.parse(now.detail).connectionId !== connectionId)
+        return;
+      if (/^(?:accion|enlace)_|_proponer$/.test(String(tool))) return;
+      throw Object.assign(
+        new Error(
+          `Not run: the person has been waiting for ${lookupsMs / 1000} seconds. Do not look anything else up in ${now.name} for this answer: reply now with what was already read, and say what is missing.`,
+        ),
+        { notRun: true },
+      );
+    },
     blocked,
     sample: (text: string) => (blocked(text) ? masked(text) : text),
     async look(turnIds: unknown[]) {
@@ -314,7 +331,7 @@ export async function createCoreGuard(options: {
             {
               malformed_figure: `Not sent: ${malformed(full).join(', ')} is not a possible amount, because thousands go in groups of three digits. Copy the amount again exactly as ${name} gave it and keep the rest of the answer. If this turn has no reading of it, look it up in ${name} first.`,
               stale_figure: `Not sent: this answer repeats a figure read from ${name} in an earlier turn. Look it up in ${name} again now and answer from that reading. If that is not possible, say so without any figure.`,
-              unread_figure: `Not sent: nothing read in this conversation gives ${figures.unread(full).join(', ')}. Copy each amount digit by digit from the reading. A sum or a difference is fine if it is exact and the amounts it comes from are written in the same answer. Otherwise answer without that amount, and do not mention this check.`,
+              unread_figure: `Not sent: nothing read in this conversation gives ${figures.unread(full).join(', ')}. Copy each amount digit by digit from the reading. A sum, a difference, a product or an average is fine if it is exact and what it comes from is written in the same answer: the amounts and the number that multiplies or divides them. Otherwise answer without that amount, and do not mention this check.`,
             }[reason],
           );
         }

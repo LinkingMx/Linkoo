@@ -357,6 +357,124 @@ test('an amount given for a folio comes from the reading of that folio', () => {
   );
 });
 
+const cards = [
+  receipt('LAB-1', { total: '10000.00' }),
+  receipt('LAB-2', { total: '20000.00' }),
+  receipt('LAB-5', { total: '50000.00' }),
+  receipt('LAB-7', { total: '1000.00', moneda: 'USD' }),
+  receipt('LAB-8', { total: '99999.99', estado: 'cancelado' }),
+  receipt('N-3', { tipo: 'egreso', total: '3450.00' }),
+  receipt('F-102', { total: '23200.00', estado_de_pago: 'Pagado en parte' }),
+  receipt('F-103', { total: '17400.50', estado_de_pago: 'Pendiente de pago' }),
+];
+const card = (amounts: string[]) => ({
+  version: 1 as const,
+  type: 'items' as const,
+  title: 'Comprobantes de noviembre',
+  sources: [],
+  items: [
+    ['LAB-1 · 30 nov 2026', 'vigente · ingreso · la empresa le cobra a [tercero-4322FC]'],
+    [
+      'N-3 · 28 nov 2026',
+      'vigente · nota de crédito (egreso) · resta de lo que la empresa le cobra a [tercero-4322FC] · no incluida en las sumas',
+    ],
+    ['LAB-8 · 20 nov 2026', 'cancelado · ya no cuenta · la empresa le cobraba a [tercero-4322FC]'],
+    ['LAB-7 · 12 nov 2026', 'vigente · ingreso · la empresa le cobra a [tercero-WONUYZ]'],
+    ['LAB-2 · 10 nov 2026', 'vigente · ingreso · la empresa le cobra a [tercero-4322FC]'],
+  ].map(([title, rest], index) => ({ title: title!, sub: `${amounts[index]} · ${rest}` })),
+});
+const amounts = [
+  '$10,000.00 MXN',
+  '$3,450.00 MXN',
+  '$99,999.99 MXN',
+  '1,000.00 USD',
+  '$20,000.00 MXN',
+];
+
+test('each receipt of a card keeps its own amount in the line below its folio', () => {
+  const states = create('', cards);
+  const right = card(amounts);
+  assert.equal(states.review('Son cinco.', right).presentation, right);
+  const written = (value: typeof right) =>
+    ['Son cinco.', '', ...value.items.flatMap(({ title, sub }) => [title, sub])].join('\n');
+  assert.deepEqual(states.strays(written(right)), []);
+  for (const [index, amount] of amounts.entries()) {
+    const wrong = amount.replace(/[\d,.]+/, '50,000.00');
+    const swapped = card(amounts.with(index, wrong));
+    assert.deepEqual(
+      states.strays(written(swapped)),
+      [wrong.toLowerCase()],
+      right.items[index]!.title,
+    );
+    assert.throws(
+      () => create('', cards).review('Son cinco.', swapped, { retry: true }),
+      (error) => error instanceof MessageRejectedError && error.reason === 'other_receipt_figure',
+      right.items[index]!.title,
+    );
+  }
+});
+
+test('the amount of a list belongs to its folio when another one is named later', () => {
+  const list = (amount: string) =>
+    `La factura **F-103** sigue pendiente de pago.\n\n- Fecha: 14 de noviembre de 2026\n- Importe: **${amount} MXN**\n- Método: PPD\n\nHay un complemento de pago **LAB-8** del mismo cliente.`;
+  const states = create('', cards);
+  assert.deepEqual(states.strays(list('$17,400.50')), []);
+  assert.equal(states.strays(list('$10,000.00')).length, 1);
+});
+
+test('a partly paid state is not a partial payment', () => {
+  const line = (amount: string, state: string) =>
+    `- **F-102**, del 9 de noviembre de 2026: total **${amount} MXN**, PPD y ${state}. Sigue vigente.`;
+  const states = create('', cards);
+  assert.deepEqual(states.strays(line('$23,200.00', 'estado de pago **«Pagado en parte»**')), []);
+  for (const state of ['estado de pago **«Pagado en parte»**', 'estado: «Pagado en parte»'])
+    assert.equal(states.strays(line('$10,000.00', state)).length, 1, state);
+  for (const state of ['Pagado', 'Pagado en parte'])
+    assert.equal(states.strays(`F-102 · 9 nov 2026 · ${state} · PPD · $10,000.00 MXN`).length, 1);
+  assert.deepEqual(states.strays('De la F-102 se han pagado $10,000.00.'), []);
+});
+
+test('an amount below a folio that is not the one of the receipt passes', () => {
+  const states = create('', cards);
+  for (const said of [
+    'El saldo del cliente de la LAB-7:\n$20,000.00 MXN',
+    'LAB-7 · 12 nov 2026\n$20,000.00 de saldo vencido · 1 factura',
+    'LAB-7 y LAB-2, juntas en la lista:\n$10,000.00 MXN',
+    'La LAB-7 es por 1,000.00 USD.\n$20,000.00 MXN',
+    // Known limit: a sum by currency names no receipt.
+    'Son la LAB-7 y la LAB-2.\n- **USD:** 3,450.00 USD en 1 comprobante de ingreso vigente.',
+  ])
+    assert.deepEqual(states.strays(said), [], said);
+});
+
+test('an operation between receipts is not the amount of another one', () => {
+  const states = create('', [
+    receipt('F-101', { total: '11600.00' }),
+    receipt('F-104', { total: '8120.00' }),
+    receipt('F-105', { total: '13920.00' }),
+    receipt('F-106', { total: '5800.00' }),
+    receipt('LAB-9', { total: '1100.00' }),
+    receipt('LAB-10', { total: '2200.00' }),
+  ]);
+  const both = '- **F-101:** $11,600.00 MXN\n- **F-106:** $5,800.00 MXN\n\n';
+  const other = '- F-104: $8,120.00\n- F-105: $13,920.00\n\n';
+  for (const said of [
+    `${both}**F-101 es mayor** por $5,800.00 MXN.`,
+    `${both}La F-101 cuesta $5,800.00 MXN más.`,
+    `${other}La F-105 es mayor por $5,800.00.`,
+    `${other}F-105 − F-104 = $5,800.00`,
+    '- LAB-10: $2,200.00\n- LAB-9: $1,100.00\n\nLa LAB-10 es mayor por $1,100.00.',
+  ])
+    assert.deepEqual(states.strays(said), [], said);
+  for (const [said, amount] of [
+    [`${both}La F-101 es por $5,800.00.`, '$5,800.00'],
+    [`${other}La F-105 es por $5,800.00.`, '$5,800.00'],
+    [`${other}La F-105 es mayor por $11,600.00.`, '$11,600.00'],
+    ['La F-105 es mayor por $5,800.00.', '$5,800.00'],
+  ] as const)
+    assert.deepEqual(states.strays(said), [amount], said);
+});
+
 test('sums, balances, the own amounts and what the person wrote pass', () => {
   const states = create('Me dijeron que la LAB-7 era de $3,450.00', priced);
   states.read(

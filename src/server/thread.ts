@@ -2824,6 +2824,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     pictures(loaded.uploads);
     let voice = loaded.voice;
     let ownerMessage = turn.source === 'user';
+    const chat = turn.source === 'user' && !turn.background && turn.session_id === threadId;
+    let askedAt = Date.now();
     const stagedFiles = new Map<string, string>();
     const stageUploads = async (
       items: StoredAttachment[],
@@ -3168,6 +3170,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           const notice = guard.announce();
           if (notice) await post(notice);
         }
+        if (chat) guard.enough(askedAt, action, args);
         const result = await dependencies.integration(ref, action, args, {
           signal: operation,
           admit,
@@ -3269,6 +3272,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                 const { uploads, replyTo } = loadedMessage;
                 voice ||= loadedMessage.voice;
                 ownerMessage = true;
+                askedAt = Date.now();
                 guard.ask(message.text);
                 guard.ask(loadedMessage.audioCaption);
                 for (const text of [message.text, loadedMessage.audioCaption]) states.heard(text);
