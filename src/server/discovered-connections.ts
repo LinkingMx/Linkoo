@@ -84,7 +84,7 @@ type ReturnTarget = 'apps' | 'onboarding' | 'window' | 'desktop';
 const catalogMs = 10 * 60_000;
 const awaitingLinkMs = 5_000;
 const coreAccessMs = 4_000;
-const coreAnswerMs = 12_500;
+const coreAnswerMs = 9_500;
 
 const oauthErrors = [
   'access_denied',

@@ -30,6 +30,27 @@ const cents = (digits: string) =>
     ) * 100,
   );
 
+const spelled = 'dos tres cuatro cinco seis siete ocho nueve diez once doce'.split(' ');
+const factor = `(\\d{1,4}(?:\\.\\d{1,4})?|${spelled.join('|')})(?![\\p{L}\\d]|[.,/-]\\d|\\s?(?:%|por ciento|percent))`;
+const multiplies = new RegExp(
+  `(?:[×x]|\\s\\*|(?<!\\p{L})(?:por|times|by))\\s*${factor}|(?<![\\p{L}\\d.,/$-])${factor}\\s*(?:[×x](?!\\p{L})|\\*\\s|(?:veces|times|meses|mensualidades|months)(?!\\p{L}))`,
+  'giu',
+);
+const counted = new RegExp(
+  `(?<![\\p{L}\\d.,/#_$€-])${factor}(?!\\s(?:de\\s)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec))`,
+  'giu',
+);
+const averages =
+  /promedi|averag|(?<!\p{L})(?:la media|mean|dividid[oa]|dividiendo|entre \d|cada un[oa]|por (?:factura|comprobante|nota|cliente|mes)|al mes|per (?:invoice|receipt|month|client))(?!\p{L})|÷/iu;
+const factors = (text: string, pattern: RegExp) => [
+  ...new Set(
+    [...text.matchAll(pattern)]
+      .map((match) => (match[1] ?? match[2])!.toLowerCase())
+      .map((word) => (spelled.includes(word) ? spelled.indexOf(word) + 2 : Number(word)))
+      .filter((value) => value > 0 && value !== 1),
+  ),
+];
+
 const isCore = (text: string) => text.includes('solicitud_id');
 
 export interface Said {
@@ -97,6 +118,7 @@ function memoryOf(threadId: string) {
 export function createReadFigures(threadId: string) {
   const known = memoryOf(threadId);
   const asked: Said[] = [];
+  let wrote = '';
   let pictured = false;
 
   const learn = (value: unknown, except?: Set<number>) => {
@@ -117,10 +139,10 @@ export function createReadFigures(threadId: string) {
     const missing = new Set(all.filter((item) => !near(item)));
     if (!missing.size) return [];
     const given = all.filter((item) => !missing.has(item) && item.reach <= 99);
+    const termsOf = (visible: Said[], currency?: string) =>
+      [...asked, ...visible].filter((item) => (item.currency ?? currency) === (currency ?? 'MXN'));
     const adds = ({ value, reach, currency }: Said) => {
-      const terms = [...asked, ...given].filter(
-        (item) => (item.currency ?? currency) === (currency ?? 'MXN'),
-      );
+      const terms = termsOf(given, currency);
       const is = (sum: number) => Math.abs(Math.abs(sum) - value) <= reach;
       return terms.some((term, index) => {
         let run = term.value;
@@ -131,8 +153,40 @@ export function createReadFigures(threadId: string) {
         return false;
       });
     };
-    return [...missing]
-      .filter((item) => !adds(item))
+    const left = [...missing].filter((item) => !adds(item));
+    if (!left.length) return [];
+    const visible = [...given, ...[...missing].filter((item) => !left.includes(item))];
+    const words = `${wrote}\n${text}`.replace(/\*\*|[_`~]/g, '');
+    const times = factors(words, multiplies);
+    const counts = factors(words, counted).filter(Number.isInteger);
+    const bare = text.replace(/[*_`~]/g, '');
+    const multiplied = ({ value, reach, currency }: Said) =>
+      termsOf(visible, currency).some((term) =>
+        times.some((by) => Math.abs(term.value * by - value) <= Math.max(reach, 0.5)),
+      );
+    const averaged = ({ value, reach, currency, at }: Said) => {
+      const near =
+        at >= 0 && length === bare.length ? bare.slice(Math.max(0, at - 120), at + 80) : bare;
+      if (!averages.test(near)) return false;
+      const terms = termsOf(visible, currency);
+      const is = (total: number, by: number) =>
+        Math.abs(Math.abs(total) / by - value) <= (reach ? 50 : 0.5);
+      return terms.some((term, index) => {
+        let run = term.value;
+        return (
+          counts.some((by) => is(term.value, by)) ||
+          terms.slice(index + 1).some((next, step) => {
+            run += next.value;
+            return (
+              is(run, step + 2) ||
+              counts.some((by) => is(run, by) || (!reach && is(term.value - next.value, by)))
+            );
+          })
+        );
+      });
+    };
+    return left
+      .filter((item) => !multiplied(item) && !averaged(item))
       .map((item) => ({ ...item, open: item.at >= 0 && item.at + item.written.length >= length }));
   };
 
@@ -141,6 +195,7 @@ export function createReadFigures(threadId: string) {
     ask(text: string) {
       learn(text);
       asked.push(...said(text).all);
+      wrote += `\n${text}`;
     },
     picture() {
       pictured = true;

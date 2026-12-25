@@ -292,6 +292,10 @@ function untilAborted<T>(work: Promise<T>, signal: AbortSignal): Promise<T> {
   });
 }
 
+/** An answer that failed a check goes back to the model until this long after the question, and for no less than the second. */
+const answerMs = 30_000;
+const correctionMs = 5_000;
+
 export function createAgentRuntime(dependencies: {
   agent: Agent;
   computer: Computer;
@@ -391,6 +395,7 @@ export function createAgentRuntime(dependencies: {
         : `${dollars(checkInSpent)} (${dollars(plan)} of it ChatGPT plan usage at API prices)`;
     };
     let pendingReplies = Promise.resolve();
+    let askedAt = Date.now();
     const persistedStreams = new Set<string>();
     let streamId: string | undefined;
     let bufferedText = '';
@@ -1547,6 +1552,7 @@ export function createAgentRuntime(dependencies: {
             const incoming = await takeMessages();
             if (incoming.length) {
               requestRevision++;
+              askedAt = Date.now();
               finalDelivered = false;
               context.memoryBrief = undefined;
               checkInSpent = checkInPlan = checkInStrikes = 0;
@@ -1779,15 +1785,37 @@ export function createAgentRuntime(dependencies: {
       if (uncheckedReply && status === 'succeeded' && !stopped) {
         const { text, message } = uncheckedReply;
         const delivered = lastReply;
+        const revision = requestRevision;
         finalText = '';
         taskResult = '';
-        await session!.prompt(
-          instruct(message),
-          [],
-          undefined,
-          observer?.stable ?? scheduled?.stable,
+        let late = false;
+        const timer = setTimeout(
+          () => {
+            if (requestRevision !== revision || lastReply !== delivered) return;
+            late = true;
+            abortSession();
+          },
+          coordinator && !context.scheduledRun
+            ? Math.max(askedAt + answerMs - Date.now(), correctionMs)
+            : answerMs,
         );
-        await settlePrompt();
+        timer.unref?.();
+        try {
+          await session!.prompt(
+            instruct(message),
+            [],
+            undefined,
+            observer?.stable ?? scheduled?.stable,
+          );
+          await settlePrompt();
+        } catch (error) {
+          if (!late || stopped || signal.aborted) throw error;
+          modelError = undefined;
+          modelIncomplete = undefined;
+          contextExhausted = false;
+        } finally {
+          clearTimeout(timer);
+        }
         if (status === 'succeeded' && !stopped && lastReply === delivered)
           await deliverChecked(text);
       }

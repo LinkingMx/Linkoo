@@ -18,7 +18,8 @@ type Step =
   | string
   | { tool: string }
   | { name: string; arguments: Record<string, string | number> }
-  | { say: string; intent?: 'update' | 'final' };
+  | { say: string; intent?: 'update' | 'final' }
+  | { stall: true };
 const receipts = [
   { id: 2, serie_folio: 'LAB-2' },
   { id: 4, serie_folio: 'LAB-4', estado_de_pago: 'Pendiente de pago' },
@@ -76,6 +77,8 @@ test(
     let requests: string[] = [];
     let calls: string[] = [];
     let cards: string[] = [];
+    let slow = 0;
+    let ahead = 0;
     const recorded: string[] = [];
     let previews = '';
     events.on('event', (event: { type: string; text?: string }) => {
@@ -88,9 +91,17 @@ test(
         sessionRoot: join(dataRoot, 'sessions'),
         createSession: async (options) => {
           const result = await createAgentSession(options);
-          result.session.agent.streamFunction = (_model, request) => {
+          result.session.agent.streamFunction = (_model, request, options) => {
             requests.push(JSON.stringify(request.messages.slice(1)));
             const step = steps.shift() ?? 'The script is over.';
+            if (typeof step === 'object' && 'stall' in step) {
+              const stream = createAssistantMessageEventStream();
+              const error = fauxAssistantMessage('', { stopReason: 'aborted' });
+              options!.signal!.addEventListener('abort', () =>
+                stream.push({ type: 'error', reason: 'aborted', error }),
+              );
+              return stream;
+            }
             const reason = typeof step === 'string' ? 'stop' : 'toolUse';
             const message = fauxAssistantMessage(
               typeof step === 'string'
@@ -156,6 +167,7 @@ test(
           listTools: async () => ({ tools: [] }),
           callTool: async (_endpoint, _headers, tool) => {
             calls.push(tool);
+            ahead += slow;
             if (read && tool === 'bancos_saldo')
               return {
                 content: [
@@ -395,6 +407,10 @@ test(
           'The balance is about 851 mil pesos.',
           'The balance is $815,328.00, with $20,000.00 more it is $835,238.00.',
           'The balance is $815,328.00, and 10% of it is $81,532.80.',
+          'The balance is $815,328.00, times 12 it is $9,783,963.00.',
+          'The balance is $815,328.00, over a year it is $9,783,936.00.',
+          'Three amounts give $815,328.00, an average of $271,767.00.',
+          'The balance is $815,328.00; $101,916.00 is due on 8 invoices.',
         ]) {
           const insists = await ask('And now?', [balance, receipts, wrong, wrong]);
           assert.deepEqual(insists, { status: 'succeeded', replies: [unread] });
@@ -403,12 +419,21 @@ test(
           'The balance is about 815 mil pesos.',
           'The balance is $815,328.00, with $20,000.00 more it is $835,328.00.',
           'The balance is $815,328.00, without $20,000.00 it is $795,328.00.',
+          'The balance is $815,328.00, times 12 it is $9,783,936.00.',
+          '$9,783,936.00, which is **$815,328.00** × **12**.',
+          'Son $815,328.00 por doce meses: $9,783,936.00.',
+          'It is $815,328.00 in 8 invoices, an average of $101,916.00.',
+          'Son $815,328.00 en 7 facturas: en promedio $116,475.43 cada una, unos $116,475 por factura.',
+          'Between $815,328.00 and $20,000.00 the average is $417,664.00.',
+          'Son $815,328.00 en 8 facturas; sin la nota de $20,000.00, el promedio baja a $99,416.00.',
           'On 2026-12-25, 5 receipts, LAB-3540, 12.5% done.',
           'The balance is $20,000.00.',
         ])
           assert.deepEqual((await ask('And now?', [balance, receipts, good])).replies, [good]);
         const own = await ask('How much is $1,250 plus $3,480.50?', ['It is $4,730.50.']);
         assert.deepEqual(own.replies, ['It is $4,730.50.']);
+        const yearly = await ask('Multiply $1,244,850.35 by 12', ['It is $14,938,204.20.']);
+        assert.deepEqual(yearly.replies, ['It is $14,938,204.20.']);
         const later = await ask('And the rent?', ['It is $1,234.00.', 'It is $1,234.00.']);
         assert.deepEqual(later.replies, [unread]);
         const record = (text: string): Step => ({ name: 'create_audio', arguments: { text } });
@@ -419,6 +444,35 @@ test(
         await ask('Record it', [balance, find, record(swapped), record(right), 'Done.']);
         assert.deepEqual(recorded, [right]);
         assert.match(requests.join(), /Not recorded: this repeats a figure/);
+      });
+
+      await t.test('an answer has a limit of time, for corrections and for lookups', async (t) => {
+        await fresh();
+        const real = Date.now;
+        t.mock.method(Date, 'now', () => real() + ahead);
+        const balance: Step = { tool: 'bancos_saldo' };
+        const right = 'The balance is $815,328.00.';
+        slow = 40_000;
+        try {
+          const began = performance.now();
+          const cut = await ask('And the balance now?', [
+            balance,
+            'The balance is $813,528.00.',
+            { stall: true },
+          ]);
+          const took = performance.now() - began;
+          assert.equal(cut.status, 'succeeded');
+          assert.equal(cut.replies.length, 1);
+          assert.match(cut.replies[0]!, /^An amount in my answer does not appear/);
+          assert.ok(took > 4_900 && took < 9_000, String(took));
+          const two = await ask('And now?', [balance, balance, balance, right]);
+          assert.deepEqual(two.replies, [right]);
+          assert.equal(calls.filter((tool) => tool === 'bancos_saldo').length, 2);
+          assert.match(seen(), /Not run: the person has been waiting for 45 seconds/);
+          assert.deepEqual((await ask('Thanks. And now?', [balance, right])).replies, [right]);
+        } finally {
+          slow = 0;
+        }
       });
 
       await t.test("the person's own figures and other answers pass", async () => {
