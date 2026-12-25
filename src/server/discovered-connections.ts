@@ -84,7 +84,7 @@ type ReturnTarget = 'apps' | 'onboarding' | 'window' | 'desktop';
 const catalogMs = 10 * 60_000;
 const awaitingLinkMs = 5_000;
 const coreAccessMs = 4_000;
-const coreAnswerMs = 15_000;
+const coreAnswerMs = 12_500;
 
 const oauthErrors = [
   'access_denied',
@@ -1257,13 +1257,20 @@ export async function createDiscoveredConnections(
     catalogs.delete(key);
   }
   const unanswered = new Map<string, number>();
+  const silentSince = new Map<string, number>();
+  const silence = (key: string) => Date.now() - (silentSince.get(key) ?? -Infinity);
+  function noteSilence(key: string, since: number, signal?: AbortSignal) {
+    if (!linked.has(key) || (signal?.reason as Error | undefined)?.name !== 'TimeoutError') return;
+    if (silence(key) >= coreAnswerMs) silentSince.set(key, since);
+  }
   function coreLimit(row: AccountRow, key: string, signal?: AbortSignal) {
     const core =
       linked.has(key) ||
       catalogs.get(key)?.ready?.tools.some(({ name }) => name === 'enlace_estado');
     if (!core) return undefined;
     const again = Date.now() - (unanswered.get(key) ?? -Infinity) < 60_000;
-    const ms = again ? coreAccessMs : coreAnswerMs;
+    const spent = silence(key) < 60_000 ? silence(key) : 0;
+    const ms = again ? coreAccessMs : Math.max(coreAccessMs, coreAnswerMs - spent);
     const limit = AbortSignal.timeout(ms);
     return {
       signal: signal ? AbortSignal.any([signal, limit]) : limit,
@@ -1273,7 +1280,7 @@ export async function createDiscoveredConnections(
         const name = row.display_name ?? row.name;
         return Object.assign(
           error(
-            `${name} did not answer within ${ms / 1000} seconds, so nothing was read. Do not repeat the call in this turn: say that the figure could not be obtained from ${name}, and give none. ${sent ? 'If the call proposed or cancelled an action, its result is unknown: say so and check it later with accion_estado.' : 'Nothing was sent.'}`,
+            `${name} did not answer within ${Math.round(ms / 1000)} seconds, so nothing was read. Do not repeat the call in this turn: say that the figure could not be obtained from ${name}, and give none. ${sent ? 'If the call proposed or cancelled an action, its result is unknown: say so and check it later with accion_estado.' : 'Nothing was sent.'}`,
             504,
           ),
           sent ? {} : { notRun: true },
@@ -1358,9 +1365,11 @@ export async function createDiscoveredConnections(
       (ready) => {
         if (awaitingLink && cached?.ready && toolNames(cached.ready) !== toolNames(ready))
           linked.delete(key);
+        silentSince.delete(key);
         entry.ready = ready;
       },
       () => {
+        noteSilence(key, entry.at, signal);
         if (catalogs.get(key) !== entry) return;
         if (cached) catalogs.set(key, cached);
         else catalogs.delete(key);
@@ -1861,6 +1870,7 @@ export async function createDiscoveredConnections(
           }
           if (call.kind === 'mcp') {
             unanswered.delete(key);
+            silentSince.delete(key);
             noteLink(key, call.tool, result);
             const type = turn && coreMarkType(call.tool, result);
             if (type)
@@ -1903,9 +1913,17 @@ export async function createDiscoveredConnections(
     const args = { connectionId, pathId, tool: 'enlace_estado', input: {} };
     const { row, call } = await selected('CONNECTED_MCP_CALL', args);
     if (call.kind !== 'mcp') return undefined;
+    const key = catalogKey(row, call.path);
+    if (silence(key) < coreAnswerMs) return undefined;
+    const since = Date.now();
     const signal = AbortSignal.timeout(coreAccessMs);
-    const result = await execute('CONNECTED_MCP_CALL', args, undefined, signal);
-    const state = coreLinkState(call.tool, result) && linked.get(catalogKey(row, call.path));
+    const result = await execute('CONNECTED_MCP_CALL', args, undefined, signal).catch(
+      (cause: unknown) => {
+        noteSilence(key, since, signal);
+        throw cause;
+      },
+    );
+    const state = coreLinkState(call.tool, result) && linked.get(key);
     return state ? { name: row.display_name ?? row.name, state } : undefined;
   }
   async function analyticsConnections(): Promise<AnalyticsConnection[]> {

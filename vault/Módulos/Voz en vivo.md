@@ -71,7 +71,7 @@ El token de "Sign in with ChatGPT" **no sirve** para OpenAI Realtime: las sesion
 ## Importes en la llamada en vivo (paquete 18, 2026-12-25)
 
 > [!info] Estado
-> Ejecutado con pruebas simuladas por Laura. Sin validación independiente, sin instalar y sin una llamada real.
+> Validado por Santi en laboratorio e instalado en el Nod el 25 de diciembre de 2026 (reportado). Sin una llamada real de una persona.
 
 - Todo lo que Linkoo le manda a la voz de la llamada pasa por las mismas reglas del paquete 16: respuestas, resultados tardíos, avisos de avance, preguntas con sus opciones y títulos de aprobación (`src/server/voice-live.ts`).
 - **Los límites se miden sobre lo que se dice, no sobre lo escrito.** Un importe en palabras ocupa más: una respuesta con varios importes puede acortarse antes que con el paquete 17 y terminar en «El detalle completo está en el chat.».

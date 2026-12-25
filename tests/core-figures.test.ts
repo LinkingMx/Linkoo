@@ -14,7 +14,11 @@ import { createPiAgent } from '../src/providers/pi/index.ts';
 import { createAgentRuntime } from '../src/runtime/index.ts';
 import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
 
-type Step = string | { tool: string } | { say: string; intent?: 'update' | 'final' };
+type Step =
+  | string
+  | { tool: string }
+  | { name: string; arguments: Record<string, string | number> }
+  | { say: string; intent?: 'update' | 'final' };
 const receipts = [
   { id: 2, serie_folio: 'LAB-2' },
   { id: 4, serie_folio: 'LAB-4', estado_de_pago: 'Pendiente de pago' },
@@ -71,6 +75,7 @@ test(
     let requests: string[] = [];
     let calls: string[] = [];
     let cards: string[] = [];
+    const recorded: string[] = [];
     let previews = '';
     events.on('event', (event: { type: string; text?: string }) => {
       if (event.type === 'delta') previews += event.text;
@@ -93,18 +98,20 @@ test(
                     {
                       type: 'toolCall' as const,
                       id: randomUUID(),
-                      ...('say' in step
-                        ? {
-                            name: 'send_message',
-                            arguments: { text: step.say, intent: step.intent ?? 'update' },
-                          }
-                        : {
-                            name: 'apps',
-                            arguments: {
-                              action: 'CONNECTED_MCP_CALL',
-                              args: { ...core, tool: step.tool, input: {} },
-                            },
-                          }),
+                      ...('name' in step
+                        ? step
+                        : 'say' in step
+                          ? {
+                              name: 'send_message',
+                              arguments: { text: step.say, intent: step.intent ?? 'update' },
+                            }
+                          : {
+                              name: 'apps',
+                              arguments: {
+                                action: 'CONNECTED_MCP_CALL',
+                                args: { ...core, tool: step.tool, input: {} },
+                              },
+                            }),
                     },
                   ],
               { stopReason: reason },
@@ -221,7 +228,12 @@ test(
         runTurn: runtime.runTurn,
         coreAccess: discovered.coreAccess,
         browserStep: async () => 'run',
-        speech: { synthesize: async () => assert.fail('Unexpected speech.') },
+        speech: {
+          synthesize: async (text) => {
+            recorded.push(text);
+            return { bytes: Buffer.from('synthetic'), fileName: 'a.mp3', mimeType: 'audio/mpeg' };
+          },
+        },
         requestCredential: async () => assert.fail('Unexpected credential request.'),
         manage: async () => assert.fail('Unexpected management.'),
         integration: async (turn, action, args, options) => {
@@ -364,6 +376,49 @@ test(
           assert.deepEqual((await ask('Note $3,3450.00', [own])).replies, [own]);
         },
       );
+
+      await t.test('an amount that nothing read gives does not reach the person', async () => {
+        await fresh();
+        const unread =
+          'An amount in my answer does not appear in anything I read, so I left the answer out rather than give you a wrong figure. Should I look it up again in Fixture core?';
+        const balance: Step = { tool: 'bancos_saldo' };
+        const receipts: Step = { tool: 'comprobantes_buscar' };
+        const right = 'The balance is $815,328.00.';
+        const swapped = 'The balance is $813,528.00.';
+        const corrected = await ask('And the balance now?', [balance, swapped, right]);
+        assert.deepEqual(corrected.replies, [right]);
+        assert.match(requests.at(-1)!, /nothing read in this conversation gives \$813,528\.00/);
+        assert.doesNotMatch(previews, /813,528/);
+        for (const wrong of [
+          swapped,
+          'The balance is about 851 mil pesos.',
+          'The balance is $815,328.00, with $20,000.00 more it is $835,238.00.',
+          'The balance is $815,328.00, and 10% of it is $81,532.80.',
+        ]) {
+          const insists = await ask('And now?', [balance, receipts, wrong, wrong]);
+          assert.deepEqual(insists, { status: 'succeeded', replies: [unread] });
+        }
+        for (const good of [
+          'The balance is about 815 mil pesos.',
+          'The balance is $815,328.00, with $20,000.00 more it is $835,328.00.',
+          'The balance is $815,328.00, without $20,000.00 it is $795,328.00.',
+          'On 2026-12-25, 5 receipts, LAB-3540, 12.5% done.',
+          'The balance is $20,000.00.',
+        ])
+          assert.deepEqual((await ask('And now?', [balance, receipts, good])).replies, [good]);
+        const own = await ask('How much is $1,250 plus $3,480.50?', ['It is $4,730.50.']);
+        assert.deepEqual(own.replies, ['It is $4,730.50.']);
+        const later = await ask('And the rent?', ['It is $1,234.00.', 'It is $1,234.00.']);
+        assert.deepEqual(later.replies, [unread]);
+        const record = (text: string): Step => ({ name: 'create_audio', arguments: { text } });
+        const find: Step = {
+          name: 'nod_tool_search',
+          arguments: { query: 'create_audio', limit: 1 },
+        };
+        await ask('Record it', [balance, find, record(swapped), record(right), 'Done.']);
+        assert.deepEqual(recorded, [right]);
+        assert.match(requests.join(), /Not recorded: this repeats a figure/);
+      });
 
       await t.test("the person's own figures and other answers pass", async () => {
         await fresh();

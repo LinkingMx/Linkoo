@@ -3,6 +3,7 @@ import { MessageRejectedError } from '../ports/agent.ts';
 import { presentationText, type Presentation } from '../shared/presentation.ts';
 import { questionWithChoices, type AnswerChoices } from '../shared/answer-choices.ts';
 import { t } from '../shared/i18n.ts';
+import { createReadFigures } from './read-figures.ts';
 
 export interface CoreAccess {
   name: string;
@@ -151,7 +152,9 @@ export async function createCoreGuard(options: {
   const last = marks.at(-1);
   const stale = new Set<string>();
   const heard = new Set<string>();
+  const figures = createReadFigures(threadId);
   const hear = (text?: string | null) => {
+    figures.learn(text ?? '');
     for (const { key } of amounts(text ?? '')) heard.add(key);
     for (const digits of malformed(text ?? '')) heard.add(digits);
   };
@@ -174,8 +177,11 @@ export async function createCoreGuard(options: {
       if (row.role === 'user') {
         hear(row.text);
         hear(row.audio_caption);
-      } else if (read.has(row.turn_id ?? ''))
-        for (const { key } of amounts(whole(row.text, row.presentation))) stale.add(key);
+      } else {
+        const said = whole(row.text, row.presentation);
+        figures.learn(said);
+        if (read.has(row.turn_id ?? '')) for (const { key } of amounts(said)) stale.add(key);
+      }
   };
   if (last) await listen();
 
@@ -218,20 +224,29 @@ export async function createCoreGuard(options: {
   };
   const garbled = (text: string) =>
     Boolean(now ?? last) && malformed(text).some((digits) => !heard.has(digits));
-  const blocked = (text: string) => {
-    if (garbled(text)) return true;
-    if (now?.type === 'core_read') return false;
-    if (now && text.search(numberWords) >= 0) return true;
-    for (const { key, written } of amounts(text))
-      if (!heard.has(key) && (stale.has(key) || (now && written))) return true;
-    return false;
+  const fault = (text: string) => {
+    if (garbled(text)) return 'malformed_figure';
+    if (now?.type !== 'core_read') {
+      if (now && text.search(numberWords) >= 0) return 'stale_figure';
+      for (const { key, written } of amounts(text))
+        if (!heard.has(key) && (stale.has(key) || (now && written))) return 'stale_figure';
+    }
+    if ((now ?? last) && figures.unread(text).length) return 'unread_figure';
   };
+  const blocked = (text: string) => Boolean(fault(text));
   await refresh();
 
   return {
     restart: marks.findLast((mark) => mark.session_id === options.sessionId)?.turn_id,
     refresh,
     hear,
+    ask(text?: string | null) {
+      hear(text);
+      figures.ask(text ?? '');
+    },
+    learn: figures.learn,
+    picture: figures.picture,
+    onRead: figures.read,
     blocked,
     sample: (text: string) => (blocked(text) ? masked(text) : text),
     async look(turnIds: unknown[]) {
@@ -265,6 +280,7 @@ export async function createCoreGuard(options: {
       const draft = (drafts.get(streamId) ?? '') + text;
       drafts.set(streamId, draft);
       if (garbled(draft.replace(/[\d.,]+$/, ''))) return false;
+      if ((now ?? last) && !figures.clear(draft)) return false;
       if (now) return now.type === 'core_read';
       return !stale.size || !/\d/.test(text);
     },
@@ -282,35 +298,41 @@ export async function createCoreGuard(options: {
       const body = whole(text, presentation);
       const full = choices ? questionWithChoices(body, choices) : body;
       if (!full.trim()) return { text, presentation };
-      if (blocked(full)) {
-        if (!now) earlier = await probe();
+      const reason = fault(full);
+      if (reason) {
+        if (!now && reason !== 'unread_figure') earlier = await probe();
         const lost = notice();
         if (lost) {
           told = true;
           return { text: lost, blocked: true };
         }
         const name = now?.name ?? last?.site ?? '';
-        const unreadable = garbled(full);
-        const reason = unreadable ? 'malformed_figure' : 'stale_figure';
         if (retry && !warned.has(reason)) {
           warned.add(reason);
           throw new MessageRejectedError(
             reason,
-            unreadable
-              ? `Not sent: ${malformed(full).join(', ')} is not a possible amount, because thousands go in groups of three digits. Copy the amount again exactly as ${name} gave it and keep the rest of the answer. If this turn has no reading of it, look it up in ${name} first.`
-              : `Not sent: this answer repeats a figure read from ${name} in an earlier turn. Look it up in ${name} again now and answer from that reading. If that is not possible, say so without any figure.`,
+            {
+              malformed_figure: `Not sent: ${malformed(full).join(', ')} is not a possible amount, because thousands go in groups of three digits. Copy the amount again exactly as ${name} gave it and keep the rest of the answer. If this turn has no reading of it, look it up in ${name} first.`,
+              stale_figure: `Not sent: this answer repeats a figure read from ${name} in an earlier turn. Look it up in ${name} again now and answer from that reading. If that is not possible, say so without any figure.`,
+              unread_figure: `Not sent: nothing read in this conversation gives ${figures.unread(full).join(', ')}. Copy each amount digit by digit from the reading. A sum or a difference is fine if it is exact and the amounts it comes from are written in the same answer. Otherwise answer without that amount, and do not mention this check.`,
+            }[reason],
           );
         }
         return {
-          text: unreadable
-            ? t(
-                'An amount in my answer came out badly written, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?',
-                { name },
-              )
-            : t(
-                'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?',
-                { name },
-              ),
+          text: {
+            malformed_figure: t(
+              'An amount in my answer came out badly written, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?',
+              { name },
+            ),
+            stale_figure: t(
+              'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?',
+              { name },
+            ),
+            unread_figure: t(
+              'An amount in my answer does not appear in anything I read, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?',
+              { name },
+            ),
+          }[reason],
           blocked: true,
         };
       }

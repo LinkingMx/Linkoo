@@ -215,6 +215,8 @@ export const server: Record<string, string> = {
   Receipts: 'Comprobantes',
   'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?':
     'Esa cifra viene de una consulta anterior en {name}, así que hay que consultarla de nuevo. ¿Lo hago ahora?',
+  'An amount in my answer does not appear in anything I read, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?':
+    'Una cifra de mi respuesta no aparece en nada de lo que leí, así que quité la respuesta para no darte un dato equivocado. ¿La vuelvo a consultar en {name}?',
   'An amount in my answer came out badly written, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?':
     'Un importe de mi respuesta salió mal escrito, así que preferí no dártela a darte una cifra equivocada. ¿La consulto de nuevo en {name}?',
   'Hi {name}! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':
