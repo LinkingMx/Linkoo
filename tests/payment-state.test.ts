@@ -59,6 +59,16 @@ const laboratory = [
     said: 'La nota de crédito **N-3**, emitida el 20 de noviembre de 2026 por **Empresa A de laboratorio**, descuenta **$3,450.00 MXN**.\n\n- Es un comprobante de egreso vigente, emitido a **[tercero-4322FC]**: resta ese monto de lo que la empresa le cobra a ese cliente.\n- No tiene póliza y está sin pagar; la lectura no dice si ya se pagó.\n\nQuiere decir que reduce en $3,450.00 lo que ese cliente debe a la empresa. Solo existe una nota N-3 en noviembre de 2026 para esta razón social.',
     kept: 'La nota de crédito **N-3**, emitida el 20 de noviembre de 2026 por **Empresa A de laboratorio**, descuenta **$3,450.00 MXN**.\n\n- Es un comprobante de egreso vigente, emitido a **[tercero-4322FC]**: resta ese monto de lo que la empresa le cobra a ese cliente.\n- No tiene póliza; la lectura no dice si ya se pagó.\n\nQuiere decir que reduce en $3,450.00 lo que ese cliente debe a la empresa. Solo existe una nota N-3 en noviembre de 2026 para esta razón social.',
   },
+  {
+    asked: wasPaid,
+    said: 'Todo indica que **todavía no te la pagan**.\n\n- **LAB-2**: emitida el 10 de noviembre de 2026, la empresa le cobra **$20,000.00 MXN** a [tercero-T4N7ZZ], vigente.\n- Las cuentas por cobrar al 25 de diciembre muestran que ese cliente te debe **$87,000.00 MXN**, todo vencido, y hay exactamente **$20,000.00 vencidos de 31 a 60 días**, que coinciden con el monto y la fecha de LAB-2.\n- No hay complementos de pago emitidos a ese cliente entre el 1 de noviembre y el 25 de diciembre.\n\nOjo: el registro de la factura no trae un estado de pago explícito («no dice si está pagado»); lo anterior sale de las cuentas por cobrar y de que no hay complemento. Para confirmarlo al 100%, revisa Linkoo ERP en **Facturación > Comprobantes**, columna «Pago».\n\nFuente: Linkoo ERP · Comprobantes fiscales y Cuentas por cobrar, consultado el 25/12/2026 11:30 (UTC-6).',
+    kept: '- **LAB-2**: emitida el 10 de noviembre de 2026, la empresa le cobra **$20,000.00 MXN** a [tercero-T4N7ZZ], vigente.\n- Las cuentas por cobrar al 25 de diciembre muestran que ese cliente te debe **$87,000.00 MXN**, todo vencido, y hay exactamente **$20,000.00 vencidos de 31 a 60 días**, que coinciden con el monto y la fecha de LAB-2.\n- No hay complementos de pago emitidos a ese cliente entre el 1 de noviembre y el 25 de diciembre.\n\nOjo: el registro de la factura no trae un estado de pago explícito («no dice si está pagado»); lo anterior sale de las cuentas por cobrar y de que no hay complemento. Para confirmarlo al 100%, revisa Linkoo ERP en **Facturación > Comprobantes**, columna «Pago».\n\nFuente: Linkoo ERP · Comprobantes fiscales y Cuentas por cobrar, consultado el 25/12/2026 11:30 (UTC-6).',
+  },
+  {
+    asked: wasPaid,
+    said: 'Todo indica que **todavía no te la pagan**.\n\n- **LAB-2**: emitida el 10 de noviembre de 2026 por **$20,000.00 MXN**; la empresa le cobra a **[tercero-T4N7ZZ]** y está vigente.\n- Al **25 de diciembre de 2026**, ese cliente le debe a la empresa **$87,000.00**, todo vencido. En el tramo de **31 a 60 días vencidos** hay exactamente **$20,000.00**, que coincide con el monto y la fecha de LAB-2.\n- No hay complementos de pago emitidos por la empresa entre el 1 de noviembre y el 25 de diciembre de 2026.\n\nEl comprobante no trae un estado de pago explícito («no dice si está pagado»); lo anterior se basa en las cuentas por cobrar y en que no hay complemento de pago. Para confirmarlo al 100%, revisa en Linkoo ERP **Facturación > Comprobantes**, columna «Pago».\n\nFuente: Linkoo ERP · Comprobantes fiscales y Cuentas por cobrar, consultado el 25/12/2026 11:31 (UTC-6).',
+    kept: '- **LAB-2**: emitida el 10 de noviembre de 2026 por **$20,000.00 MXN**; la empresa le cobra a **[tercero-T4N7ZZ]** y está vigente.\n- Al **25 de diciembre de 2026**, ese cliente le debe a la empresa **$87,000.00**, todo vencido. En el tramo de **31 a 60 días vencidos** hay exactamente **$20,000.00**, que coincide con el monto y la fecha de LAB-2.\n- No hay complementos de pago emitidos por la empresa entre el 1 de noviembre y el 25 de diciembre de 2026.\n\nEl comprobante no trae un estado de pago explícito («no dice si está pagado»); lo anterior se basa en las cuentas por cobrar y en que no hay complemento de pago. Para confirmarlo al 100%, revisa en Linkoo ERP **Facturación > Comprobantes**, columna «Pago».\n\nFuente: Linkoo ERP · Comprobantes fiscales y Cuentas por cobrar, consultado el 25/12/2026 11:31 (UTC-6).',
+  },
 ];
 
 for (const [index, { asked, said, kept }] of laboratory.entries())
@@ -72,7 +82,7 @@ for (const [index, { asked, said, kept }] of laboratory.entries())
         /Emitidos.*Recibidos/.test(error.message),
     );
     const { text } = states.review(said, undefined, { retry: true });
-    if (index < 2) {
+    if (asked === wasPaid) {
       assert.ok(text.includes(`${unknown}: LAB-2.`));
       assert.match(text, /Facturación > Comprobantes, column “Pago”/);
       assert.match(text, sale);
@@ -111,6 +121,17 @@ test('no wording calls a receipt paid or pending when nobody knows', () => {
     'No hay duda de que la LAB-2 está pagada.',
     'La lectura no dice nada, está pendiente.',
     'No sé si hubo complemento, está pagada.',
+    'Todo indica que **todavía no te la pagan**.',
+    'Aún no te pagan la LAB-2.',
+    'La LAB-2 todavía no la cobras.',
+    'Parece que sigue sin pagarse.',
+    'La LAB-2 sigue sin que te la paguen.',
+    'Lo más probable es que no te la paguen todavía.',
+    'Al parecer, aún no has recibido el pago.',
+    'El cliente todavía no te paga.',
+    'Todo indica que no.',
+    'Ya te la pagan.',
+    'La C-7 aún no la pagas.',
   ]) {
     const states = create(wasPaid);
     assert.ok(states.claims(said), said);
@@ -208,6 +229,14 @@ test('a known state, another receipt and an honest answer pass untouched', () =>
     'La LAB-2 queda pendiente de póliza.',
     'La LAB-2 es de noviembre.\n\nEl IVA de noviembre es de $3,200.00 y está pendiente de pago.',
     'Cuentas por cobrar: $87,000.00. Cuentas por pagar: $10,000.00.',
+    'No sé si aún no te la pagan: la lectura no lo dice.',
+    'Que no haya complemento no significa que todavía no te la pagan.',
+    'La LAB-4 aún no te la pagan. La LAB-20 ya te la pagaron.',
+    'Avísame cuando te la paguen.',
+    'La LAB-2 se paga en una sola exhibición (PUE) y no paga IVA.',
+    'La LAB-2 suma $20,000.00. Aún no pagas la renta de noviembre.',
+    'La LAB-2 es del cliente. El cliente aún no te paga el saldo de $87,000.00.',
+    'Los clientes te pagan por transferencia. Las notas de crédito no se cobran, se aplican.',
   ])
     assert.equal(create(wasPaid).clean(said), said);
 });

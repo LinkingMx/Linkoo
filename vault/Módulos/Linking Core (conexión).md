@@ -167,7 +167,7 @@ Ejecutado con pruebas por Laura y en laboratorio con un modelo real por Santi: c
 - **Sin cubrir:** una lectura que el modelo transformó con código antes de contestar y el resultado de una tarea en segundo plano que se pasa al chat.
 
 ## Voz y frases que niegan un estado (paquete 15, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+Validado de forma independiente por Santi en laboratorio con un modelo real: lo que corrige quedó corregido. El CTO autorizó instalarlo en el Nod (reportado). Dejó tres defectos abiertos, todos anteriores: ver «Pago en presente, importe mal formado y Core congelado (paquete 17)».
 - **Frase correcta borrada:** «no la vuelve pendiente» y «no está marcada como pagada» se leían como afirmación. Ya cuentan como duda (`src/server/payment-state.ts`). El defecto **ya existía en el paquete 12** (ejecutado con las dos versiones), que es el instalado en el Nod. Si después de la negación viene una afirmación («… y sigue pendiente»), esa sí se quita.
 - **Criterio (orden del CTO):** ante la duda, una frase que niega un estado se deja pasar. Por eso «no aparece como pagada» ahora pasa y «no está pagada» sigue cayendo.
 - **Voz:** el renglón que agrega el servidor se escribe con cifras y se dice en palabras: «ocho mil ciento veinte pesos» (`src/server/amounts.ts`). El paquete 15 cambiaba solo ese renglón; el 16 cubre lo que escribe el modelo.
@@ -175,3 +175,12 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Descripciones de Core:** se guardaban 10 minutos y, al regresar a un Core anterior, el agente contestó con las reglas de la otra versión (visto por Santi). Ahora, en una cuenta de Core ya usada desde el arranque, se piden de nuevo al empezar cada turno; si Core no responde en 4 segundos se usan las guardadas (`src/server/discovered-connections.ts`).
 - **Reversa de Core:** reiniciar el agente sigue siendo paso obligatorio hasta que se valide en laboratorio. Las instrucciones generales de Core viajan con la conexión y pueden tardar hasta 60 segundos sin uso en renovarse.
 - **Sin cubrir:** la llamada en vivo, que usa otra voz. Los importes que escribe el modelo se corrigen en el paquete 16, ver [[Voz en vivo]].
+
+## Pago en presente, importe mal formado y Core congelado (paquete 17, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Los tres defectos los vio Santi con el paquete 15.
+- **Estado de pago en presente:** «todo indica que todavía no te la pagan» pasaba sin fuente. Ahora cae, igual que «aún no te pagan», «sigue sin pagarse» o «todo indica que no» (`src/server/payment-state.ts`). La respuesta empieza por «No se sabe si está pagado o pendiente» y conserva el resto. Las frases que niegan un estado siguen pasando.
+- **Importe mal formado:** el modelo escribió «$3,3450.00» por $3,450.00. Antes, el servidor no comparaba con la fuente ninguna cifra de una lectura hecha en el mismo turno, así que salía tal cual. Ahora un importe con miles imposibles sigue el camino de una cifra sin respaldo: vuelve al modelo una vez y, si insiste, sale un texto fijo sin cifras (`src/server/core-figures.ts`). Si lo escribió la persona, se le puede repetir. En voz se queda como está escrito.
+- **Sigue sin cubrir:** una cifra bien escrita pero distinta de la leída en ese turno no se detecta.
+- **Core congelado:** la consulta esperaba 60 segundos si había que abrir la conexión, y hasta 10 minutos si ya estaba abierta (ejecutado con un servidor que se congela). Ahora son 15 segundos, o 4 si esa cuenta ya falló en el último minuto, y el agente recibe la orden de decir que no pudo obtener la cifra (`src/server/discovered-connections.ts`). Solo aplica a Core; las demás conexiones siguen igual.
+- **Fuera del agente:** Core espera al ERP hasta 20 segundos, más que los 15 del agente. Una lectura del ERP de 15 a 20 segundos se corta.
+- **Reversa:** Core `38d8473f` descarta las respuestas de un ERP con el parche 13 (visto por Santi). **Core y ERP se regresan juntos**, y después se reinicia el agente.

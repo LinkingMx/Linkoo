@@ -11767,6 +11767,7 @@ test(
       let coreLink = 'activo';
       let coreRelease = '0.6.1';
       let coreDown = false;
+      let coreFrozen = false;
       let denial = '';
       let toolsChanged!: (endpoint: string) => void;
       let entered!: () => void;
@@ -11782,31 +11783,35 @@ test(
           http: async () => {
             throw new Error('The catalog must not run an HTTP action.');
           },
-          callTool: async (_endpoint, _headers, tool) => ({
-            content: [
-              {
-                type: 'text',
-                text: JSON.stringify({
-                  solicitud_id: 'synthetic-request',
-                  ...(tool === 'balanza_consultar'
-                    ? { estado: 'denegada', motivo: denial }
-                    : {
-                        estado: 'ok',
-                        datos:
-                          tool === 'enlace_iniciar'
-                            ? { codigo: 'AAAA-BBBB' }
-                            : { enlace: coreLink },
-                      }),
-                }),
-              },
-            ],
-          }),
+          callTool: async (_endpoint, _headers, tool, _input, signal) => {
+            if (coreFrozen) await delay(60_000, undefined, { signal });
+            return {
+              content: [
+                {
+                  type: 'text',
+                  text: JSON.stringify({
+                    solicitud_id: 'synthetic-request',
+                    ...(tool === 'balanza_consultar'
+                      ? { estado: 'denegada', motivo: denial }
+                      : {
+                          estado: 'ok',
+                          datos:
+                            tool === 'enlace_iniciar'
+                              ? { codigo: 'AAAA-BBBB' }
+                              : { enlace: coreLink },
+                        }),
+                  }),
+                },
+              ],
+            };
+          },
           onToolsChanged: (listener) => {
             toolsChanged = listener;
           },
-          listTools: async (endpoint) => {
+          listTools: async (endpoint, _headers, signal) => {
             if (endpoint === core.endpoint) {
               coreRequests += 1;
+              if (coreFrozen) await delay(60_000, undefined, { signal });
               if (coreDown) throw new Error('Synthetic outage.');
               await delay(0);
               return {
@@ -11939,6 +11944,26 @@ test(
       }
       coreLink = 'activo';
       assert.equal(await coreState(), 'activo');
+
+      const limits: number[] = [];
+      const timeout = t.mock.method(AbortSignal, 'timeout', (ms: number) => {
+        limits.push(ms);
+        return AbortSignal.abort(new DOMException('Synthetic timeout.', 'TimeoutError'));
+      });
+      coreFrozen = true;
+      const late = (seconds: number, end: RegExp) => (cause: Error & { statusCode?: number }) =>
+        cause.statusCode === 504 &&
+        cause.message.startsWith(`Fixture core did not answer within ${seconds} seconds`) &&
+        end.test(cause.message);
+      const unsent = /Nothing was sent\.$/;
+      await assert.rejects(callCore('balanza_consultar'), late(15, unsent));
+      await assert.rejects(callCore('balanza_consultar'), late(4, unsent));
+      now += 61_000;
+      await assert.rejects(callCore('balanza_consultar'), late(15, unsent));
+      assert.deepEqual(limits, [15_000, 4_000, 15_000]);
+      timeout.mock.restore();
+      coreFrozen = false;
+      await callCore('enlace_estado');
       await pool.query('DELETE FROM discovered_connections');
       assert.deepEqual(await discovered.servers(), []);
     } finally {

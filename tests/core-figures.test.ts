@@ -340,6 +340,31 @@ test(
         assert.equal(calls.includes('bancos_saldo'), false);
       });
 
+      await t.test(
+        'an amount with impossible thousands goes back once, even just read',
+        async () => {
+          await fresh();
+          const bad = 'The balance is $815,3280.00.';
+          const right = 'The balance is $815,328.00.';
+          const badly =
+            'An amount in my answer came out badly written, so I left the answer out rather than give you a wrong figure. Should I look it up again in Fixture core?';
+          const corrected = await ask('And the balance now?', [
+            { tool: 'bancos_saldo' },
+            bad,
+            right,
+          ]);
+          assert.deepEqual(corrected.replies, [right]);
+          assert.match(requests.at(-1)!, /815,3280\.00 is not a possible amount/);
+          assert.doesNotMatch(previews, /3280/);
+          const insists = await ask('And now?', [{ tool: 'bancos_saldo' }, bad, bad]);
+          assert.deepEqual(insists, { status: 'succeeded', replies: [badly] });
+          const both = await ask('And again?', [right, { tool: 'bancos_saldo' }, bad, right]);
+          assert.deepEqual(both.replies, [right]);
+          const own = 'Noted: you wrote $3,3450.00.';
+          assert.deepEqual((await ask('Note $3,3450.00', [own])).replies, [own]);
+        },
+      );
+
       await t.test("the person's own figures and other answers pass", async () => {
         await fresh();
         for (const amount of ['$900,000.00', '$815,328.00']) {

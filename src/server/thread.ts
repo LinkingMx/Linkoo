@@ -3074,7 +3074,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         if (
           streamId &&
           !(
-            guard.previews(text) &&
+            guard.previews(streamId, text) &&
             states.previews(streamId, text) &&
             sources.previews(streamId, text)
           )
@@ -3272,7 +3272,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       createAudio: async (text) => {
         if (guard.blocked(text))
           throw new Error(
-            'Not recorded: this repeats a figure from an earlier lookup. Look it up again in this turn first.',
+            'Not recorded: this repeats a figure from an earlier lookup or has an amount with impossible thousands. Look it up again in this turn first, and copy it exactly.',
           );
         if (states.claims(text))
           throw new Error(

@@ -47,6 +47,7 @@ spanish('what is not an amount for certain reaches the voice as it was written',
     '$202 mil 320, $1 millón 284 mil, $3 mil millones, $110k y $1.2M',
     '$8.120,00, $8.120, $8,120.001, $1,5 y $12,34,567',
     '$1,000.00 CAD, COP $1,000.00 y $1,000.00 dls',
+    '$3,3450.00, $3,3450.00 MXN, 3,3450 pesos, $1234,567.00 y $1,00,000.00',
     'En USD:\n$1,000.00',
     'You are owed $8,120.00 and the rest is $500.00.',
   ])

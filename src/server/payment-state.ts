@@ -71,10 +71,20 @@ function* listed(text: string) {
 const settled = '(?:pagad|cobrad|liquidad|saldad|cubiert)[oa]s?';
 const adverbs =
   '(?:(?:ya|aún|todavía|no|como|totalmente|completamente|parcialmente|registrad[oa]|marcad[oa])\\s+)*';
+const elsewhere =
+  '(?:IVA|ISR|IEPS|impuestos?|renta|nómina|anticipo|saldos?|cuentas?|tarjeta|préstamo|pólizas?|taxe?s?|rent|payroll|balance|loan)';
+const paying = `(?:pagan?|pagas|cobran?|cobras|liquidan?|liquidas)(?!\\p{L}|\\s+(?:(?:el|la|los|las|su|sus|tu|tus|un|una)\\s+)?${elsewhere}(?!\\p{L}))`;
+const guess =
+  '(?:al parecer|por lo visto|(?:me )?parece que|todo (?:parece )?(?:indicar?|apuntar?|apunta a) (?:a )?que|lo más (?:probable|seguro) es que|(?:muy )?probablemente|(?:muy )?posiblemente|seguramente|aparentemente|creo que)';
 const claims = new RegExp(
   `${start}(?:${[
     `(?:est[áa]n?|estén?|fue(?:ron)?|qued(?:a|an|ó|aron)|siguen?|continúan?|aparecen?|figuran?|consta|es|son|sido|ya|no)\\s+${adverbs}${settled}`,
-    'sin (?:pagar|cobrar|liquidar|saldar|pago)',
+    'sin (?:(?:pagar|cobrar|liquidar|saldar)(?:se|te|la|lo|le|nos)*|pago)',
+    'sin que (?:(?:ya|aún|todavía|te|se|la|lo|le|nos)\\s+)*(?:paguen?|cobren?|cobres|liquiden?)',
+    `(?:no|nunca|ya|aún|todavía)\\s+(?:(?:te|se|le|nos)\\s+)?(?:la|lo|las|los)\\s+${paying}`,
+    `(?:aún|todavía)\\s+no\\s+(?:(?:te|se|le|nos)\\s+)?${paying}|no\\s+(?:te|nos)\\s+${paying}`,
+    'es que\\s+(?:(?:no|ya|aún|todavía|te|se|le|nos|la|lo)\\s+)+(?:paguen?|cobren?|cobres|liquiden?|hayan?\\s+(?:pagad|cobrad|liquidad)o)',
+    '(?:(?:no|ya|aún|todavía)\\s+)+(?:(?:ha|has|han|hemos)\\s+)?recib(?:es|en?|imos|ido)\\s+(?:el|su|ese|este)\\s+(?:pago|cobro)',
     '(?<!mis )pendientes?(?!\\s+(?:de|por)\\s+(?!\\$|(?:su |el |la )?(?:pag|cobr|liquid|sald)))(?:\\s+(?:de|por)\\s+\\p{L}+)?',
     '(?<!(?:cuentas?|saldos?|documentos?|facturas|comprobantes|total) )por (?:cobrar|pagar|liquidar)',
     'impag[oa]s?|adeud\\p{L}+',
@@ -82,7 +92,7 @@ const claims = new RegExp(
     '(?:pag|cobr|liquid)(?:aste|amos)',
     'saldo de (?:la|el) (?:factura|nota|comprobante|\\p{L}{1,10}[-–]?\\d)|(?:parte|incluid[oa]|entra|está) (?:del|en el|de ese|en ese) saldo',
     '(?:(?:se|te|nos|le)\\s+)+deben?',
-    `(?:(?:la|lo|las|los|te|se|le|nos|ha|han|haya|hayan)\\s+)+(?:ya\\s+)?(?:${settled}|(?:pag|liquid|cobr)(?:ó|aron|aste|amos))`,
+    `(?:(?:la|lo|las|los|te|se|le|nos|ha|has|han|hemos|haya|hayan)\\s+)+(?:ya\\s+)?(?:${settled}|(?:pag|liquid|cobr)(?:ó|aron|aste|amos))`,
     '(?:está|están|sigue|siguen|lleva[^,;.]{0,20})\\s+(?:ya\\s+)?vencid[oa]s?',
     '(?:recibi(?:ste|ó|mos)|recibieron) (?:el|su) (?:pago|cobro)',
     '(?:pago|cobro) (?:ya )?(?:está|fue|quedó) (?:registrad|aplicad|recibid|hech)o',
@@ -142,9 +152,10 @@ const absent =
 const matched = /coincid|cuadra con|mism[oa] (?:monto|importe)|match(?:es)? the/iu;
 const balance = /saldo|tramo|vencid|antigüedad|coincidencia|monto y plazo|balance|bucket/iu;
 const elliptic = new RegExp(
-  `^[\\s\\-•,;·(—\\d.)]*(?:(?:pero|y|e|aunque|así que|por eso|por lo tanto|entonces|que|ya|aún|todavía|no|sí|también|además|hoy|ahora|actualmente|al parecer|parece que|hasta (?:hoy|ahora)|but|and|so|yes|still)[\\s,.:]+)*(?:${[
+  `^[\\s\\-•,;·(—\\d.)]*(?:(?:pero|y|e|aunque|así que|por eso|por lo tanto|entonces|que|ya|aún|todavía|no|sí|también|además|hoy|ahora|actualmente|${guess}|hasta (?:hoy|ahora)|but|and|so|yes|still)[\\s,.:]+)*(?:${[
     'est[áa]n?|estén?|sigue|queda|quedó|continúa|permanece|aparece|figura|consta|tiene|fue|ha|es',
     '(?:(?:se|te|nos|le|la|lo)\\s+)+(?:ha|han|pag|cobr|liquid|deb)\\p{L}*',
+    `(?:has|hemos|recib)\\p{L}*|${paying}`,
     'pendiente|sin|por|pagad|cobrad|liquidad|impag|vencid|coincid|(?:la|una) coincidencia',
     '(?:el|su|la|esta|esa|dicha|ese|este) (?:pago|cobro|saldo|importe|monto|estado|factura|comprobante|nota|cfdi)',
     '(?:estado|estatus|situación|pago|cobro|payment|status)[^:,;.]{0,20}:',
@@ -158,16 +169,17 @@ const reported =
   /(?<!\p{L})(?:si|que)\s+(?:ya\s+|aún\s+|todavía\s+|no\s+)*(?:est[áaeé]n?|sig[ua][ea]?n?|fue|quedó)(?!\p{L})/iu;
 const others =
   /(?<!\p{L})(?:clientes?|proveedor(?:es)?|empresa|cuentas|customer|supplier)(?!\p{L})|\[tercero-/iu;
-const aside =
-  /(?<!\p{L})(?:IVA|ISR|IEPS|impuestos?|renta|nómina|anticipo|saldos?|cuentas?|tarjeta|préstamo|pólizas?|taxe?s?|rent|payroll|balance|loan)(?!\p{L})/iu;
+const aside = word(elsewhere);
 const asking = word(
   '(?:pag|cobr|liquid|pendiente|deb|paid|owe|payment|settled|outstanding)\\p{L}*',
 );
 const pointing = word(
   '(?:es[ae]|est[ae]|la|el|dich[ao]|mi|su|this|that|the) (?:factura|nota|comprobante|cfdi|invoice|receipt)|[eé]s[ae] (?:ya|no|está|sigue|se|me)|(?:la|lo) (?:pag|cobr|liquid)\\p{L}*',
 );
-const answered =
-  /^[\s*_¡]*(?:no|sí|aún no|todavía no|ya|sí,? ya|yes|not yet)(?:[\s*_]*[,.!:;]+[\s*_]*|\s*$)/iu;
+const answered = new RegExp(
+  `^[\\s*_¡]*(?:${guess}[\\s,]+)?(?:no|sí|aún no|todavía no|ya|sí,? ya|yes|not yet)(?:[\\s*_]*[,.!:;]+[\\s*_]*|\\s*$)`,
+  'iu',
+);
 const foreign =
   /(?<![\p{L}\d[-])(?!(?:UTC|GMT|ISR|IVA|IEPS|PUE|PPD|RFC)(?!\p{L}))\p{Lu}{1,10}[-–]?\d{1,12}(?![\p{L}\d])/u;
 const amounts = /\d[\d,]*\.\d{2}(?!\d)/g;
@@ -265,7 +277,7 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       const headed = heading && raw.trim() !== '';
       let open = false;
       const lead = !index && !named(plain(raw)).length ? carried : [];
-      const read = groups.map((group) => {
+      const read = groups.map((group, place) => {
         let doubt = false;
         let waiting = false;
         let other = false;
@@ -278,6 +290,12 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
             row ||
             elliptic.test(clause) ||
             itself.test(clause) ||
+            (asks &&
+              !index &&
+              !place &&
+              !/\d\.\d{2}(?!\d)/.test(group.join('')) &&
+              claims.test(clause) &&
+              !aside.test(clause)) ||
             (reported.test(clause) && !aside.test(clause) && !others.test(clause));
           if (folios.length) other = false;
           else if (!follows && aside.test(clause)) other = true;
@@ -467,7 +485,7 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
     const said = statement(folios);
     const { text: rest, paragraph } = strip(text);
     if (!rest || offended(rest).length) return said;
-    const already = told(rest);
+    const already = told(paragraph === 'first' ? rest.split(/\n\s*\n|\n(?=\s*[-•*|])/)[0]! : rest);
     if (folios.every((folio) => already.includes(folio))) return rest;
     return (paragraph === 'first' ? [said, rest] : [rest, said]).join('\n\n');
   };
