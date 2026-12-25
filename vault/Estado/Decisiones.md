@@ -1,6 +1,6 @@
 ---
 tipo: decisiones
-actualizado: 2026-12-06
+actualizado: 2026-12-24
 tags: [linkoo, decisiones]
 ---
 # Decisiones
@@ -70,3 +70,6 @@ Registro fechado. Se agrega, no se borra. Si una decisión cambia, se agrega otr
 | 2026-12-06 | Las notificaciones push solo ofrecen la acción de texto "Responder" (reply, question, failed, nudge, schedule con `threadId`); las aprobaciones nunca son accionables desde la notificación, ni las pruebas llevan categoría | Reafirma que solo el botón dentro de la app aprueba; ver [[Notificaciones push]] y [[App iOS nativa]] |
 | 2026-12-06 | En pausa por ahora: atajo de Siri, texto completo del error en la llamada, STUN/TURN y interruptores de notificación por evento | El dueño no los necesita todavía; quedan en "Más adelante / en pausa" de [[Pendientes]]; ver [[App iOS nativa]] y [[Voz en vivo]] |
 | 2026-12-06 | Cierre de sesión: todo en `main`, desplegado y validado en iPhone; GitHub solo con `main`. Versión 1.0 queda como decisión pendiente para 2026-12-07 (propuesta: `linkoo-v1.0.0-rc.1`, prefijo `linkoo-v` para no chocar con `nod-vX.Y.Z`) | Ver [[Pendientes]]; aún sin aprobación del dueño |
+| 2026-12-24 | Robot fijo de fábrica; la versión animada queda detrás de Ajustes → General → Robot animado | Decisión del dueño; medido: con cada frase cambiaba el ancho del encabezado y se movían los mensajes; ver [[Avatar y header del chat]] |
+| 2026-12-24 | La voz se transcribe siempre con idioma fijo (`NOD_LOCALE`, o `es-MX` si está vacío) | Reportado: notas en español entendidas en otro idioma; ver [[Voz en vivo]] |
+| 2026-12-24 | Las fotos se reducen y convierten en el teléfono antes de subir, y todo lo descartado se avisa | El modelo no veía las fotos grandes ni HEIC y nadie lo decía; ver [[Fotos y adjuntos]] |

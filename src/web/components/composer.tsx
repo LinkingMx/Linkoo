@@ -24,11 +24,14 @@ import {
 } from './icons';
 import type { Artifact, Message } from '../../shared/contracts';
 import { fileBytes } from '../../shared/files';
+import { modelImageBudget, modelImageTypes } from '../../shared/model-images';
+import { shorten } from '../../shared/text';
 import { messageTextLimit } from '../../shared/message-limits';
 import { api, errorMessage } from '../lib/api';
 import { isEditingTarget, shortcutLabel } from '../lib/navigation';
 import { Tooltip } from './tooltip';
 import { captureAnalytics } from '../lib/analytics';
+import { recordFeedbackError } from '../lib/feedback-errors';
 import { haptic } from '../lib/native-app';
 import {
   createComposerExtensions,
@@ -51,10 +54,15 @@ import { ownedArtifactUrl as validArtifact } from '../lib/attachment-url';
 import { useArtifactDrawer } from './artifact-context';
 import { usePageData } from '../hooks/use-page-data';
 import { useVoiceRecorder } from '../hooks/use-voice-recorder';
-import { subscribeNativeActions } from '../lib/native-actions';
+import {
+  maxAttachmentFiles,
+  subscribeNativeActions,
+  type AttachmentRejections,
+} from '../lib/native-actions';
+import { preparePhoto } from '../lib/photo';
 import { MicrophonePicker, VoiceRecorder, VoiceSetup } from './voice-recorder';
 import { MessageQuote } from './message';
-import { locale, t } from '../../shared/i18n';
+import { locale, t, tn } from '../../shared/i18n';
 
 interface DraftAttachment {
   id: string;
@@ -67,6 +75,42 @@ interface DraftAttachment {
   previewUrl?: string;
   artifact?: Artifact;
   controller?: AbortController;
+  unconverted?: boolean;
+}
+
+function fileNames(names: string[]) {
+  const shown = names
+    .slice(0, 2)
+    .map((name) => shorten(name, 28))
+    .join(', ');
+  return names.length > 2
+    ? t('{names} and {count} more', { names: shown, count: names.length - 2 })
+    : shown;
+}
+
+function rejectionMessages({ overCount, overSize, unreadable }: AttachmentRejections) {
+  return [
+    overCount &&
+      tn(
+        '{count} file was left out: you can add up to {limit} at a time.',
+        '{count} files were left out: you can add up to {limit} at a time.',
+        overCount,
+        { limit: maxAttachmentFiles },
+      ),
+    overSize &&
+      tn(
+        '{count} file was left out: files added together can’t be over {size} MB.',
+        '{count} files were left out: files added together can’t be over {size} MB.',
+        overSize,
+        { size: fileBytes / 1024 / 1024 },
+      ),
+    unreadable &&
+      tn(
+        '{count} file was left out because it couldn’t be read. Choose it again.',
+        '{count} files were left out because they couldn’t be read. Choose them again.',
+        unreadable,
+      ),
+  ].filter((message) => message !== 0);
 }
 
 export interface ComposerHandle {
@@ -495,6 +539,14 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       if (renewal.current === controller) renewal.current = null;
     }
   }
+  function localPreview(file: File) {
+    if (!localPreviewable(file.type, file.name)) return;
+    try {
+      const url = URL.createObjectURL(file);
+      previewUrls.current.add(url);
+      return url;
+    } catch {}
+  }
   function releasePreview(item: DraftAttachment) {
     if (item.previewUrl && previewUrls.current.delete(item.previewUrl))
       URL.revokeObjectURL(item.previewUrl);
@@ -504,6 +556,36 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     if (item.controller) uploads.current.delete(item.controller);
     releasePreview(item);
     updateAttachments(attachmentValues.current.filter((value) => value.id !== item.id));
+  }
+  async function readyPhoto(item: DraftAttachment, original: File, signal: AbortSignal) {
+    let file = original;
+    let unconverted = false;
+    try {
+      file = await preparePhoto(original, signal);
+    } catch (cause) {
+      signal.throwIfAborted();
+      recordFeedbackError('error', cause);
+      unconverted = true;
+    }
+    if (file === original && unconverted === Boolean(item.unconverted)) return file;
+    const previewUrl = file === original ? item.previewUrl : localPreview(file);
+    if (file !== original) releasePreview(item);
+    updateAttachments(
+      attachmentValues.current.map((value) =>
+        value.id === item.id
+          ? {
+              ...value,
+              file,
+              name: file.name,
+              mimeType: file.type,
+              size: file.size,
+              previewUrl,
+              unconverted,
+            }
+          : value,
+      ),
+    );
+    return file;
   }
   async function queueUploads(items: DraftAttachment[]) {
     const send = async () => {
@@ -516,9 +598,10 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           ),
         );
         try {
-          const body = new FormData();
           if (!item.file) throw new Error(t('Choose this file again.'));
-          body.append('file', item.file);
+          const file = await readyPhoto(item, item.file, controller.signal);
+          const body = new FormData();
+          body.append('file', file);
           const artifact = await api<Artifact>('/api/uploads', {
             method: 'POST',
             body,
@@ -570,23 +653,35 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     );
     void queueUploads([queued]);
   }
-  function upload(files: File[], method: 'picker' | 'drop' | 'paste') {
-    if (!files.length) return;
+  function upload(
+    files: File[],
+    method: 'picker' | 'drop' | 'paste',
+    rejected?: AttachmentRejections,
+  ) {
+    if (!files.length && !rejected) {
+      if (method !== 'picker')
+        setError(t('That file couldn’t be read. Add it with the attach files button.'));
+      return;
+    }
     if (fileInput.current) fileInput.current.value = '';
-    const rejected = files.filter((file) => file.size > fileBytes);
-    setError('');
-    if (rejected.length) {
-      setError(
-        t('{names} must be {size} MB or smaller. The other files were kept.', {
-          names: rejected.map((file) => file.name).join(', '),
-          size: fileBytes / 1024 / 1024,
-        }),
+    const oversized = files.filter((file) => file.size > fileBytes);
+    files = files.filter((file) => file.size <= fileBytes);
+    const messages = rejected ? rejectionMessages(rejected) : [];
+    if (oversized.length) {
+      const limits = {
+        names: fileNames(oversized.map((file) => file.name)),
+        size: fileBytes / 1024 / 1024,
+      };
+      messages.push(
+        files.length
+          ? t('{names} must be {size} MB or smaller. The other files were kept.', limits)
+          : t('{names} must be {size} MB or smaller.', limits),
       );
-      files = files.filter((file) => file.size <= fileBytes);
-      if (!files.length) {
-        restoreFocus();
-        return;
-      }
+    }
+    setError(messages.join(' '));
+    if (!files.length) {
+      restoreFocus();
+      return;
     }
     const first = files[0];
     captureAnalytics('attachment_added', {
@@ -601,13 +696,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     const items: DraftAttachment[] = files.map((file) => {
       const controller = new AbortController();
       uploads.current.add(controller);
-      let previewUrl: string | undefined;
-      if (localPreviewable(file.type, file.name)) {
-        try {
-          previewUrl = URL.createObjectURL(file);
-          previewUrls.current.add(previewUrl);
-        } catch {}
-      }
       return {
         id: crypto.randomUUID(),
         file,
@@ -616,7 +704,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         mimeType: file.type,
         size: file.size,
         controller,
-        previewUrl,
+        previewUrl: localPreview(file),
       };
     });
     updateAttachments([...attachmentValues.current, ...items]);
@@ -775,7 +863,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         event.target.closest('.artifact-drawer,.private-entry-panel,.browser-handoff')
       )
         return;
-      if (event.dataTransfer?.files.length) {
+      if (event.dataTransfer?.types.includes('Files')) {
         event.preventDefault();
         upload(Array.from(event.dataTransfer.files), 'drop');
       }
@@ -828,6 +916,29 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           },
         )
       : '';
+  const unconverted = attachments.filter((item) => item.unconverted);
+  const unconvertedWarning = unconverted.length
+    ? tn(
+        'Linkoo may not be able to see {names}: the photo couldn’t be prepared. Take a screenshot of it and attach that instead.',
+        'Linkoo may not be able to see {names}: the photos couldn’t be prepared. Take a screenshot of each one and attach those instead.',
+        unconverted.length,
+        { names: fileNames(unconverted.map((item) => item.name)) },
+      )
+    : '';
+  const imageTotal = attachments.reduce(
+    (total, item) =>
+      item.state === 'ready' && modelImageTypes.has(item.mimeType) ? total + item.size : total,
+    0,
+  );
+  const budgetWarning =
+    imageTotal > modelImageBudget
+      ? t('Linkoo can’t see this many photos in one message. Send some of them in another message.')
+      : '';
+  const notices = [
+    lengthError || error || audioSetupError,
+    unconvertedWarning,
+    budgetWarning,
+  ].filter(Boolean);
   const showStop = Boolean(onStop && !text.trim() && !attachments.length && !hasRecording);
   function releaseRecording() {
     const press = recordingPress.current;
@@ -859,7 +970,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
     focus: () => {},
     voice: () => {},
     call: () => {},
-    upload: (_files: File[]) => {},
+    upload: (_files: File[], _rejected: AttachmentRejections) => {},
   });
   nativeActions.current = {
     focus,
@@ -870,13 +981,13 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
       if (onCall && !callActive) onCall();
       else if (!onCall && recorder.phase === 'idle') void startRecording();
     },
-    upload: (files) => upload(files, 'picker'),
+    upload: (files, rejected) => upload(files, 'picker', rejected),
   };
   useEffect(() => {
     if (!active) return;
     return subscribeNativeActions({
       action: (action) => nativeActions.current[action === 'ask' ? 'focus' : action](),
-      attach: (files) => nativeActions.current.upload(files),
+      attach: ({ files, rejected }) => nativeActions.current.upload(files, rejected),
     });
   }, [active]);
   useEffect(() => {
@@ -998,8 +1109,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   }, [images, setDrafts]);
   return (
     <div className="composer-wrap">
-      {(lengthError || error || audioSetupError) && (
-        <Notice>{lengthError || error || audioSetupError}</Notice>
+      {notices.length > 0 && (
+        <Notice>
+          {notices.map((notice) => (
+            <div key={notice}>{notice}</div>
+          ))}
+        </Notice>
       )}
       {replyTo && (
         <div className="reply-context composer-reply">
@@ -1078,7 +1193,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             } catch {}
             return;
           }
-          if (!event.dataTransfer.files.length) return;
+          if (!event.dataTransfer.types.includes('Files')) return;
           event.preventDefault();
           event.stopPropagation();
           void upload(Array.from(event.dataTransfer.files), 'drop');

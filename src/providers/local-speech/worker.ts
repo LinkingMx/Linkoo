@@ -192,7 +192,7 @@ async function synthesize(text: string, voice: LocalVoice) {
   return new Uint8Array(await new RawAudio(samples, 24000).toBlob().arrayBuffer());
 }
 
-async function detectLanguage(samples: Float32Array) {
+async function spokenLanguage(samples: Float32Array, expected: string) {
   const model = transcriber!.model;
   const config = model.generation_config as unknown as {
     decoder_start_token_id: number;
@@ -212,6 +212,7 @@ async function detectLanguage(samples: Float32Array) {
     for (const value of logits) total += Math.exp(value - maximum);
     if (Math.exp(logits[noSpeech] - maximum) / total > 0.8) throw new Error('silence');
   }
+  if (Object.hasOwn(config.lang_to_id, `<|${expected}|>`)) return expected;
   let language = '';
   let score = -Infinity;
   for (const [token, id] of Object.entries(config.lang_to_id)) {
@@ -234,6 +235,7 @@ process.on('message', async (raw: unknown) => {
     voice?: string;
     bytes?: Uint8Array;
     mimeType?: string;
+    language?: string;
     transcription?: boolean;
   };
   if (!Number.isSafeInteger(message.id) || busy) return;
@@ -248,10 +250,11 @@ process.on('message', async (raw: unknown) => {
         message.method === 'transcribe' &&
         message.bytes instanceof Uint8Array &&
         message.bytes.length <= 25 * 1024 * 1024 &&
-        typeof message.mimeType === 'string'
+        typeof message.mimeType === 'string' &&
+        typeof message.language === 'string'
       ) {
         const samples = await decodeLocalAudio(message.bytes, message.mimeType);
-        const language = await detectLanguage(samples);
+        const language = await spokenLanguage(samples, message.language);
         const result = await transcriber!(samples, {
           chunk_length_s: 30,
           stride_length_s: 5,

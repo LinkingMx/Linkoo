@@ -97,7 +97,10 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-function provider(handler: Handler, extra: { sdpTimeoutMs?: number } = {}) {
+function provider(
+  handler: Handler,
+  extra: Pick<Parameters<typeof createCodexRealtimeVoice>[0], 'sdpTimeoutMs' | 'log'> = {},
+) {
   return createCodexRealtimeVoice({
     command: 'codex-test',
     codexHome: join(root, 'home'),
@@ -359,6 +362,61 @@ test('delegation without a handoff uses the tool argument and reports failures',
     contentItems: [{ type: 'inputText', text: 'No pude completar eso.' }],
     success: false,
   });
+  await codex.close();
+});
+
+test('a handoff is delegated once and never repeats on a later tool call', async () => {
+  const failures: unknown[] = [];
+  const codex = provider(standard(), {
+    log: (event, detail) => {
+      if (event === 'delegate_failed') failures.push(detail?.reason);
+    },
+  });
+  const requests: string[] = [];
+  const { options } = startOptions({
+    delegate: async ({ request }: any) => {
+      requests.push(request);
+      return 'listo';
+    },
+  });
+  await codex.start(options);
+  const server = servers[0];
+  const handoff = (text: string) =>
+    server.notify('thread/realtime/itemAdded', {
+      threadId: 'thread-1',
+      item: { type: 'handoff_request', input_transcript: text },
+    });
+  let id = 100;
+  const ask = async (request?: string) => {
+    const call = (id += 1);
+    server.send({
+      id: call,
+      method: 'item/tool/call',
+      params: {
+        threadId: 'thread-1',
+        callId: `call-${call}`,
+        namespace: 'linkoo',
+        tool: 'ask_agent',
+        arguments: request === undefined ? {} : { request },
+      },
+    });
+    await waitFor(() => server.received.some((m) => m.id === call));
+    return server.received.find((m) => m.id === call)?.result.success;
+  };
+  handoff('qué hora es');
+  assert.equal(await ask('paraphrase'), true);
+  assert.equal(await ask('abre el correo'), true);
+  assert.equal(await ask(), false);
+  assert.equal(await ask('  '), false);
+  handoff('petición sin usar');
+  handoff('');
+  assert.equal(await ask('lee mi agenda'), true);
+  handoff('  ');
+  assert.equal(await ask(), false);
+  handoff('qué hora es');
+  assert.equal(await ask(), true);
+  assert.deepEqual(requests, ['qué hora es', 'abre el correo', 'lee mi agenda', 'qué hora es']);
+  assert.deepEqual(failures, Array(3).fill('The request was empty.'));
   await codex.close();
 });
 

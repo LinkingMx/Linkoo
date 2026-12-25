@@ -8,6 +8,13 @@ export interface SpeechSynthesisOptions {
   voice?: string;
 }
 
+export interface SpeechRecording {
+  bytes: Uint8Array;
+  mimeType: string;
+  name: string;
+  language: string;
+}
+
 export interface GeneratedAudio {
   bytes: Buffer;
   mimeType: string;
@@ -27,11 +34,7 @@ export interface SpeechProvider {
     options?: SpeechSynthesisOptions,
   ): Promise<GeneratedAudio>;
   transcribe?(
-    audio: {
-      bytes: Uint8Array;
-      mimeType: string;
-      name: string;
-    },
+    audio: SpeechRecording,
     signal?: AbortSignal,
     report?: (usage: ProviderUsageEvent) => void,
   ): Promise<string>;

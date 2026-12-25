@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app';
 import { AppRoot } from './components/app-boundary';
+import { applyMascotMotion } from './lib/mascot-motion';
 import { initializeTheme } from './lib/theme';
 import { isNativeApp, postNative } from './lib/native-app';
 import { signalNativeReady } from './lib/native-ready';
@@ -82,6 +83,7 @@ import './linking-artifact.css';
 import './linking.css';
 
 initializeTheme();
+applyMascotMotion();
 if (isNativeApp()) {
   document.documentElement.classList.add('native-app');
   signalNativeReady(document.getElementById('root') ?? document.body, postNative);

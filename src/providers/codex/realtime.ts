@@ -161,6 +161,7 @@ export function createCodexRealtimeVoice(options: {
     }
     const asked = typeof params.arguments?.request === 'string' ? params.arguments.request : '';
     const request = live.handoff?.trim() || asked.trim();
+    live.handoff = undefined;
     const callId = String(params.callId ?? '');
     log('delegate', { threadId: live.threadId });
     try {

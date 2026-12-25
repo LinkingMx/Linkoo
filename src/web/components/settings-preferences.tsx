@@ -18,6 +18,7 @@ import {
   getDesktopZoomFactor,
   setDesktopZoomFactor,
 } from '../lib/desktop';
+import { setMascotAnimated, useMascotAnimated } from '../lib/mascot-motion';
 import { savePreferences } from '../lib/preferences';
 import { localeRegion } from '../../shared/date-locale';
 import { communityLinks, legalLinks } from '../../shared/onboarding';
@@ -235,6 +236,7 @@ export function GeneralPreferences({
       }
     }
   }
+  const mascotMotion = useMascotAnimated();
   const theme = desktop ? native.settings?.theme : account.theme;
   const themeBusy = desktop ? native.busy || !native.settings : account.saving;
   const region = data ? (localeRegion(data.locale) ?? 'auto') : 'auto';
@@ -290,6 +292,14 @@ export function GeneralPreferences({
               </button>
             );
           })}
+        </div>
+        <div className="account-preference-row">
+          <span>{t('Animated robot')}</span>
+          <Switch
+            checked={mascotMotion}
+            aria-label={t('Animated robot')}
+            onCheckedChange={setMascotAnimated}
+          />
         </div>
         {desktop && desktopZoomAvailable() && <FontSizeControls />}
       </section>

@@ -1,6 +1,6 @@
 ---
 tipo: indice
-actualizado: 2026-12-06
+actualizado: 2026-12-24
 tags: [linkoo]
 ---
 # Inicio
@@ -33,6 +33,7 @@ Fuente de verdad de **Linkoo**: avances, pendientes, decisiones y cambios. El c√
 - [[Avatar y header del chat]]
 - [[Documentaci√≥n del agente]]
 - [[Escritorio (en pausa)]]
+- [[Fotos y adjuntos]]: fotos de iPhone legibles para el modelo y avisos de lo descartado (en laboratorio).
 - [[Voz en vivo]]: llamadas de voz en tiempo real con Linkoo (liberado).
 
 ## Protocolo (agentes y humanos)

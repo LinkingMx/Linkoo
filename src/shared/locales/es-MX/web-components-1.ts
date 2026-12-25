@@ -17,6 +17,7 @@ export const webComponents1: Record<string, string> = {
     'Permite las notificaciones para recibir respuestas nuevas.',
   'Also from {name}.': 'También desde {name}.',
   'An attachment is unavailable.': 'Un adjunto no está disponible.',
+  'Animated robot': 'Robot animado',
   App: 'App',
   'App activity': 'Actividad de apps',
   'App error': 'Error de la app',
@@ -453,6 +454,18 @@ export const webComponents1: Record<string, string> = {
   '{context} request failed': 'Falló la solicitud de {context}',
   '{count} attachment': '{count} adjunto',
   '{count} attachments': '{count} adjuntos',
+  '{count} file was left out because it couldn’t be read. Choose it again.':
+    '{count} archivo se quedó fuera porque no se pudo leer. Vuelve a elegirlo.',
+  '{count} file was left out: files added together can’t be over {size} MB.':
+    '{count} archivo se quedó fuera: los archivos que agregas juntos no pueden pasar de {size} MB en total.',
+  '{count} file was left out: you can add up to {limit} at a time.':
+    '{count} archivo se quedó fuera: puedes agregar hasta {limit} a la vez.',
+  '{count} files were left out because they couldn’t be read. Choose them again.':
+    '{count} archivos se quedaron fuera porque no se pudieron leer. Vuelve a elegirlos.',
+  '{count} files were left out: files added together can’t be over {size} MB.':
+    '{count} archivos se quedaron fuera: los archivos que agregas juntos no pueden pasar de {size} MB en total.',
+  '{count} files were left out: you can add up to {limit} at a time.':
+    '{count} archivos se quedaron fuera: puedes agregar hasta {limit} a la vez.',
   '{count} image': '{count} imagen',
   '{count} images': '{count} imágenes',
   '{count} more contacts in the file': '{count} contactos más en el archivo',
@@ -464,10 +477,21 @@ export const webComponents1: Record<string, string> = {
   '{label} (optional)': '{label} (opcional)',
   "{model} has no price, so automatic preparation can't stay within its allowance and doesn't run. Choose a priced model in Models.":
     '{model} no tiene precio, así que la preparación automática no puede ajustarse a su asignación y no se ejecuta. Elige un modelo con precio en Modelos.',
+  '{names} and {count} more': '{names} y {count} más',
+  '{names} must be {size} MB or smaller.':
+    'No se adjuntó {names}: el límite es de {size} MB por archivo.',
   '{names} must be {size} MB or smaller. The other files were kept.':
-    '{names} debe pesar {size} MB o menos. Los demás archivos se conservaron.',
+    'No se adjuntó {names}: el límite es de {size} MB por archivo. Los demás archivos sí se adjuntaron.',
   '{name} · {size} bytes': '{name} · {size} bytes',
   '{seconds} seconds': '{seconds} segundos',
   '{theme} theme': 'Tema {theme}',
   '≈{amount} a month': '≈{amount} al mes',
+  'Linkoo can’t see this many photos in one message. Send some of them in another message.':
+    'Linkoo no puede ver tantas fotos en un solo mensaje. Manda algunas en otro mensaje.',
+  'Linkoo may not be able to see {names}: the photo couldn’t be prepared. Take a screenshot of it and attach that instead.':
+    'Es posible que Linkoo no pueda ver {names}: no se pudo preparar la foto. Tómale una captura de pantalla y adjúntala en su lugar.',
+  'Linkoo may not be able to see {names}: the photos couldn’t be prepared. Take a screenshot of each one and attach those instead.':
+    'Es posible que Linkoo no pueda ver {names}: no se pudieron preparar las fotos. Toma una captura de pantalla de cada una y adjúntalas en su lugar.',
+  'That file couldn’t be read. Add it with the attach files button.':
+    'No se pudo leer ese archivo. Agrégalo con el botón Adjuntar archivos.',
 };

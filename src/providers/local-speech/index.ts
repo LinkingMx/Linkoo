@@ -10,6 +10,7 @@ import {
 import type { ProviderUsageEvent } from '../../ports/provider-usage.ts';
 import { logFailure } from '../../ports/failure-log.ts';
 import { speechVoices } from '../../shared/speech.ts';
+import { languageCode } from '../speech.ts';
 import { verifySpeechCache } from './cache.ts';
 
 interface LocalSpeechStatus {
@@ -20,7 +21,7 @@ interface LocalSpeechStatus {
 type Request =
   | { method: 'prepare'; transcription: boolean }
   | { method: 'synthesize'; text: string; voice: string }
-  | { method: 'transcribe'; bytes: Uint8Array; mimeType: string };
+  | { method: 'transcribe'; bytes: Uint8Array; mimeType: string; language: string };
 
 type Reply =
   { type: 'ready' } | { type: 'audio'; bytes: Uint8Array } | { type: 'text'; text: string };
@@ -414,7 +415,12 @@ export function createLocalSpeechProvider(options: {
         throw new SpeechProviderError('The recording is too large.');
       return measured('transcribe', report, signal, async () => {
         const reply = await call(
-          { method: 'transcribe', bytes: audio.bytes, mimeType: audio.mimeType },
+          {
+            method: 'transcribe',
+            bytes: audio.bytes,
+            mimeType: audio.mimeType,
+            language: languageCode(audio.language),
+          },
           signal,
         );
         if (reply.type !== 'text') throw new SpeechProviderError('Local transcription failed.');

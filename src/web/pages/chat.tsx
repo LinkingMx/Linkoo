@@ -70,6 +70,7 @@ import {
 import { formatDayLabel, isSameDay, useDateFormat } from '../lib/date-format';
 import { NodGlyph, Rise, prefersReducedMotion } from '../components/motion';
 import { LiveLine } from '../components/live-line';
+import { useMascotAnimated } from '../lib/mascot-motion';
 import { TaskChip, TaskLine, TaskStackCard } from '../components/task-stack';
 import { recordingSource } from '../lib/recording';
 import { money } from '../lib/money';
@@ -176,6 +177,8 @@ function Working({
   quiet?: boolean;
   routed?: MessageWork;
 }) {
+  const motion = useMascotAnimated();
+  const glyph = <NodGlyph size={28} mode={motion ? 'thinking' : 'still'} />;
   const found = items.find((item) => !item.background && !item.taskId);
   const chat = found?.doing === 'queued' ? undefined : found;
   const thinking = !writing && (Boolean(found) || sending);
@@ -185,16 +188,30 @@ function Working({
   if (!thinking && !label && !receipt && routed)
     return (
       <div className="thinking">
-        <NodGlyph size={28} mode="thinking" />
+        {glyph}
         <div className="working-details">
           <WorkLabel work={routed} mark={false} />
         </div>
       </div>
     );
-  if (!thinking && !label && !receipt && !found) return null;
+  const empty = !thinking && !label && !receipt;
+  if (!motion && (empty || receipt))
+    return (
+      <div className="thinking" data-empty={empty || undefined}>
+        {glyph}
+        <div className="working-details">
+          <div className="working-text">
+            <span className="live-line-current" role="status">
+              {receipt}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  if (empty && !found) return null;
   return (
-    <div className="thinking" hidden={!thinking && !label && !receipt}>
-      <NodGlyph size={28} mode="thinking" />
+    <div className="thinking" hidden={empty}>
+      {glyph}
       <div className="working-details">
         <div className="working-text">
           <div hidden={!thinking}>
@@ -2844,7 +2861,7 @@ export function Chat({
                 const item = JSON.parse(artifact);
                 if (item && ownedArtifactUrl(item.url)) reuseFile(item, 'composer');
               } catch {}
-            } else if (event.dataTransfer.files.length) {
+            } else if (event.dataTransfer.types.includes('Files')) {
               event.preventDefault();
               composer.current?.upload(Array.from(event.dataTransfer.files));
             }

@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-05
+actualizado: 2026-12-24
 tags: [linkoo, avatar, ui]
 ---
 
@@ -10,6 +10,17 @@ tags: [linkoo, avatar, ui]
 Mascota de Linkoo en la cabecera del chat: avatar con estados vivos, pastilla de estado y un mini terminal (`linkoo.log`) con la actividad. Parte de [[Marca e interfaz]]; ver también [[Mapa de cambios vs upstream]] y [[Pruebas y checks]].
 
 Commits: `34742e9` (avatar 3D con estados), `c4454e6` (header con log y animaciones), `f6fff6c` (nunca dejar el frame de parpadeo tras un cambio rápido), `41195c3` (columna de tags alineada), `f0ff3d88` (7 clips de IA: todos los moods animados, incluido `typing`). Después: `0ac9e025` (recorte de la pastilla), `d82f9615` (header móvil estilo Muse), `3f66f065` + `174cdb13` (se quita Report bug del header). `d5e35f8f` (fondos transparentes de la mascota, modo oscuro). Pendientes: [[Pendientes]].
+
+## Robot fijo de fábrica (2026-12-24)
+
+> [!info] Estado
+> Hecho y medido en laboratorio (Chromium, 390 px). Sin desplegar y sin probar en un iPhone real.
+
+- De fábrica el robot es una **imagen quieta** (`public/mascot/*.webp`): sin clips, parpadeo, brincos, reloj ni destellos. Es la misma cara siempre; solo cambia al esperar respuesta, al fallar y sin conexión. Ajustes → General → **Robot animado** regresa todo lo descrito abajo.
+- La preferencia vive en `src/web/lib/mascot-motion.ts` (`nod.mascot-motion`, `still` o `full`), se guarda por dispositivo y se refleja en `data-mascot-motion` del elemento raíz. El CSS de lo fijo está en un solo bloque al final de la capa: `:root:not([data-mascot-motion='full'])` en `linking-mascot.css`.
+- La tarjeta del nombre tiene ancho fijo y la línea de estado alto fijo, una sola línea y texto cortado con «…». Cambiar la frase no mueve nada.
+- La línea «Trabajando» del chat ocupa siempre su lugar, también en reposo, para que los mensajes no brinquen al empezar ni al terminar. Por eso quedan unos 28 px libres sobre el cuadro de texto.
+- Con el robot fijo, «Recibí tu mensaje…» reemplaza la frase en la misma línea; con el animado sale en un segundo renglón, como antes.
 
 ## Origen y diseño elegido
 
