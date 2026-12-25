@@ -3279,7 +3279,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             'Not recorded: this calls a receipt paid or pending, and no lookup says so. Say that it is not known and where to check it.',
           );
         explicitAudio = true;
-        const spoken = sources.clean(totals.clean(text));
+        const spoken = sources.clean(totals.speak(totals.clean(text)));
         const audio = await fenced(() => dependencies.speech.synthesize(spoken, signal))();
         return attach(audio.bytes, audio.fileName, audio.mimeType);
       },
@@ -3397,7 +3397,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       questionText && answerChoices
         ? questionWithChoices(questionText, answerChoices)
         : (questionText ?? finalReply?.text);
-    const speechText = spokenText === undefined ? undefined : plainSpeechText(spokenText);
+    const speechText =
+      spokenText === undefined ? undefined : plainSpeechText(totals.speak(spokenText));
     if (
       (result.status === 'succeeded' || questionText) &&
       ownerMessage &&

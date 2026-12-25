@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { spokenAmount } from '../src/server/amounts.ts';
 import { createCoreTotals } from '../src/server/core-totals.ts';
+import { locale, setLocale } from '../src/shared/i18n.ts';
 
 const sums = {
   direccion: 'emitidos',
@@ -111,6 +113,71 @@ test('rounded figures ask for the exact ones, in each direction', () => {
     create(invoices(more)).clean('Vendiste $5,000.'),
     /subtracting them: -\$2,050\.25\.$/,
   );
+});
+
+test('amounts said in words count, as they came in the laboratory audio', () => {
+  const totals = create(balance(left, '202320.50'));
+  for (const said of [
+    'Tienes 202 mil 320 pesos con 50 centavos por cobrar en Empresa A de laboratorio. Sin contar 8 mil 120 pesos de un comprobante sin saldo calculado.',
+    'Te deben doscientos dos mil trescientos veinte pesos con cincuenta centavos, sin contar ocho mil ciento veinte pesos de un comprobante sin saldo calculado.',
+  ])
+    assert.equal(totals.clean(said), said);
+  for (const said of [
+    'Tienes 202 mil 320 pesos con 50 centavos por cobrar.',
+    'Te deben doscientos dos mil trescientos veinte pesos con cincuenta centavos.',
+    'Te deben unos doscientos dos mil pesos.',
+    'Te deben 202 mil 320 pesos, sin contar ocho mil pesos de un comprobante sin saldo calculado.',
+  ])
+    assert.equal(totals.clean(said), `${said}\n\n${omitted}`);
+  const large = create(
+    invoices({
+      ...sums,
+      importe: '1284350.75',
+      importe_de_notas_de_credito: '21000.00',
+      importe_menos_notas_de_credito: '1263350.75',
+    }),
+  );
+  const said =
+    'Facturaste 1 millón 284 mil 350 pesos con 75 centavos; menos veintiún mil pesos de notas, queda un millón doscientos sesenta y tres mil trescientos cincuenta pesos con setenta y cinco centavos.';
+  assert.equal(large.clean(said), said);
+  for (const other of ['Hay una factura y dos notas.', 'Mil gracias.', 'De 31 a 60 días.'])
+    assert.equal(totals.clean(other), other);
+});
+
+test('a voice reads the added line in words and nothing the model wrote changes', () => {
+  const before = locale();
+  setLocale('es-MX');
+  try {
+    const usd = { ...sums, moneda: 'USD', importe_de_notas_de_credito: '21000.00' };
+    const totals = create(balance(left), invoices(sums, usd));
+    const said = 'Te deben $115,320.50. Facturaste $110,040.50.';
+    const text = totals.clean(said);
+    assert.match(text, /sin saldo calculado: 1, emitidos por \$8,120\.00 MXN\. No se sabe/);
+    assert.equal(
+      totals.speak(text),
+      [
+        said,
+        'El total por cobrar no incluye comprobantes sin saldo calculado: 1, emitidos por ocho mil ciento veinte pesos. No se sabe cuánto de eso se debe.',
+        'Facturado a clientes en pesos, sin restar notas de crédito: ciento diez mil cuarenta pesos con cincuenta centavos. Notas de crédito: siete mil cincuenta pesos con veinticinco centavos (2). Ya restadas: ciento dos mil novecientos noventa pesos con veinticinco centavos.',
+        'Facturado a clientes en dólares estadounidenses, sin restar notas de crédito: ciento diez mil cuarenta dólares estadounidenses con cincuenta centavos. Notas de crédito: veintiún mil dólares estadounidenses (2). Ya restadas: ciento dos mil novecientos noventa dólares estadounidenses con veinticinco centavos.',
+      ].join('\n\n'),
+    );
+    assert.equal(totals.clean(totals.speak(text)), totals.speak(text));
+    for (const [value, words] of [
+      ['0.00', 'cero pesos'],
+      ['1.01', 'un peso con un centavo'],
+      ['100.00', 'cien pesos'],
+      ['2000000.00', 'dos millones de pesos'],
+      [
+        '31001116.99',
+        'treinta y un millones mil ciento dieciséis pesos con noventa y nueve centavos',
+      ],
+      ['-2050.25', 'menos dos mil cincuenta pesos con veinticinco centavos'],
+    ])
+      assert.equal(spokenAmount(value!, 'MXN'), words);
+  } finally {
+    setLocale(before);
+  }
 });
 
 test('only a connected account counts, however its reading arrives, and only well-formed figures', () => {

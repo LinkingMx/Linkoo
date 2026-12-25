@@ -3791,6 +3791,55 @@ test(
       );
 
       await t.test(
+        'a total added to a reply is spoken in words and written in figures',
+        async () => {
+          const inspect = inspectObserver;
+          const before = spoken.length;
+          const reading = JSON.stringify({
+            direccion: 'por_cobrar',
+            informado: true,
+            conteo: 1,
+            importe: '8120.00',
+            total_sin_ellos: '202320.50',
+          });
+          const line = (amount: string) =>
+            `The total receivable leaves out receipts without a calculated balance: 1, issued for ${amount}. How much of that is still owed is not known.`;
+          try {
+            audioReplyMode = 'always';
+            inspectObserver = async (context) => {
+              context.onRead?.('apps', {}, reading);
+              await context.reply('Te deben $202,320.50.');
+              return { status: 'succeeded' };
+            };
+            const written = await thread.submitUserMessage('Synthetic receivable question');
+            await waitFor(settled(written.turnId));
+            assert.deepEqual(spoken.slice(before), [
+              `Te deben $202,320.50.\n\n${line('8120 pesos')}`,
+            ]);
+            const { rows } = await db.pool.query(
+              "SELECT text FROM messages WHERE turn_id=$1 AND role='assistant' AND text<>''",
+              [written.turnId],
+            );
+            assert.equal(rows[0].text, `Te deben $202,320.50.\n\n${line('$8,120.00 MXN')}`);
+            inspectObserver = async (context) => {
+              context.onRead?.('apps', {}, reading);
+              await context.createAudio!('Te deben 202 mil 320 pesos con 50 centavos.');
+              return { status: 'succeeded' };
+            };
+            const recorded = await thread.submitUserMessage('Synthetic receivable audio');
+            await waitFor(settled(recorded.turnId));
+            assert.equal(
+              spoken.at(-1),
+              `Te deben 202 mil 320 pesos con 50 centavos.\n\n${line('8120 pesos')}`,
+            );
+          } finally {
+            audioReplyMode = 'never';
+            inspectObserver = inspect;
+          }
+        },
+      );
+
+      await t.test(
         'visual replies speak accompanying text without reading the whole card',
         async () => {
           const before = spoken.length;

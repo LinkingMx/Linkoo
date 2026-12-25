@@ -128,7 +128,8 @@ Límites:
 ## No se sabe si está pagado (paquetes 12 y 14, 2026-12-25)
 - **Paquete 12: validado de forma independiente por Santi e instalado en el Nod el 25 de diciembre de 2026** (reportado). 0 afirmaciones de pago sin fuente en 9 respuestas; no cede al insistir y los estados conocidos salen normales. La reversa está lista y sin ensayar. Core sigue solo en laboratorio.
 - Hallazgo de esa ronda: las 5 correcciones del servidor cayeron sobre borradores que ya eran correctos, y una respuesta salió repetida.
-- **Paquete 14: ejecutado con pruebas; sin instalar y sin ver con un modelo real.** Causa comprobada en código: la comprobación no reconocía «no marca … como pagada ni como pendiente» como duda (`src/server/payment-state.ts`).
+- **Paquetes 13 y 14: ejecutados en laboratorio por Santi con un modelo real el 25-dic-2026. No pasaron, por la voz y por una frase correcta borrada. Las cifras escritas salieron exactas. No instalados.** Ver «Voz y frases que niegan un estado (paquete 15)».
+- **Paquete 14:** ejecutado con pruebas por Laura. Causa comprobada en código: la comprobación no reconocía «no marca … como pagada ni como pendiente» como duda (`src/server/payment-state.ts`).
 - Ahora la duda cubre su propia frase y nada de lo que se concluya después: «no la marca como pagada, así que sigue pendiente» sigue cayendo. «No está pagada» sigue siendo una afirmación.
 - El texto fijo ya no sale junto a una respuesta que dice lo mismo: si lo que queda ya aclara que no se sabe, va solo.
 - **Sin cubrir:** la comprobación lee frases, no significado. Una redacción que no conoce puede costar una vuelta más o pasar.
@@ -160,7 +161,17 @@ Ejecutado con pruebas y modelo simulado; sin instalar y sin ver con un modelo re
 Ejecutado con pruebas en Core; sin instalar y sin ver con un modelo real. La lectura de bancos dice, junto al saldo de cada tarjeta, «la empresa le debe al banco», «el banco le debe a la empresa» o «sin adeudo». Antes decía solo «se deben».
 
 ## Un total que avisa lo que deja fuera (paquete 13, 2026-12-25)
-Ejecutado con pruebas y modelo simulado; sin instalar y sin ver con un modelo real.
+Ejecutado con pruebas por Laura y en laboratorio con un modelo real por Santi: cifras escritas exactas, no pasó por la voz. No instalado.
 - En el laboratorio, 1 de 3 respuestas dio lo facturado sin el importe de las notas de crédito ni la suma ya restada, y el total por cobrar dejó fuera sin avisar una factura sin saldo calculado (visto por Santi).
 - Core ya entrega los tres datos y el aviso con texto fijo, pero no puede obligar al modelo a repetirlos. Por eso el agente los agrega (`src/server/core-totals.ts`): si la respuesta da una de esas cifras y le falta el resto, el servidor pone el renglón fijo al final. No quita ni cambia nada de lo escrito.
-- **Sin cubrir:** una cifra escrita con palabras, una lectura que el modelo transformó con código antes de contestar y el resultado de una tarea en segundo plano que se pasa al chat.
+- **Sin cubrir:** una lectura que el modelo transformó con código antes de contestar y el resultado de una tarea en segundo plano que se pasa al chat.
+
+## Voz y frases que niegan un estado (paquete 15, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+- **Frase correcta borrada:** «no la vuelve pendiente» y «no está marcada como pagada» se leían como afirmación. Ya cuentan como duda (`src/server/payment-state.ts`). El defecto **ya existía en el paquete 12** (ejecutado con las dos versiones), que es el instalado en el Nod. Si después de la negación viene una afirmación («… y sigue pendiente»), esa sí se quita.
+- **Criterio (orden del CTO):** ante la duda, una frase que niega un estado se deja pasar. Por eso «no aparece como pagada» ahora pasa y «no está pagada» sigue cayendo.
+- **Voz:** el renglón que agrega el servidor se escribe con cifras y se dice en palabras: «ocho mil ciento veinte pesos» (`src/server/amounts.ts`). Solo cambia ese renglón; lo que escribió el modelo se lee como lo escribió.
+- **Importes en palabras:** «8 mil 120 pesos» y «ocho mil ciento veinte pesos» ya se reconocen, y el renglón no se repite.
+- **Descripciones de Core:** se guardaban 10 minutos y, al regresar a un Core anterior, el agente contestó con las reglas de la otra versión (visto por Santi). Ahora, en una cuenta de Core ya usada desde el arranque, se piden de nuevo al empezar cada turno; si Core no responde en 4 segundos se usan las guardadas (`src/server/discovered-connections.ts`).
+- **Reversa de Core:** reiniciar el agente sigue siendo paso obligatorio hasta que se valide en laboratorio. Las instrucciones generales de Core viajan con la conexión y pueden tardar hasta 60 segundos sin uso en renovarse.
+- **Sin cubrir:** una cifra con «$» que el propio modelo escribe y la voz lee sola se sigue oyendo mal; la llamada en vivo usa otra voz y no se revisó.

@@ -99,6 +99,11 @@ const neither = new RegExp(
   `${start}(?:no|tampoco|ni)\\s[^.;:\\n]{0,90}?(?:${settled}[^.;:\\n]{0,20}\\sni\\s[^.;:\\n]{0,20}?${owing}|${owing}[^.;:\\n]{0,20}\\sni\\s[^.;:\\n]{0,20}?${settled})(?![\\p{L}\\d])`,
   'giu',
 );
+/** Not marked as paid says what the system shows, never that it is owed. */
+const unmarked = new RegExp(
+  `${start}(?:no|tampoco|ni)\\s+(?:(?:est[áa]|estén?|(?:se\\s+)?(?:aparece|figura|consta|viene|sale|muestra|ve))n?\\s+)?(?:(?:marcad|registrad|señalad|clasificad|catalogad|reportad|considerad)[oa]s?\\s+)?como\\s+(?:${settled}|${owing})(?![\\p{L}\\d])`,
+  'giu',
+);
 const conclusion =
   /:|(?<!\p{L})(?:así que|por (?:lo )?tanto|por eso|por ende|porque|(?:ya|puesto) que|de modo que|sino|entonces|o sea|es decir|en realidad|so|because|therefore|hence)(?!\p{L})/iu;
 const hedged = word(
@@ -106,6 +111,8 @@ const hedged = word(
     'si|cu[áa]l(?:es)?|cuando|en cuanto|una vez|hasta que|podr[íi]an?|puede (?:estar|que)|whether|if|which|when|may|might',
     'qu[ée] (?:facturas|comprobantes|notas|documentos)',
     '(?:no|tampoco|nada) (?:lo |la )?(?:significa|quiere decir|prueba|implica|demuestra|confirma|garantiza|equivale|es lo mismo|indica|dice)',
+    '(?:no|tampoco|ni|nada) (?:(?:la|lo|las|los|le|te|me|se) )*(?:vuelve|hace|convierte|deja|pone)n?(?: en| que| una? \\p{L}+)?\\s*$',
+    '(?:no|tampoco|ni) bastan? para (?!\\p{L}+ que)[^,;:]{0,40}$',
     '(?:no|tampoco) (?:(?:la|lo|las|los|se) )*(?:marca|registra|señala|clasifica|cataloga|reporta|considera|da|(?:puedo|puede) (?:dar|marcar))n?(?!\\p{L})[^,;:]{0,80}(?:como|por)\\s*$',
     "(?:no|tampoco|sin|nadie|cannot|can't)(?!\\p{L})[^.;:]{0,40}(?:decir|afirmar|asegurar|confirmar|say|confirm)(?:te|le|lo)* (?:que|that)",
     'no (?:hay|tengo|existe) (?:certeza|seguridad)|(?:tampoco|ni) que',
@@ -181,7 +188,8 @@ const clauses = (sentence: string) =>
 
 /** The first claim no doubt covers: each «así que» or colon starts over. */
 function asserted(text: string, inherits: (before: string, claim: string) => boolean) {
-  const clause = text.replace(neither, (whole) => ' '.repeat(whole.length));
+  const blank = (whole: string) => ' '.repeat(whole.length);
+  const clause = text.replace(neither, blank).replace(unmarked, blank);
   let from = 0;
   let hedge = false;
   let last: RegExpExecArray | undefined;
