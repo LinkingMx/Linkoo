@@ -492,13 +492,14 @@ export function createAgentRuntime(dependencies: {
       return { delivered: true, presentation: outcome };
     };
     const reply = deliverReply;
-    const staleFigure = (error: unknown) =>
-      error instanceof MessageRejectedError && error.reason === 'stale_figure';
-    let staleReply: { text: string; message: string } | undefined;
-    // The server asks for a fresh lookup once, then answers without the figure itself.
+    const needsLookup = (error: unknown) =>
+      error instanceof MessageRejectedError &&
+      (error.reason === 'stale_figure' || error.reason === 'unread_link');
+    let uncheckedReply: { text: string; message: string } | undefined;
+    // The server asks for a fresh lookup once, then answers without the figure or link itself.
     const deliverChecked = (text: string) =>
       deliverReply(text).catch((error: unknown) => {
-        if (!staleFigure(error)) throw error;
+        if (!needsLookup(error)) throw error;
         return deliverReply(text);
       });
     const answerFirst = (question = false) => {
@@ -564,8 +565,8 @@ export function createAgentRuntime(dependencies: {
       pendingReplies = pendingReplies
         .then(async () => {
           await reply(text, id).catch((error: unknown) => {
-            if (!staleFigure(error)) throw error;
-            staleReply = { text, message: (error as Error).message };
+            if (!needsLookup(error)) throw error;
+            uncheckedReply = { text, message: (error as Error).message };
           });
         })
         .finally(() => {
@@ -783,6 +784,11 @@ export function createAgentRuntime(dependencies: {
             ? output
             : textResult(output);
           result = toolResult;
+          context.onRead?.(
+            name,
+            params,
+            result.content.flatMap((part) => (part.type === 'text' ? [part.text] : [])).join('\n'),
+          );
           if (!stopped)
             await context.emit(
               'tool_complete',
@@ -1762,8 +1768,8 @@ export function createAgentRuntime(dependencies: {
         audio ? undefined : (observer?.stable ?? scheduled?.stable),
       );
       await settlePrompt();
-      if (staleReply && status === 'succeeded' && !stopped) {
-        const { text, message } = staleReply;
+      if (uncheckedReply && status === 'succeeded' && !stopped) {
+        const { text, message } = uncheckedReply;
         const delivered = lastReply;
         finalText = '';
         taskResult = '';

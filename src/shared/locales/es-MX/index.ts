@@ -14,6 +14,7 @@ import { ascCleanup } from './asc-cleanup.ts';
 import { ascReport } from './asc-report.ts';
 import { ascDelete } from './asc-delete.ts';
 import { ascConsent } from './asc-consent.ts';
+import { desktop } from './desktop.ts';
 
 export const esMX: Record<string, string> = {
   ...webComponents0,
@@ -32,4 +33,5 @@ export const esMX: Record<string, string> = {
   ...ascReport,
   ...ascDelete,
   ...ascConsent,
+  ...desktop,
 };

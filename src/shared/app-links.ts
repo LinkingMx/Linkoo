@@ -28,6 +28,10 @@ export function setAppOrigin(origin: string | undefined) {
   appOrigin = origin;
 }
 
+export function publicOrigin() {
+  return appOrigin;
+}
+
 export function appPageUrl(path: NonNullable<ReturnType<typeof appPagePath>>) {
   return appOrigin ? `${appOrigin}${path}` : null;
 }
