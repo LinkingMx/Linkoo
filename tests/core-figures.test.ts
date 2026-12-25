@@ -14,7 +14,7 @@ import { createPiAgent } from '../src/providers/pi/index.ts';
 import { createAgentRuntime } from '../src/runtime/index.ts';
 import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
 
-type Step = string | { tool: string };
+type Step = string | { tool: string } | { say: string; intent?: 'update' | 'final' };
 
 test(
   'a figure from Core needs a lookup in the same turn and a lost link is said in the reply',
@@ -74,11 +74,18 @@ test(
                     {
                       type: 'toolCall' as const,
                       id: randomUUID(),
-                      name: 'apps',
-                      arguments: {
-                        action: 'CONNECTED_MCP_CALL',
-                        args: { ...core, tool: step.tool, input: {} },
-                      },
+                      ...('say' in step
+                        ? {
+                            name: 'send_message',
+                            arguments: { text: step.say, intent: step.intent ?? 'update' },
+                          }
+                        : {
+                            name: 'apps',
+                            arguments: {
+                              action: 'CONNECTED_MCP_CALL',
+                              args: { ...core, tool: step.tool, input: {} },
+                            },
+                          }),
                     },
                   ],
               { stopReason: reason },
@@ -312,6 +319,39 @@ test(
           'Noted: https://app.linking.mx/',
         ]);
         assert.deepEqual(own.replies, ['Noted: https://app.linking.mx/']);
+      });
+
+      // Nothing was read here, so every address the scripted model writes is invented.
+      const plain = async (script: Step[]) => {
+        await db.pool.query('TRUNCATE messages,turns,turn_events CASCADE');
+        const result = await ask('Where do I sign in to the portal?', script);
+        assert.doesNotMatch(result.replies.join('\n') + previews, /portal\.linking/);
+        assert.equal(result.status, 'succeeded');
+        return result.replies;
+      };
+      const guess = 'Sign in at [the portal](https://portal.linking.mx/login).';
+      const bare = 'It is https://portal.linking.mx/login now.';
+      const left = 'It is (link left out: it was not checked) now.';
+
+      await t.test('an invented address goes back to the model once', async () => {
+        const honest = 'I do not have that address.';
+        assert.deepEqual(await plain([guess, honest]), [honest]);
+        assert.equal(requests.length, 2);
+        assert.match(requests[1]!, /Never guess an address/);
+      });
+
+      await t.test('a model that insists is corrected by the server', async () => {
+        assert.deepEqual(await plain([guess, bare]), [left]);
+        assert.equal(requests.length, 2);
+      });
+
+      await t.test('an invented address in a message sent during the turn', async () => {
+        const honest = 'I am still looking for the address.';
+        assert.deepEqual(await plain([{ say: guess }, { say: honest }, bare]), [honest, left]);
+        assert.match(requests[1]!, /Never guess an address/);
+        const last: Step = { say: bare, intent: 'final' };
+        assert.deepEqual(await plain([last, last]), [left]);
+        assert.equal(requests.length, 2);
       });
 
       await t.test('a history search does not bring the figure back', async () => {
