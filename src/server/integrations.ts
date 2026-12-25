@@ -395,7 +395,7 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
   function requiredProvider() {
     if (!provider.configured)
       throw new IntegrationError(
-        t('Configure a connection provider before linking services.'),
+        provider.offReason ?? t('Configure a connection provider before linking services.'),
         503,
       );
     return provider;
@@ -546,7 +546,10 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
   async function requireService(slug: Slug) {
     if (provider.configured && provider.supportedServices?.includes(slug)) return;
     if (!(await providerCatalog()).has(slug))
-      throw new IntegrationError(t('This app is unavailable with the configured provider.'), 503);
+      throw new IntegrationError(
+        provider.offReason ?? t('This app is unavailable with the configured provider.'),
+        503,
+      );
   }
 
   async function catalog(): Promise<Connection[]> {
@@ -926,6 +929,7 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
     includeRevoked = false,
     client?: PoolClient,
   ) {
+    if (provider.offReason && !includeRevoked) throw new IntegrationError(provider.offReason, 503);
     const rows = (await connectionRows(ownerId, client)).filter(
       (row) =>
         row.slug === slug &&
@@ -1839,7 +1843,7 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
           }));
         const discovered = await options.discovered?.search(query, connectionId, signal);
         if (!searched && !discovered?.accounts.length && (failed || !options.discovered))
-          throw failed ?? new Error('No app tool catalog is available.');
+          throw failed ?? new Error(provider.offReason ?? 'No app tool catalog is available.');
         if (discovered?.accounts.length) {
           Object.assign(tools, {
             CONNECTED_HTTP: {
@@ -1910,7 +1914,9 @@ export async function createIntegrations(pool: Pool, options: IntegrationOptions
             ? {
                 incomplete: `${failure(`Could not search ${providerId}`, failed)} Matching tools may be missing.`,
               }
-            : {}),
+            : provider.offReason
+              ? { incomplete: provider.offReason }
+              : {}),
         };
       } catch (error) {
         throw requestFailure('App tool search failed', error);

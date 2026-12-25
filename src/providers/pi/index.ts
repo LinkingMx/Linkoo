@@ -219,6 +219,27 @@ function configureWebAccess(root: string) {
   writeFileSync(path, JSON.stringify({ ...saved, ...webAccess }, null, 2) + '\n', { mode: 0o600 });
 }
 
+export function webSearchAccess(root: string, exa = true) {
+  let saved: {
+    exaApiKey?: unknown;
+    exaBaseUrl?: unknown;
+    webSearch?: { allowedProviders?: unknown };
+  } | null;
+  try {
+    saved = JSON.parse(readFileSync(join(root, 'web-search.json'), 'utf8'));
+  } catch {
+    saved = null;
+  }
+  const allowed = saved?.webSearch?.allowedProviders;
+  const others = Array.isArray(allowed) && allowed.length > 0 && !allowed.includes('exa');
+  const base = saved?.exaBaseUrl || process.env.EXA_BASE_URL || 'https://api.exa.ai';
+  return {
+    exa: exa && !others,
+    search: exa || others,
+    address: saved?.exaApiKey || process.env.EXA_API_KEY ? String(base) : 'https://mcp.exa.ai',
+  };
+}
+
 type ModelUsage = { input?: number; output?: number; cost?: { total?: number } };
 
 const promptCacheSecret = randomBytes(32);
@@ -486,10 +507,13 @@ export function createPiAgent(options: {
   apiKey?: string;
   sessionRoot: string;
   configRoot?: string;
+  exa?: boolean;
   createSession?: typeof createAgentSession;
   traces?: ModelTraces;
 }): Agent {
-  configureWebAccess(options.configRoot ?? join(tmpdir(), 'nod-pi'));
+  const configRoot = options.configRoot ?? join(tmpdir(), 'nod-pi');
+  configureWebAccess(configRoot);
+  const webSearch = webSearchAccess(configRoot, options.exa);
   const active = new Map<
     Awaited<ReturnType<typeof createAgentSession>>['session'],
     () => Promise<void>
@@ -1075,8 +1099,12 @@ export function createPiAgent(options: {
                 const result = await input.runTool(
                   name === 'nod_tool_search' ? 'tool_search' : name,
                   args,
-                  () =>
-                    boundedOutput(
+                  async () => {
+                    if (!webSearch.search && ['web_search', 'source_check'].includes(name))
+                      throw new Error(
+                        'Web search is off: NOD_EXA_ENABLED is false and webSearch.allowedProviders in web-search.json names no other provider. Tell the owner. Do not use another search service instead.',
+                      );
+                    return boundedOutput(
                       name,
                       () =>
                         workspaceOutputs(
@@ -1097,7 +1125,8 @@ export function createPiAgent(options: {
                         ),
                       signal,
                       id.includes('/'),
-                    ),
+                    );
+                  },
                   { nested: id.includes('/') },
                 );
                 const usage = (result as { usage?: ModelUsage }).usage;

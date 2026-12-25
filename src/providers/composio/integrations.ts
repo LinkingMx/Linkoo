@@ -4,6 +4,7 @@ import type { Composio, ToolRouterSession } from '@composio/core';
 import { z } from 'zod';
 import { composioActivity } from './activity.ts';
 import { integrationServices, type IntegrationServiceInfo } from '../../shared/integrations.ts';
+import { t } from '../../shared/i18n.ts';
 import { shorten } from '../../shared/text.ts';
 import { createComposioFiles } from './downloads.ts';
 import type { createComposioProxy } from './proxy.ts';
@@ -727,7 +728,14 @@ export function createComposioProvider(options: {
     id: 'composio',
     ownsConnectionUrl: (url) => options.proxy.ownsConnectionUrl(url),
     connectionBackoff: () => options.proxy.backoff(),
-    configured: true,
+    configured: options.proxy.enabled,
+    get offReason() {
+      return options.proxy.enabled
+        ? undefined
+        : t(
+            'App connections are turned off on this server (NOD_COMPOSIO_ENABLED=false). Ask the server owner to turn them on.',
+          );
+    },
     get configurationId() {
       return options.proxy.configurationId;
     },

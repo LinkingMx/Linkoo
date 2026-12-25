@@ -27,6 +27,7 @@ Sesión cerrada el 2026-12-06 por el dueño: todo fusionado en `main`, desplegad
 - [ ] Voz en vivo: 404 transitorio "realtime websocket handshake failed" tras muchas llamadas rápidas; investigar.
 - [ ] Voz en vivo: preguntas abiertas: duración máxima, `cancel_agent` por voz, estados de mascota `listening`/`speaking`.
 - [ ] Robot fijo, voz en español y fotos (2026-12-24): probar en un iPhone real antes de darlo por liberado. Ver [[Avatar y header del chat]], [[Voz en vivo]] y [[Fotos y adjuntos]].
+- [ ] Interruptores de salidas y memoria sin criterios fiscales (2026-12-24): en laboratorio, sin instalar. Falta decidir si se apagan en cada servidor y si se revisan las notas ya guardadas. Ver [[Privacidad, telemetría y soporte]].
 - [ ] Voz: transcribir una nota real en español con el proveedor en uso; todo lo probado es simulado. Ver [[Voz en vivo]].
 - [ ] Fotos, app iOS (`MediaPicker.swift`): las fotos que no se pueden leer se omiten en silencio, y un PNG transparente puede quedar con fondo negro. Requiere compilar iOS. Ver [[Fotos y adjuntos]].
 - [ ] Fotos: una foto chica con orientación EXIF viaja sin tocarse; si el modelo ignora EXIF la verá girada. Ver [[Fotos y adjuntos]].

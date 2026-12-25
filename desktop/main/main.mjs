@@ -1709,6 +1709,8 @@ function baseEnvironment() {
       'TEMP',
       'TMP',
       ...(developmentDataRoot ? ['NOD_DESKTOP_USER_DATA', 'NOD_COMPOSIO_PROXY_URL'] : []),
+      'NOD_COMPOSIO_ENABLED',
+      'NOD_EXA_ENABLED',
       'NOD_FEEDBACK_ENABLED',
       'NOD_FEEDBACK_URL',
       'NOD_FEEDBACK_TOKEN',

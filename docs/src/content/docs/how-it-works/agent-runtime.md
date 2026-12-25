@@ -178,7 +178,7 @@ Tool definitions live in [`src/runtime/tools.ts`](https://github.com/n8n-io/nod/
 | `tool_search`                                                       | Finds connected MCP server tools by meaning and loads the matches for the next model call.                                                                    |
 | `codemode`                                                          | Runs a model-written script that calls workspace, web and connected MCP server tools.                                                                         |
 
-The `pi-web-access` extension runs in the server process with the server's permissions, but has no direct access to workspace files and never uses the server's own logins, such as a GitHub CLI session. Its connections go only to public addresses, checked when each connection opens, IP addresses included. Linkoo drops any proxy, whether the model names it or the settings file sets it. Its settings live in `NOD_DATA_ROOT/pi/web-search.json`.
+The `pi-web-access` extension runs in the server process with the server's permissions, but has no direct access to workspace files and never uses the server's own logins, such as a GitHub CLI session. Its connections go only to public addresses, checked when each connection opens, IP addresses included. Linkoo drops any proxy, whether the model names it or the settings file sets it. Its settings live in `NOD_DATA_ROOT/pi/web-search.json`. With [`NOD_EXA_ENABLED=false`](/deploy/configuration/#web-search), `web_search` and `source_check` fail with the reason unless `webSearch.allowedProviders` in that file names other providers and leaves out `exa`. Linkoo reads that list at startup.
 
 ### Questions about Linkoo
 

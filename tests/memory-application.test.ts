@@ -847,6 +847,96 @@ test('memory refuses card numbers and login links but keeps links with long nume
     assert.equal(unsafe(text), false, text);
 });
 
+test('assistant memory refuses tax criteria but keeps preferences and the owner edits', async () => {
+  const memory = createMemoryService({
+    pool: {
+      query: async () => ({ rows: [{ now: new Date().toISOString() }] }),
+    } as unknown as pg.Pool,
+    ownerId: 'tax-owner',
+    store: memoryObjectStore(),
+  });
+  const save = (text: string, quote = text, abstract?: string) =>
+    applyOps(
+      emptyTree(),
+      [
+        {
+          op: 'add',
+          area: 'preferences',
+          slug: 'note',
+          text,
+          m: [1],
+          quote,
+          sensitive: false,
+          ...(abstract ? { abstract } : {}),
+        },
+      ],
+      [{ id: ids[0], text: quote }],
+      '2026-02-01T00:00:00.000Z',
+      'stated',
+    ).rejected;
+  const criteria = [
+    'El IVA es del 16%.',
+    'La tasa del ISR para personas morales es 30 por ciento',
+    'En la frontera el IVA es 8',
+    'Las comidas con clientes son deducibles al 8.5%',
+    'Los gastos de gasolina no son deducibles si se pagan en efectivo',
+    'La declaración anual del SAT vence el 31 de marzo',
+    'El plazo para pagar el IMSS es el día 17',
+    'Según el artículo 27 de la LISR, el pago debe ser bancarizado',
+    'Los medicamentos están exentos de IVA',
+    'La renta de casa habitación no causa IVA',
+    'A los fletes se les retiene IVA',
+    'VAT is 16% in Mexico',
+    'Client meals are tax deductible',
+    'Los viáticos se deducen hasta $750 diarios',
+  ];
+  for (const text of criteria) assert.deepEqual(save(text), ['tax'], text);
+  assert.deepEqual(save('Regla de facturación', 'El IVA es del 16%.'), ['tax']);
+  assert.deepEqual(save('Regla', 'Regla', 'El IVA es del 16%.'), ['tax']);
+  for (const text of [
+    'Me gusta la factura en PDF',
+    'Manda el reporte los lunes',
+    'Cotiza siempre sin IVA',
+    'Mi régimen es RESICO',
+    'Cita en el SAT el 15 de enero',
+    'Pagué $5,000 de ISR en 2025',
+    'Mi contadora fiscal es Ana',
+    'Da 10% de descuento a clientes frecuentes',
+    'El deducible del seguro del coche es de 10%',
+    'Mi e.firma del SAT vence en marzo',
+    'Mi domicilio fiscal es Artículo 123 #45',
+    'La cotización vence en 15 días',
+    'Sat y domingo descanso, 100%',
+    'I prefer invoices as PDF',
+  ])
+    assert.deepEqual(save(text), [], text);
+  const skills = createLearnedSkills({
+    memory,
+    curator: {
+      id: 'fixture',
+      configured: true,
+      curate: async (request) => {
+        const { description, body } = (
+          request.input as { draft: { description: string; body: string } }
+        ).draft;
+        return { skill: { description, body } };
+      },
+    },
+    builtIn: [],
+    redact: (text) => text,
+  });
+  const learn = (body: string) =>
+    skills.learn(
+      { action: 'save', name: 'invoice-flow', description: 'Use when invoicing.', body },
+      randomUUID(),
+    );
+  await assert.rejects(learn('Abre Facturas.\nAplica IVA del 16%.'), /tax criterion.*ERP/);
+  assert.deepEqual((await memory.load()).skills, []);
+  await learn('Abre Facturas.\nToma el IVA del ERP.');
+  await skills.change('invoice-flow', { body: 'Aplica IVA del 16%.' });
+  assert.equal((await memory.load()).skills[0]?.body, 'Aplica IVA del 16%.');
+});
+
 test('memory notes keep their line breaks from every writer while other control characters stay out', async () => {
   const memory = createMemoryService({
     pool: {} as pg.Pool,
