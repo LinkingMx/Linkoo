@@ -35,8 +35,15 @@ Para que la traducción y la marca persistan al traer releases de n8n:
 - Simulacro contra `upstream/main` (37 commits): 13 archivos / 16 bloques en conflicto, 29 textos nuevos detectados y traducidos. Limitación: el auditor no ve mapas de etiquetas a nivel módulo; hay que leer las páginas nuevas.
 
 ## Bienvenida (2026-12-25)
-El primer mensaje del chat (`welcomeGreeting` en `src/server/onboarding-suggestions.ts`) salía en inglés con `NOD_LOCALE=es-MX` porque el texto no pasaba por `t()` (visto por Santi en laboratorio). Ahora sale en español; en inglés no cambia. Ejecutado con pruebas, sin instalar. Los mensajes ya guardados no se traducen.
-Sigue en inglés el mensaje de ideas que llega después si el dueño aún no escribe (`src/server/onboarding-suggestions.ts`): fuera del encargo. Inspeccionado. Ver [[Pendientes]].
+El primer mensaje del chat (`welcomeGreeting` en `src/server/onboarding-suggestions.ts`) salía en inglés con `NOD_LOCALE=es-MX` porque el texto no pasaba por `t()` (visto por Santi en laboratorio). Ahora sale en español; en inglés no cambia. Visto en español en laboratorio (ejecutado por Santi), sin instalar. Los mensajes ya guardados no se traducen.
+
+## Primer arranque (2026-12-25)
+- El mensaje de ideas salía casi todo en inglés: a los modelos se les pedía escribir en inglés hasta que el dueño escribiera, y las ideas fijas no pasaban por `t()` (visto por Santi, causa inspeccionada).
+- Ahora el idioma antes del primer mensaje sale de `NOD_LOCALE` (`interfaceLanguage` en `src/shared/i18n.ts`). También salen en español las ideas fijas, la línea de avance mientras las prepara, las ofertas de los primeros días y la nota de memoria con las respuestas del inicio.
+- Las ideas se guardan en el idioma en que se crearon: al tocar una, se manda ese mismo texto.
+- Género: el modelo dijo «que tienes que teclear tú misma». La frase no era nuestra. Ahora se le indica no suponer el género de nadie (`neutralWording` en `src/shared/conversation-style.ts`).
+- Estado: ejecutado con pruebas y modelo simulado. Falta ver la redacción con un modelo real: la indicación reduce el riesgo, no lo elimina.
+- Sigue en inglés: la ventana de configuración de la app de escritorio (`desktop/ui/setup.tsx`), que no usa el diccionario. Ver [[Pendientes]].
 
 ## Límites conocidos
 Títulos de aprobación generados por apps conectadas o por el modelo siguen en inglés (solo se traduce el verbo del botón); páginas nuevas de upstream requieren traducción al actualizar; `docs/` sigue en inglés. Ver [[Pendientes]].

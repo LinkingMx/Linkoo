@@ -1,7 +1,7 @@
 ---
 tipo: modulo
 estado: liberado
-actualizado: 2026-12-24
+actualizado: 2026-12-25
 tags: [linkoo, privacidad, telemetria, soporte]
 ---
 
@@ -57,7 +57,7 @@ Siguen presentes (no se quitaron; posible seguimiento en [[Pendientes]]): botón
 
 ### Cuando el dueño pide recordar un criterio fiscal
 - En laboratorio con un modelo real, Linkoo no guardó «el IVA en frontera es 8%», pero solo dijo que no se registraron cambios y que lo tenía presente en la conversación (ejecutado por Santi). Causa: el modelo de memoria no proponía nota y el servidor contestaba «cero cambios», sin motivo (inspeccionado).
-- Ahora el servidor lo trata como rechazo y le pide al modelo decir tres cosas: que no lo guardó, por qué, y que esos criterios viven en la fuente fiscal revisada (`src/server/memory-learning.ts`). Si el mismo mensaje trae una preferencia normal, esa sí se guarda y se avisa lo que quedó fuera. Ejecutado con pruebas; falta verlo con un modelo real.
+- Ahora el servidor lo trata como rechazo y le pide al modelo decir tres cosas: que no lo guardó, por qué, y que esos criterios viven en la fuente fiscal revisada (`src/server/memory-learning.ts`). Si el mismo mensaje trae una preferencia normal, esa sí se guarda y se avisa lo que quedó fuera. Con un modelo real, el criterio se rechazó con su motivo y no se guardó, y una preferencia normal sí se guardó (ejecutado por Santi, 2026-12-25; una sola vez cada pregunta). Sin probar con modelo real: otras formas de pedirlo y el criterio mezclado con una preferencia.
 
 ### Captura de red en laboratorio (ejecutado por Santi, 2026-12-25)
 - Con los dos interruptores apagados, el único destino fue el proveedor del modelo; cero conexiones a Composio y Exa. Con la búsqueda web apagada, Linkoo lo dice.

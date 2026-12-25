@@ -7449,7 +7449,10 @@ test(
             if (mode === 'mixed') {
               const before = locale();
               setLocale('es-MX');
-              await plans.complete('Ana Fixture').finally(() => setLocale(before));
+              await plans
+                .complete('Ana Fixture')
+                .then(plans.delivered)
+                .finally(() => setLocale(before));
               const greeting = await db.pool.query(
                 'SELECT text FROM messages WHERE owner_id=$1 ORDER BY created_at LIMIT 1',
                 [owner],
@@ -7542,7 +7545,14 @@ test(
               assert.doesNotMatch(JSON.stringify(posted), /binding-|connectionId|observations/);
               const offered = mode === 'unavailable' ? undefined : ['linear'];
               assert.deepEqual(posted[0]!.suggestions.apps, offered);
-              assert.equal(posted[0]!.text.split('\n').at(-1), moreIdeasLine(offered ?? []));
+              if (mode === 'mixed') {
+                assert.match(posted[0]!.suggestions.intro, /^Revisé lo más reciente en /);
+                assert.equal(
+                  posted[0]!.suggestions.tasks.at(-1).title,
+                  'Resúmeme mi día cada mañana',
+                );
+                assert.match(posted[0]!.text, /\nSi quieres más ideas, solo pídemelas\./);
+              } else assert.equal(posted[0]!.text.split('\n').at(-1), moreIdeasLine(offered ?? []));
               assert.match(posted[0]!.suggestions.intro, /slack.*fixture-mcp|fixture-mcp.*slack/);
               assert.doesNotMatch(
                 JSON.stringify(posted),

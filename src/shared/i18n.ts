@@ -22,13 +22,26 @@ export function setLocale(value: string) {
   current = value || 'en';
 }
 
+export function interfaceLanguage() {
+  return catalog() ? 'Mexican Spanish' : 'English';
+}
+
+export function listed(names: string[]) {
+  return names.length > 1
+    ? t('{names} and {last}', { names: names.slice(0, -1).join(', '), last: names.at(-1)! })
+    : (names[0] ?? '');
+}
+
 export function contextKey(text: string, context: string) {
   return `${context}\u0004${text}`;
 }
 
+function catalog() {
+  return catalogs[current] ?? catalogs[current.split('-')[0]!];
+}
+
 function lookup(key: string) {
-  const catalog = catalogs[current] ?? catalogs[current.split('-')[0]!];
-  return catalog?.[key];
+  return catalog()?.[key];
 }
 
 function fill(text: string, vars?: TranslationVars) {

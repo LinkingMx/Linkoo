@@ -1,6 +1,6 @@
 ---
 tipo: referencia
-actualizado: 2026-12-24
+actualizado: 2026-12-25
 tags: [linkoo, fork]
 ---
 # Mapa de cambios vs upstream
@@ -48,7 +48,6 @@ tags: [linkoo, fork]
 - Núcleo: `analytics.ts` (apagada por defecto: `NOD_ANALYTICS_ENABLED=true` + destino), `feedback-delivery.ts`, `config.ts` (+2), `composition.ts` (+6/-6, 11 commits upstream), `app.ts` (+2/-2, 7 commits), `documentation.ts`, `integrations.ts`, `vault.ts`, `memory.ts`, `thread.ts`, `onboarding-*.ts`, `approvals*.ts`, `activity*.ts`, `usage-report.ts`, otros ~25 con renombre; `src/ports/integrations.ts`, `src/apps/**`, `src/providers/posthog/analytics.ts`.
 - Qué: bug reports a WhatsApp de Linking, enlaces en origen propio, telemetría y feedback fuera de n8n ([[Privacidad, telemetría y soporte]]).
 - Riesgo: **medio-alto**; cambios chicos pero en archivos centrales y a menudo tocados.
-- **Atención**: `src/server/turn-manage.ts.bak` está commiteado (archivo residual). Candidato a borrar en una rama `fix/`.
 
 ### Runtime / prompt / providers
 - `src/runtime/prompt.ts` (identidad Linkoo; **17 commits upstream** en 0.10.2 a 0.10.8), `index.ts` (11), `tools.ts` (12, +12/-11), 9 `skills/*/SKILL.md` (incl. `skills/nod/SKILL.md`); `src/providers/{pi,chat-sdk,composio,docker,container-browser,discovered,trash}/**` (15 archivos, renombre).
