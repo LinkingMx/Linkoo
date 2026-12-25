@@ -84,6 +84,7 @@ type ReturnTarget = 'apps' | 'onboarding' | 'window' | 'desktop';
 const catalogMs = 10 * 60_000;
 const awaitingLinkMs = 5_000;
 const coreAccessMs = 4_000;
+const coreAnswerMs = 15_000;
 
 const oauthErrors = [
   'access_denied',
@@ -1255,6 +1256,31 @@ export async function createDiscoveredConnections(
     linked.set(key, state);
     catalogs.delete(key);
   }
+  const unanswered = new Map<string, number>();
+  function coreLimit(row: AccountRow, key: string, signal?: AbortSignal) {
+    const core =
+      linked.has(key) ||
+      catalogs.get(key)?.ready?.tools.some(({ name }) => name === 'enlace_estado');
+    if (!core) return undefined;
+    const again = Date.now() - (unanswered.get(key) ?? -Infinity) < 60_000;
+    const ms = again ? coreAccessMs : coreAnswerMs;
+    const limit = AbortSignal.timeout(ms);
+    return {
+      signal: signal ? AbortSignal.any([signal, limit]) : limit,
+      failure(sent: boolean) {
+        if (!limit.aborted) return undefined;
+        unanswered.set(key, Date.now());
+        const name = row.display_name ?? row.name;
+        return Object.assign(
+          error(
+            `${name} did not answer within ${ms / 1000} seconds, so nothing was read. Do not repeat the call in this turn: say that the figure could not be obtained from ${name}, and give none. ${sent ? 'If the call proposed or cancelled an action, its result is unknown: say so and check it later with accion_estado.' : 'Nothing was sent.'}`,
+            504,
+          ),
+          sent ? {} : { notRun: true },
+        );
+      },
+    };
+  }
   async function catalog(
     row: AccountRow,
     path: Extract<AccessPath, { kind: 'mcp' }>,
@@ -1736,7 +1762,13 @@ export async function createDiscoveredConnections(
         verifiedBinding,
       };
     if (call.kind !== 'mcp') throw error('Choose an MCP access path.');
-    const { tools } = await catalog(row, call.path, signal);
+    const limit = coreLimit(row, catalogKey(row, call.path), signal);
+    const { tools } = await catalog(row, call.path, limit?.signal ?? signal).catch(
+      (cause: unknown) => {
+        signal?.throwIfAborted();
+        throw limit?.failure(false) ?? cause;
+      },
+    );
     await assertBinding(row);
     signal?.throwIfAborted();
     const matches = tools.filter((tool) => tool.name === call.tool);
@@ -1765,6 +1797,10 @@ export async function createDiscoveredConnections(
       });
     });
     const { path } = call;
+    const key = call.kind === 'mcp' ? catalogKey(row, call.path) : '';
+    const limit = call.kind === 'mcp' ? coreLimit(row, key, signal) : undefined;
+    const ended = limit?.signal ?? signal;
+    let sent = false;
     let token: string | undefined;
     const secrets: string[] = [];
     const hide = (value: unknown) =>
@@ -1783,9 +1819,9 @@ export async function createDiscoveredConnections(
         async () => {
           signal?.throwIfAborted();
           await assertBinding(row, expectedBinding);
-          token = await tokenFor(row, path, signal);
+          token = await tokenFor(row, path, ended);
           await assertBinding(row, expectedBinding);
-          signal?.throwIfAborted();
+          ended?.throwIfAborted();
           secrets.push(token);
           const environment =
             path.kind !== 'cli' || !path.env
@@ -1813,16 +1849,18 @@ export async function createDiscoveredConnections(
               call.timeoutSeconds,
               signal,
             );
-          } else
+          } else {
+            sent = true;
             result = await via(call.path).transport.callTool(
               call.path.endpoint,
               headers(call.path, token),
               call.tool,
               call.input,
-              signal,
+              ended,
             );
+          }
           if (call.kind === 'mcp') {
-            const key = catalogKey(row, call.path);
+            unanswered.delete(key);
             noteLink(key, call.tool, result);
             const type = turn && coreMarkType(call.tool, result);
             if (type)
@@ -1845,6 +1883,8 @@ export async function createDiscoveredConnections(
       );
     } catch (cause) {
       signal?.throwIfAborted();
+      const late = limit?.failure(sent);
+      if (late) throw late;
       if (!token || cause instanceof DiscoveredConnectionError || cause instanceof z.ZodError)
         throw cause;
       const message =

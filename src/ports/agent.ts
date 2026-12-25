@@ -448,6 +448,7 @@ export const messageFailures = [
   'empty_message',
   'pick_with_final',
   'stale_figure',
+  'malformed_figure',
   'unread_link',
   'unknown_payment',
   'delivery',

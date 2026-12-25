@@ -58,6 +58,24 @@ function* amounts(text: string) {
   }
 }
 
+const money =
+  /(?<![\p{L}\d.,/#_-])(?<mark>(?:MXN|USD|EUR|MX|US)?\s?[$€]\s?[-−]?|(?:MXN|USD|EUR)\s?[-−]?)?(?<digits>\d[\d.,]*\d)(?![\d/])(?<unit>\s?(?:mxn|usd|eur|€|m\.?n\.?|(?:mil(?:es)? |mill[oó]n(?:es)? )?(?:de )?(?:pesos?|d[oó]lar(?:es)?|euros?|dollars?))(?!\p{L}))?/giu;
+const grouped =
+  /^(?:\d+(?:\.\d+)?|\d+,\d{1,2}|\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?)$/;
+
+/** Amounts whose thousands cannot be grouped that way, such as «$3,3450.00»: nobody can tell which figure they stand for. */
+function malformed(text: string) {
+  const found: string[] = [];
+  for (const { groups } of text.replace(/[*_`~]/g, '').matchAll(money)) {
+    const { mark, digits = '', unit } = groups!;
+    const amount =
+      mark ||
+      (/,/.test(digits) && /\d{3}/.test(digits) && (unit || /^[\d,]+\.\d{2}$/.test(digits)));
+    if (amount && !grouped.test(digits)) found.push(digits);
+  }
+  return found;
+}
+
 const numberWords =
   /(?<!\p{L})(?:dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|trece|catorce|quince|dieci\p{L}+|veint\p{L}+|treinta|cuarenta|cincuenta|sesenta|setenta|ochenta|noventa|cien|ciento|\p{L}*cient[oa]s|quinient[oa]s|mil|mill[oó]n(?:es)?|mitad|medi[oa]|terci[oa]s?|tercera|cuart[oa]s?|quint[oa]s?|doble|triple|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|\p{L}+teen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|half|thirds?|quarters?|fifths?|double|twice|triple)(?!\p{L})/giu;
 
@@ -135,6 +153,7 @@ export async function createCoreGuard(options: {
   const heard = new Set<string>();
   const hear = (text?: string | null) => {
     for (const { key } of amounts(text ?? '')) heard.add(key);
+    for (const digits of malformed(text ?? '')) heard.add(digits);
   };
   let spoken: Array<{ role: string; text: string; created_at: Date }> | undefined;
   const listen = async () => {
@@ -164,7 +183,8 @@ export async function createCoreGuard(options: {
   let probed: Promise<CoreAccess | undefined> | undefined;
   let earlier: CoreAccess | undefined;
   let told = false;
-  let warned = false;
+  const warned = new Set<string>();
+  const drafts = new Map<string, string>();
   const refresh = async () => {
     now = (
       await pool.query<{ type: string; name: string; state: string }>(
@@ -196,7 +216,10 @@ export async function createCoreGuard(options: {
     );
     return now || (!known && !options.background) ? text : undefined;
   };
+  const garbled = (text: string) =>
+    Boolean(now ?? last) && malformed(text).some((digits) => !heard.has(digits));
   const blocked = (text: string) => {
+    if (garbled(text)) return true;
     if (now?.type === 'core_read') return false;
     if (now && text.search(numberWords) >= 0) return true;
     for (const { key, written } of amounts(text))
@@ -238,7 +261,10 @@ export async function createCoreGuard(options: {
       ) as Value;
     },
     /** What has not been checked yet stays out of the live preview. */
-    previews(text: string) {
+    previews(streamId: string, text: string) {
+      const draft = (drafts.get(streamId) ?? '') + text;
+      drafts.set(streamId, draft);
+      if (garbled(draft.replace(/[\d.,]+$/, ''))) return false;
       if (now) return now.type === 'core_read';
       return !stale.size || !/\d/.test(text);
     },
@@ -264,18 +290,27 @@ export async function createCoreGuard(options: {
           return { text: lost, blocked: true };
         }
         const name = now?.name ?? last?.site ?? '';
-        if (retry && !warned) {
-          warned = true;
+        const unreadable = garbled(full);
+        const reason = unreadable ? 'malformed_figure' : 'stale_figure';
+        if (retry && !warned.has(reason)) {
+          warned.add(reason);
           throw new MessageRejectedError(
-            'stale_figure',
-            `Not sent: this answer repeats a figure read from ${name} in an earlier turn. Look it up in ${name} again now and answer from that reading. If that is not possible, say so without any figure.`,
+            reason,
+            unreadable
+              ? `Not sent: ${malformed(full).join(', ')} is not a possible amount, because thousands go in groups of three digits. Copy the amount again exactly as ${name} gave it and keep the rest of the answer. If this turn has no reading of it, look it up in ${name} first.`
+              : `Not sent: this answer repeats a figure read from ${name} in an earlier turn. Look it up in ${name} again now and answer from that reading. If that is not possible, say so without any figure.`,
           );
         }
         return {
-          text: t(
-            'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?',
-            { name },
-          ),
+          text: unreadable
+            ? t(
+                'An amount in my answer came out badly written, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?',
+                { name },
+              )
+            : t(
+                'That figure came from an earlier lookup in {name}, so it has to be looked up again. Should I do it now?',
+                { name },
+              ),
           blocked: true,
         };
       }
