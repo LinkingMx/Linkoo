@@ -100,12 +100,20 @@ const instant =
   /(?<!\d)(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d{1,9})?)?(?:Z|([+-])(\d{2}):?(\d{2}))(?!\d)/g;
 const labelled =
   /(?<![\p{L}\d:.,])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(\s?[ap]\.?\s?m\b\.?)?([^\n:;.!?]{0,40}?)(?<!\p{L})(UTC|GMT|Z)(?:\s?([+\-−])\s?(\d{1,2})(?::?([0-5]\d))?)?(?![\p{L}\d])/giu;
+const unlabelled =
+  /(?<![\d/-])(?:(\d{4})-(\d{2})-(\d{2})|(\d{2})\/(\d{2})\/(\d{4}))[T ,]{1,2}(\d{2}):(\d{2})(?!\d|:\d{2}(?:\.\d+)?(?:Z|[+-]\d)|\s?(?:Z|[+-]\d|[ap]\.?\s?m\b|\(?(?:UTC|GMT)))/giu;
 const labelEnd = /(?:UTC|GMT|Z)(?:\s?[+\-−]\s?\d{1,2}(?::?[0-5]\d)?)?$/iu;
 
 function clock(hour: string, minute: string, half?: string) {
   let hours = Number(hour);
   if (half && hours <= 12) hours = (hours % 12) + (/p/i.test(half) ? 12 : 0);
   return hours * 60 + Number(minute);
+}
+
+/** The zone they all share; with two different ones nobody knows which was meant. */
+function only(items: Array<{ offset: number }>) {
+  const offsets = new Set(items.map(({ offset }) => offset));
+  return offsets.size === 1 ? [...offsets][0] : undefined;
 }
 
 /** Minutes ahead of UTC of a zone at one moment. */
@@ -161,7 +169,7 @@ export function createWrittenSources({
   const known = memoryOf(threadId);
   const typed = new Set<string>();
   const instants = new Map<string, { utc: number; offset: number; local?: number }>();
-  const stated = new Set<number>();
+  const stated = new Map<string, { utc: number; offset: number }>();
   const drafts = new Map<string, string>();
   let pictured = false;
   let warned = false;
@@ -183,16 +191,33 @@ export function createWrittenSources({
       if (known.size <= maxAddresses) break;
       known.delete(old);
     }
+    const moments: number[] = [];
     for (const [written, date, hour, minute, sign, hours, minutes] of text.matchAll(instant)) {
       const at = new Date(written.replace(' ', 'T').replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
       if (!Number.isFinite(at.getTime()) || !date) continue;
+      moments.push(Math.floor(at.getTime() / 60_000));
       const offset = offsetOf(sign, hours, minutes);
       const utc = wrap(clock(hour!, minute!) - offset);
       const local = timeZone ? offsetAt(timeZone, at) : undefined;
       instants.set(`${utc} ${offset} ${local}`, { utc, offset, local });
     }
+    const state = (at: number, offset: number) => {
+      const utc = wrap(at - offset);
+      stated.set(`${utc} ${offset}`, { utc, offset });
+    };
     for (const [, hour, minute, half, , , sign, hours, minutes] of text.matchAll(labelled))
-      stated.add(wrap(clock(hour!, minute!, half) - offsetOf(sign, hours, minutes)));
+      state(clock(hour!, minute!, half), offsetOf(sign, hours, minutes));
+    // One reading may give the same moment twice: as a local time without a zone and as data with one.
+    for (const [, y1, m1, d1, d2, m2, y2, hour, minute] of text.matchAll(unlabelled)) {
+      const local =
+        Date.UTC(+(y1 ?? y2)!, +(m1 ?? m2)! - 1, +(d1 ?? d2)!, +hour!, +minute!) / 60_000;
+      const offsets = new Set(
+        moments
+          .map((at) => local - at)
+          .filter((offset) => offset % 30 === 0 && offset >= -720 && offset <= 840),
+      );
+      if (offsets.size === 1) state(clock(hour!, minute!), [...offsets][0]!);
+    }
   };
   learn(new Date().toISOString());
   if (origin) learn(origin);
@@ -219,11 +244,15 @@ export function createWrittenSources({
         const at = clock(hour, minute, half);
         const utc = wrap(at - offsetOf(sign, hours, minutes));
         const read = [...instants.values()];
-        if (stated.has(utc) || read.some((item) => item.utc === utc)) return whole;
+        const said = [...stated.values()];
+        if ([...said, ...read].some((item) => item.utc === utc)) return whole;
         const own = read.find((item) => wrap(item.utc + (item.local ?? NaN)) === at);
         const source = read.find((item) => wrap(item.utc + item.offset) === at);
         const right =
-          own?.local ?? source?.offset ?? (read.some((item) => item.utc === at) ? 0 : undefined);
+          own?.local ??
+          source?.offset ??
+          only(said.filter((item) => wrap(item.utc + item.offset) === at)) ??
+          (read.some((item) => item.utc === at) ? 0 : undefined);
         if (right === undefined) return whole;
         return `${whole.slice(0, whole.search(labelEnd))}${half || between ? '' : ' '}${zone(right)}`;
       },
