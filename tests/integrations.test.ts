@@ -11972,8 +11972,8 @@ test(
       listing = false;
       assert.equal(await coreState(), undefined);
       now += 5_000;
-      await assert.rejects(callCore('balanza_consultar'), late(5, unsent));
-      assert.deepEqual(limits, [20_000, 4_000, 4_500]);
+      await assert.rejects(callCore('balanza_consultar'), late(2, unsent));
+      assert.deepEqual(limits, [20_000, 2_500, 2_000]);
       now += 61_000;
       limits.length = 0;
       coreFrozen = false;

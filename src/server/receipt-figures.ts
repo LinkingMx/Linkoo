@@ -20,8 +20,20 @@ const apart = new RegExp(
 const described =
   /· ?pagad[oa](?: en parte)?(?= ?·)|estado(?: de pago)?:? ?[*_]*[«“"][^»”"]{1,30}(?:[»”"]|$)|(?:estado|métodos?|forma|complementos?) de pago|no se sabe si está pagad[oa]|(?:pendiente|sin) (?:de )?pago|sigue pendiente|no (?:entra|suma|cuenta)(?: en las sumas)?/giu;
 const compares = (text: string) => apart.test(text.replace(described, ''));
-const operation =
-  /(?<!\p{L})(?:(?:mayor|menor|superior|inferior|más|menos|difieren?|supera|rebasa|excede|higher|lower|larger|smaller|more|less|differ|exceeds)(?: \p{L}+){0,4} (?:por|en|by)|rest(?:ar|ando|as|amos)|(?:la|una) resta|difference)(?!\p{L})|\d(?: \p{L}{3})? (?:más|menos|more|less)(?!\p{L})|\.\d\d(?: \p{L}{3})? - \$?\d|[−+=]/iu;
+const higher =
+  'mayor(?:es)?|menor(?:es)?|superior(?:es)?|inferior(?:es)?|más|menos|supera|rebasa|excede|gana|higher|lower|larger|smaller|greater|bigger|more|less|exceeds|beats';
+const operation = new RegExp(
+  [
+    `(?<!\\p{L})(?:(?:${higher}|difieren?|differ)(?: \\p{L}+){0,4} (?:por|en|by)|rest(?:ar|ando|as|amos)|(?:la|una) resta|diferencia|difference|ventaja)(?!\\p{L})`,
+    // «es mayor, por $5,800», «es mayor (por $5,800)», «es mayor que la F-106; por $5,800».
+    `(?<!\\p{L})(?:${higher})(?!\\p{L})(?:[ ,;:(—–-]+[\\p{L}\\d][\\p{L}\\d-]*){0,7}(?<!(?<!\\p{L})(?:es|son|fue|is|was))[ ,;:(—–-]+(?:por|en|by)(?!\\p{L})`,
+    // «es mayor: $5,800», «es mayor ($5,800 más)».
+    `(?<!\\p{L})(?:mayor|menor|superior|inferior|higher|lower|larger|smaller)(?: \\p{L}+)? ?[:(][ (]*\\$?\\d`,
+    `\\d(?: \\p{L}{3})? (?:más|menos|mayor|menor|superior|inferior|arriba|abajo|more|less|higher|lower|larger|smaller)(?!\\p{L})`,
+    String.raw`\.\d\d(?: \p{L}{3})? - \$?\d|[−+=]`,
+  ].join('|'),
+  'iu',
+);
 const labelled =
   /(?:(?<!\p{L})(?:importes?|montos?|total|valor|por|es|son|de|cobra(?: a [^:.;]{1,40})?|resta|descuenta|amount|for|is)|[:|·(—-])[\s:$]*$/iu;
 

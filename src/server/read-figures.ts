@@ -40,6 +40,8 @@ const counted = new RegExp(
   `(?<![\\p{L}\\d.,/#_$€-])${factor}(?!\\s(?:de\\s)?(?:ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic|jan|apr|aug|dec))`,
   'giu',
 );
+const percentage =
+  /(?<![\p{L}\d.,/$-])(\d{1,3}(?:[.,]\d{1,4})?)\s?(?:%|por ciento(?!\p{L})|percent(?!\p{L}))/giu;
 const averages =
   /promedi|averag|(?<!\p{L})(?:la media|mean|dividid[oa]|dividiendo|entre \d|cada un[oa]|por (?:factura|comprobante|nota|cliente|mes)|al mes|per (?:invoice|receipt|month|client))(?!\p{L})|÷/iu;
 const factors = (text: string, pattern: RegExp) => [
@@ -48,6 +50,14 @@ const factors = (text: string, pattern: RegExp) => [
       .map((match) => (match[1] ?? match[2])!.toLowerCase())
       .map((word) => (spelled.includes(word) ? spelled.indexOf(word) + 2 : Number(word)))
       .filter((value) => value > 0 && value !== 1),
+  ),
+];
+
+const rates = (text: string) => [
+  ...new Set(
+    [...text.matchAll(percentage)]
+      .map(([, digits]) => Number(digits!.replace(',', '.')) / 100)
+      .filter((rate) => rate > 0 && rate !== 1),
   ),
 ];
 
@@ -117,6 +127,8 @@ function memoryOf(threadId: string) {
 
 export function createReadFigures(threadId: string) {
   const known = memoryOf(threadId);
+  /** What this turn read, the only figures whose percentage stands on its own. */
+  const fresh = new Set<number>();
   const asked: Said[] = [];
   let wrote = '';
   let pictured = false;
@@ -157,12 +169,22 @@ export function createReadFigures(threadId: string) {
     if (!left.length) return [];
     const visible = [...given, ...[...missing].filter((item) => !left.includes(item))];
     const words = `${wrote}\n${text}`.replace(/\*\*|[_`~]/g, '');
-    const times = factors(words, multiplies);
+    const shares = rates(words);
+    const times = [
+      ...factors(words, multiplies),
+      ...shares.flatMap((rate) => [rate, 1 - rate, 1 + rate]),
+    ];
     const counts = factors(words, counted).filter(Number.isInteger);
     const bare = text.replace(/[*_`~]/g, '');
     const multiplied = ({ value, reach, currency }: Said) =>
       termsOf(visible, currency).some((term) =>
-        times.some((by) => Math.abs(term.value * by - value) <= Math.max(reach, 0.5)),
+        times.some((by) => Math.abs(term.value * by - value) <= Math.max(reach, 0.5) + 1e-6),
+      );
+    const shared = ({ value }: Said) =>
+      shares.some((rate) =>
+        [rate, 1 - rate].some((part) =>
+          [...fresh].some((figure) => Math.abs(figure * part - value) <= 0.5 + 1e-6),
+        ),
       );
     const averaged = ({ value, reach, currency, at }: Said) => {
       const near =
@@ -186,7 +208,7 @@ export function createReadFigures(threadId: string) {
       });
     };
     return left
-      .filter((item) => !multiplied(item) && !averaged(item))
+      .filter((item) => !multiplied(item) && !shared(item) && !averaged(item))
       .map((item) => ({ ...item, open: item.at >= 0 && item.at + item.written.length >= length }));
   };
 
@@ -204,6 +226,7 @@ export function createReadFigures(threadId: string) {
       if (!isReading(tool, params)) return;
       const own = isCore(text) ? [] : [...numbers(params)].filter((figure) => !known.has(figure));
       learn(text, new Set(own));
+      for (const figure of numbers(text)) if (fresh.size < maxFigures) fresh.add(figure);
     },
     unread: (text: string) => [...new Set(unread(text).map(({ written }) => written))],
     clear(draft: string) {

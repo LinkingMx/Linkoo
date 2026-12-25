@@ -19,7 +19,8 @@ type Step =
   | { tool: string }
   | { name: string; arguments: Record<string, string | number> }
   | { say: string; intent?: 'update' | 'final' }
-  | { stall: true };
+  | { stall: true }
+  | { fail: true };
 const receipts = [
   { id: 2, serie_folio: 'LAB-2' },
   { id: 4, serie_folio: 'LAB-4', estado_de_pago: 'Pendiente de pago' },
@@ -78,6 +79,7 @@ test(
     let calls: string[] = [];
     let cards: string[] = [];
     let slow = 0;
+    let counted = false;
     let ahead = 0;
     const recorded: string[] = [];
     let previews = '';
@@ -100,6 +102,15 @@ test(
               options!.signal!.addEventListener('abort', () =>
                 stream.push({ type: 'error', reason: 'aborted', error }),
               );
+              return stream;
+            }
+            if (typeof step === 'object' && 'fail' in step) {
+              const stream = createAssistantMessageEventStream();
+              const error = fauxAssistantMessage('', {
+                stopReason: 'error',
+                errorMessage: 'Synthetic failure of the model.',
+              });
+              stream.push({ type: 'error', reason: 'error', error });
               return stream;
             }
             const reason = typeof step === 'string' ? 'stop' : 'toolUse';
@@ -191,7 +202,11 @@ test(
                     text: `Comprobantes de la empresa.\n${JSON.stringify({
                       solicitud_id: 'synthetic',
                       estado: 'ok',
-                      datos: { sumas: [invoiced], comprobantes: receipts },
+                      datos: {
+                        ...(counted ? { conteo: 3, sumas_de_ingreso_vigentes: [] } : {}),
+                        sumas: [invoiced],
+                        comprobantes: receipts,
+                      },
                       alcance: { consultado_en: '2026-12-25T07:55:00-06:00' },
                     })}`,
                   },
@@ -406,7 +421,8 @@ test(
           swapped,
           'The balance is about 851 mil pesos.',
           'The balance is $815,328.00, with $20,000.00 more it is $835,238.00.',
-          'The balance is $815,328.00, and 10% of it is $81,532.80.',
+          'The balance is $815,328.00, and 10% of it is $81,523.80.',
+          'If only 70% is paid, you get $570,792.60.',
           'The balance is $815,328.00, times 12 it is $9,783,963.00.',
           'The balance is $815,328.00, over a year it is $9,783,936.00.',
           'Three amounts give $815,328.00, an average of $271,767.00.',
@@ -417,6 +433,10 @@ test(
         }
         for (const good of [
           'The balance is about 815 mil pesos.',
+          'The balance is $815,328.00, and 10% of it is $81,532.80.',
+          'If only 70% is paid, you get $570,729.60.',
+          'De los $20,000.00 te pagan el 70 por ciento: $14,000.',
+          'Si solo pagan el **70 %**, te entran $570,729.60 y quedan $244,598.40.',
           'The balance is $815,328.00, with $20,000.00 more it is $835,328.00.',
           'The balance is $815,328.00, without $20,000.00 it is $795,328.00.',
           'The balance is $815,328.00, times 12 it is $9,783,936.00.',
@@ -444,6 +464,60 @@ test(
         await ask('Record it', [balance, find, record(swapped), record(right), 'Done.']);
         assert.deepEqual(recorded, [right]);
         assert.match(requests.join(), /Not recorded: this repeats a figure/);
+      });
+
+      await t.test('a turn whose correction fails still ends with an answer', async () => {
+        await fresh();
+        const look: Step = { tool: 'comprobantes_buscar' };
+        const wrong = 'LAB-6 is for $20,000.00.';
+        const final: Step = { say: wrong, intent: 'final' };
+        const fail: Step = { fail: true };
+        const cases: Record<string, Step[]> = {
+          'the model fails while it corrects': [look, wrong, fail, fail, fail, fail],
+          'the correction is empty': [look, wrong, '', '', '', ''],
+          'the correction looks up again and then fails': [look, wrong, look, fail, fail, fail],
+          'the model fails after its message was sent back': [look, final, fail, fail, fail, fail],
+          'the model says nothing after its message was sent back': [look, final, '', '', '', ''],
+          'both messages are sent back and the model fails': [look, final, final, fail, fail, fail],
+        };
+        for (const [name, script] of Object.entries(cases)) {
+          const result = await ask('How much is LAB-6?', script);
+          assert.equal(result.status, 'succeeded', name);
+          assert.equal(result.replies.length, 1, name);
+          assert.match(result.replies[0]!, /^An amount in my answer does not match/, name);
+        }
+        const right = 'LAB-6 is for $7,000.00.';
+        const recovered = await ask('How much is LAB-6?', [look, final, right, fail, fail]);
+        assert.deepEqual(recovered.replies, [right]);
+      });
+
+      await t.test('a wrong number of receipts goes back once and then stays out', async () => {
+        await fresh();
+        counted = true;
+        try {
+          const look: Step = { tool: 'comprobantes_buscar' };
+          const wrong = 'Emitiste 4 facturas.';
+          const right = 'Emitiste 3 facturas.';
+          const corrected = await ask('¿Cuántas facturas emití?', [look, wrong, right]);
+          assert.deepEqual(corrected.replies, [right]);
+          assert.match(requests.at(-1)!, /do not count «4 facturas».*3 in all; 3 de ingreso/);
+          assert.doesNotMatch(previews, /4 facturas/);
+          const insists = await ask('¿Cuántas facturas emití?', [look, wrong, wrong]);
+          assert.equal(insists.status, 'succeeded');
+          assert.equal(insists.replies.length, 1);
+          assert.match(insists.replies[0]!, /^A number of receipts in my answer does not match/);
+          const before = recorded.length;
+          await ask('Dímelo en audio', [
+            look,
+            { name: 'nod_tool_search', arguments: { query: 'create_audio', limit: 1 } },
+            { name: 'create_audio', arguments: { text: wrong } },
+            right,
+          ]);
+          assert.equal(recorded.length, before);
+          assert.match(requests.at(-1)!, /Not recorded: the lookups of this turn do not count/);
+        } finally {
+          counted = false;
+        }
       });
 
       await t.test('an answer has a limit of time, for corrections and for lookups', async (t) => {
