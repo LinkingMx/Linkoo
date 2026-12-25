@@ -1,0 +1,257 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { MessageRejectedError } from '../src/ports/agent.ts';
+import { createReceiptCounts } from '../src/server/receipt-counts.ts';
+import { locale, setLocale } from '../src/shared/i18n.ts';
+import type { Presentation } from '../src/shared/presentation.ts';
+
+/** November 2026 of the laboratory company, as in the records of December 25, 2026. */
+const row = (serie_folio: string, tipo = 'ingreso', extra: Record<string, unknown> = {}) => ({
+  id: `id-${serie_folio}`,
+  direccion: 'emitidos',
+  tipo,
+  serie_folio,
+  moneda: 'MXN',
+  importe: '1000.00',
+  estado: 'vigente',
+  tercero: 'Cliente de laboratorio',
+  metodo_de_pago: 'PPD',
+  estado_de_pago: tipo === 'ingreso' ? 'pendiente' : null,
+  ...extra,
+});
+const november = [
+  ...['LAB-1', 'LAB-2', 'LAB-3', 'LAB-4', 'LAB-5', 'LAB-6', 'LAB-9', 'LAB-10'].map((folio) =>
+    row(folio),
+  ),
+  row('LAB-7', 'ingreso', { moneda: 'USD' }),
+  row('LAB-8', 'ingreso', { estado: 'cancelado', importe: '99999.99' }),
+  row('NC-5', 'egreso'),
+  row('NC-6', 'egreso'),
+  row('NC-7', 'egreso'),
+  row('CP-1', 'pago', { moneda: null, importe: null }),
+];
+const sum = (extra: Record<string, unknown> = {}) => ({
+  direccion: 'emitidos',
+  moneda: 'MXN',
+  quien_cobra: 'La empresa les cobra a sus clientes',
+  importe: '110040.50',
+  conteo: 8,
+  importe_de_notas_de_credito: '10500.25',
+  conteo_de_notas_de_credito: 3,
+  importe_menos_notas_de_credito: '99540.25',
+  ...extra,
+});
+const sums = [
+  sum(),
+  sum({ moneda: 'USD', importe: '1000.00', conteo: 1, conteo_de_notas_de_credito: 0 }),
+];
+const lookup = (
+  comprobantes: unknown[] | undefined = november,
+  datos: Record<string, unknown> = {},
+  periodo = { desde: '2026-11-01', hasta: '2026-11-30' },
+) =>
+  `Comprobantes.\n${JSON.stringify({
+    solicitud_id: '019b0000-0000-7000-8000-000000000001',
+    estado: 'ok',
+    alcance: {
+      razon_social: { id: 'empresa-a', nombre: 'Empresa A de laboratorio' },
+      periodo,
+      detalle: 'renglon',
+    },
+    datos: {
+      conteo: november.length,
+      sumas_de_ingreso_vigentes: sums,
+      ...datos,
+      ...(comprobantes ? { comprobantes } : {}),
+    },
+  })}`;
+const create = (question: string, ...readings: string[]) => {
+  const counts = createReceiptCounts();
+  counts.hear(question);
+  for (const reading of readings) counts.read('codemode', reading);
+  return counts;
+};
+const question =
+  'Enséñame los comprobantes que emitimos en noviembre de 2026 en la Empresa A de laboratorio y cuánto suman.';
+const Q07 =
+  'En noviembre de 2026 la Empresa A de laboratorio emitió 14 comprobantes: 11 de ingreso (uno cancelado), 3 notas de crédito y 1 recibo de pago. Las facturas vigentes suman $110,040.50 MXN y $1,000.00 USD; con las notas de crédito restadas quedan $99,540.25 MXN.';
+const right = Q07.replace('11 de ingreso', '10 de ingreso');
+
+test('the laboratory answer that said 11 invoices instead of 10 is sent back with the right counts', () => {
+  const counts = create(question, lookup());
+  assert.deepEqual(counts.wrong(Q07), ['11 de ingreso']);
+  assert.deepEqual(counts.wrong(right), []);
+  assert.throws(
+    () => counts.review(Q07, undefined, { retry: true }),
+    (error: unknown) =>
+      error instanceof MessageRejectedError &&
+      error.reason === 'receipt_count' &&
+      /14 in all; 10 de ingreso \(9 vigentes, 1 cancelado\); 3 de egreso; 1 de pago/.test(
+        error.message,
+      ),
+  );
+  assert.equal(counts.review(right, undefined, { retry: true }).text, right);
+});
+
+test('a second wrong count ends in a fixed text, in the language of the owner', () => {
+  const before = locale();
+  try {
+    setLocale('es-MX');
+    const counts = create(question, lookup());
+    assert.throws(() => counts.review(Q07, undefined, { retry: true }));
+    const last = counts.review(Q07, undefined, { retry: true });
+    assert.equal(last.blocked, true);
+    assert.match(last.text, /^El número de comprobantes de mi respuesta no coincide/);
+  } finally {
+    setLocale(before);
+  }
+});
+
+test('counts that the lookups do not give are caught however they are written', () => {
+  for (const text of [
+    'Emitiste 11 facturas en noviembre de 2026.',
+    'Emitiste **once facturas** en noviembre de 2026.',
+    'Son 15 comprobantes en noviembre.',
+    'Son 9 facturas vigentes en pesos.',
+    'Hay 2 notas de crédito y 1 complemento de pago.',
+    'Facturas: 11',
+    'Notas de crédito MXN: $10,500.25 (4)',
+    'Emitiste 14 comprobantes: 9 facturas vigentes, 2 canceladas, 3 notas de crédito y 1 complemento.',
+    '| Tipo | Número |\n|---|---|\n| Facturas | 11 |',
+    'De las 25 facturas de noviembre, solo LAB-2 está pagada.',
+    'You issued 11 facturas in total.',
+  ])
+    assert.equal(create(question, lookup()).wrong(text).length, 1, text);
+});
+
+test('right counts, parts of a whole and other numbers go out', () => {
+  for (const text of [
+    right,
+    'Fueron 9 facturas de ingreso vigentes: 8 en pesos y 1 en dólares.',
+    'Emitiste 8 facturas vigentes en pesos y una en dólares.',
+    'La novena factura es LAB-10.',
+    'El promedio sale de dividir la suma entre 8 facturas.',
+    'Una factura está cancelada y no cuenta.',
+    'Hay otra factura vigente por 1,000 USD.',
+    'Las tres están vigentes.',
+    'Facturado: $110,040.50 MXN (8 comprobantes)',
+    'Notas de crédito MXN: $10,500.25 (3)',
+    'Ingresos vigentes USD: $1,000.00 (1 comprobante)',
+    'MXN: $110,040.50 sin restar notas de crédito (8 comprobantes). Notas de crédito: $10,500.25 (3).',
+    'El total deja fuera 1 comprobante vigente sin saldo calculado.',
+    'Hay 1 documento en otra moneda.',
+    'Encontré las tres como facturas de ingreso vigentes.',
+    'Le facturaste a 2 clientes y te llegó un recibo de pago CP-1.',
+    'Hay 14 facturas en total: 10 de ingreso, 3 notas de crédito y 1 complemento de pago.',
+    'Las 2 facturas mayores son LAB-1 y LAB-2.',
+    'Hay 4 facturas de más de $10,000.00.',
+    'Tienes 6 facturas vencidas en la cartera, de meses anteriores.',
+    'En octubre fueron 25 facturas.',
+    'Facturas del 11 de noviembre: LAB-3.',
+    'Emití la consulta de noviembre de 2026: facturas 2026.',
+    'Te muestro las primeras 5 facturas.',
+    'Las facturas LAB-1, LAB-2, LAB-3 y LAB-4 son 4 facturas del mismo cliente.',
+    'Las notas suman 9.5 % de las facturas.',
+    'El 11 % de las facturas está cancelado.',
+  ])
+    assert.deepEqual(create(question, lookup()).wrong(text), [], text);
+  assert.deepEqual(
+    create('¿Cuántas facturas de más de $10,000 emitimos en noviembre?', lookup()).wrong(
+      'Emitiste 4 facturas en noviembre.',
+    ),
+    [],
+    'a question about a part',
+  );
+  assert.equal(
+    create('¿Cuántas facturas de más de $10,000 emitimos en noviembre?', lookup()).wrong(
+      'Emitiste 25 facturas en noviembre.',
+    ).length,
+    1,
+    'a part is never more than the whole',
+  );
+});
+
+test('counts follow what each lookup covers: pages, folios, totals without a list, several months', () => {
+  const pages = create(
+    question,
+    lookup(november.slice(0, 7), { siguiente_cursor: 'a' }),
+    lookup(november.slice(7)),
+  );
+  assert.deepEqual(pages.wrong(right), []);
+  assert.equal(pages.wrong(Q07).length, 1);
+
+  const folio = (name: string) => lookup([row(name)], { conteo: 1, sumas_de_ingreso_vigentes: [] });
+  const three = create(
+    'Dame la F-101, la F-102 y la F-103.',
+    ...['F-101', 'F-102', 'F-103'].map(folio),
+  );
+  assert.deepEqual(three.wrong('Estas son las 3 facturas de noviembre de 2026.'), []);
+  assert.equal(three.wrong('Estas son las 4 facturas de noviembre de 2026.').length, 1);
+
+  const totals = create(question, lookup(undefined));
+  for (const text of [
+    'Son 9 facturas vigentes y 3 notas de crédito vigentes.',
+    'Hay 14 comprobantes; 8 facturas vigentes en pesos.',
+    'Son 10 facturas, contando una cancelada.',
+  ])
+    assert.deepEqual(totals.wrong(text), [], text);
+  assert.equal(totals.wrong('Son 10 facturas vigentes.').length, 1);
+  assert.equal(totals.wrong('Son 13 facturas.').length, 1);
+
+  const october = lookup(
+    [row('OCT-1'), row('OCT-2')],
+    { conteo: 2, sumas_de_ingreso_vigentes: [sum({ conteo: 2, conteo_de_notas_de_credito: 0 })] },
+    { desde: '2026-10-01', hasta: '2026-10-31' },
+  );
+  const both = create('¿Cuántas facturas emitimos en octubre y noviembre?', lookup(), october);
+  assert.deepEqual(
+    both.wrong('En octubre emitiste 2 facturas y en noviembre 10 facturas: 12 facturas en total.'),
+    [],
+  );
+  assert.equal(both.wrong('En los dos meses emitiste 14 facturas.').length, 1);
+});
+
+test('nothing is compared without a lookup of receipts, and other counts read or asked are known', () => {
+  assert.deepEqual(create(question).wrong(Q07), []);
+  const image = create(question, lookup());
+  image.picture();
+  assert.deepEqual(image.wrong(Q07), []);
+  assert.deepEqual(
+    create('Según yo son 11 facturas, ¿es cierto?', lookup()).wrong(
+      'No son 11 facturas, son 10 facturas.',
+    ),
+    [],
+  );
+  const balance = `Cartera.\n${JSON.stringify({ solicitud_id: 'x', estado: 'ok', datos: { total: '5.00', sin_saldo: { conteo: 21 } } })}`;
+  assert.deepEqual(
+    create(question, lookup(), balance).wrong('Hay 21 comprobantes en la lista.'),
+    [],
+  );
+});
+
+test('a card is checked with its text, and a stream stops at the wrong count', () => {
+  const card = (sub: string): Presentation => ({
+    version: 1,
+    type: 'facts',
+    title: 'Comprobantes emitidos · Empresa A de laboratorio · noviembre 2026',
+    sources: [],
+    stats: [{ label: 'Ingresos vigentes MXN', value: '$110,040.50', sub }],
+    items: [
+      { label: 'LAB-1 · 30 nov', value: '$10,000.00 MXN · PPD · Pendiente de pago · vigente' },
+      { label: 'CP-1 · 24 nov', value: 'Complemento de pago · vigente' },
+    ],
+  });
+  const good = card('8 comprobantes, sin restar notas');
+  const counts = create(question, lookup());
+  assert.deepEqual(counts.review(right, good, { retry: true }), {
+    text: right,
+    presentation: good,
+  });
+  assert.throws(() => counts.review(right, card('18 comprobantes'), { retry: true }));
+
+  const stream = create(question, lookup());
+  assert.equal(stream.previews('one', 'La empresa emitió 11 '), true);
+  assert.equal(stream.previews('one', 'facturas'), false);
+  assert.equal(stream.previews('one', ' en noviembre'), false);
+  assert.equal(stream.previews('two', 'La empresa emitió 10 facturas'), true);
+});

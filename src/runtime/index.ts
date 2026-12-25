@@ -471,12 +471,26 @@ export function createAgentRuntime(dependencies: {
       for (const word of a) if (!b.has(word)) return false;
       return true;
     };
+    const lookups = [
+      'stale_figure',
+      'malformed_figure',
+      'unread_figure',
+      'other_receipt_figure',
+      'receipt_count',
+      'unread_link',
+      'unknown_payment',
+    ];
+    const needsLookup = (error: unknown) =>
+      error instanceof MessageRejectedError && lookups.includes(error.reason);
+    // The first answer sent back that no other one has replaced yet.
+    let returned: Parameters<typeof context.reply> | undefined;
     const deliverReply = async (
       text: string,
       id?: string,
       replyToMessageId?: string | null,
       presentation?: Presentation,
       handoff?: boolean,
+      partial?: boolean,
     ): Promise<ReplyDelivery> => {
       signal.throwIfAborted();
       const trimmed = stripToolMarkup(text);
@@ -489,7 +503,14 @@ export function createAgentRuntime(dependencies: {
       )
         return { delivered: false, presentation: outcome };
       if (handoff) await context.reply(trimmed, id, replyToMessageId, presentation, true);
-      else await context.reply(trimmed, id, replyToMessageId, presentation);
+      else
+        try {
+          await context.reply(trimmed, id, replyToMessageId, presentation);
+        } catch (error) {
+          if (needsLookup(error)) returned ??= [trimmed, undefined, replyToMessageId, presentation];
+          throw error;
+        }
+      if (!partial) returned = undefined;
       lastPresentation = visual;
       lastReplyTo = replyToMessageId;
       if (id) persistedStreams.add(id);
@@ -497,22 +518,15 @@ export function createAgentRuntime(dependencies: {
       return { delivered: true, presentation: outcome };
     };
     const reply = deliverReply;
-    const needsLookup = (error: unknown) =>
-      error instanceof MessageRejectedError &&
-      [
-        'stale_figure',
-        'malformed_figure',
-        'unread_figure',
-        'other_receipt_figure',
-        'unread_link',
-        'unknown_payment',
-      ].includes(error.reason);
     let uncheckedReply: { text: string; message: string } | undefined;
     // Each check asks for a correction once, then the server answers without what failed it.
-    const deliverChecked = (text: string, left = 6): ReturnType<typeof deliverReply> =>
-      deliverReply(text).catch((error: unknown) => {
+    const deliverChecked = (
+      message: Parameters<typeof context.reply>,
+      left = lookups.length,
+    ): ReturnType<typeof deliverReply> =>
+      deliverReply(...message).catch((error: unknown) => {
         if (!needsLookup(error) || !left) throw error;
-        return deliverChecked(text, left - 1);
+        return deliverChecked(message, left - 1);
       });
     const answerFirst = (question = false) => {
       if (!owed.length || owedRefused || !speaks) return;
@@ -1214,7 +1228,7 @@ export function createAgentRuntime(dependencies: {
           partial?: boolean,
         ) => {
           const chat = !context.taskContext && !handoff;
-          const delivery = await reply(text, id, replyToMessageId, presentation, handoff);
+          const delivery = await reply(text, id, replyToMessageId, presentation, handoff, partial);
           if (delivery.delivered && chat && !partial) {
             spoke = true;
           }
@@ -1773,7 +1787,7 @@ export function createAgentRuntime(dependencies: {
           waitingReplyTo = undefined;
         }
       };
-      await session!.prompt(
+      const prompting = session!.prompt(
         audio
           ? instruct(firstInstruction(nativeContext, resumed && !compact, omitted, analysis))
           : fallback,
@@ -1781,9 +1795,19 @@ export function createAgentRuntime(dependencies: {
         audio,
         audio ? undefined : (observer?.stable ?? scheduled?.stable),
       );
-      await settlePrompt();
+      // With an answer already sent back, a model that fails leaves the server to answer.
+      const surrender = async (error: unknown) => {
+        await pendingReplies.catch(() => {});
+        if (!returned || !speaks || status !== 'succeeded' || stopped || signal.aborted)
+          throw error;
+        modelError = undefined;
+        modelIncomplete = undefined;
+        contextExhausted = false;
+        uncheckedReply = undefined;
+      };
+      await prompting.then(settlePrompt).catch(surrender);
       if (uncheckedReply && status === 'succeeded' && !stopped) {
-        const { text, message } = uncheckedReply;
+        const { message } = uncheckedReply;
         const delivered = lastReply;
         const revision = requestRevision;
         finalText = '';
@@ -1809,16 +1833,16 @@ export function createAgentRuntime(dependencies: {
           );
           await settlePrompt();
         } catch (error) {
-          if (!late || stopped || signal.aborted) throw error;
+          if (!late || returned) await surrender(error);
+          else if (stopped || signal.aborted) throw error;
           modelError = undefined;
           modelIncomplete = undefined;
           contextExhausted = false;
         } finally {
           clearTimeout(timer);
         }
-        if (status === 'succeeded' && !stopped && lastReply === delivered)
-          await deliverChecked(text);
       }
+      if (returned && speaks && status === 'succeeded' && !stopped) await deliverChecked(returned);
       if (
         context.scheduledRun &&
         !context.proactivity &&
@@ -1851,10 +1875,10 @@ export function createAgentRuntime(dependencies: {
             contextExhausted = false;
           }
           if (status === 'succeeded' && !stopped && !reported && !scheduleObserved) {
-            if (!nudgeSucceeded) await deliverChecked(undelivered);
+            if (!nudgeSucceeded) await deliverChecked([undelivered]);
             else {
               const retryText = finalText.trim();
-              if (retryText && !isQuietNudgeReply(retryText)) await deliverChecked(retryText);
+              if (retryText && !isQuietNudgeReply(retryText)) await deliverChecked([retryText]);
             }
           }
         }
@@ -1867,7 +1891,7 @@ export function createAgentRuntime(dependencies: {
         !reported &&
         lastNote
       )
-        await deliverChecked(lastNote);
+        await deliverChecked([lastNote]);
       const result =
         context.taskContext && taskResult && taskResult.trim() !== lastReply
           ? taskResult

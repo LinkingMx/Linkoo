@@ -219,6 +219,8 @@ export const server: Record<string, string> = {
     'Una cifra de mi respuesta no aparece en nada de lo que leí, así que quité la respuesta para no darte un dato equivocado. ¿La vuelvo a consultar en {name}?',
   'An amount in my answer does not match the receipt I gave it for, so I left the answer out rather than give you a wrong figure. Should I look that receipt up again?':
     'Un importe de mi respuesta no corresponde al comprobante que nombré, así que quité la respuesta para no darte un dato equivocado. ¿Vuelvo a consultar ese comprobante?',
+  'A number of receipts in my answer does not match the ones I read, so I left the answer out rather than give you a wrong count. Should I look them up again?':
+    'El número de comprobantes de mi respuesta no coincide con los que leí, así que quité la respuesta para no darte una cuenta equivocada. ¿Los vuelvo a consultar?',
   'An amount in my answer came out badly written, so I left the answer out rather than give you a wrong figure. Should I look it up again in {name}?':
     'Un importe de mi respuesta salió mal escrito, así que preferí no dártela a darte una cifra equivocada. ¿La consulto de nuevo en {name}?',
   'Hi {name}! I’m Linkoo. **Tell me what you’d like off your plate**, or start with one of the ideas below. I’ll check with you before I send, buy or delete anything you didn’t ask for.':

@@ -83,8 +83,11 @@ type ReturnTarget = 'apps' | 'onboarding' | 'window' | 'desktop';
 
 const catalogMs = 10 * 60_000;
 const awaitingLinkMs = 5_000;
-const coreAccessMs = 4_000;
+const coreAccessMs = 2_500;
 const coreAnswerMs = 9_500;
+const coreRepeatMs = 4_000;
+/** After a link check or a list without an answer: enough for a Core that is back. */
+const coreSilentMs = 2_000;
 
 const oauthErrors = [
   'access_denied',
@@ -1269,8 +1272,7 @@ export async function createDiscoveredConnections(
       catalogs.get(key)?.ready?.tools.some(({ name }) => name === 'enlace_estado');
     if (!core) return undefined;
     const again = Date.now() - (unanswered.get(key) ?? -Infinity) < 60_000;
-    const spent = silence(key) < 60_000 ? silence(key) : 0;
-    const ms = again ? coreAccessMs : Math.max(coreAccessMs, coreAnswerMs - spent);
+    const ms = silence(key) < 60_000 ? coreSilentMs : again ? coreRepeatMs : coreAnswerMs;
     const limit = AbortSignal.timeout(ms);
     return {
       signal: signal ? AbortSignal.any([signal, limit]) : limit,

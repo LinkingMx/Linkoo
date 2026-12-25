@@ -464,6 +464,22 @@ test('an operation between receipts is not the amount of another one', () => {
     `${other}La F-105 es mayor por $5,800.00.`,
     `${other}F-105 − F-104 = $5,800.00`,
     '- LAB-10: $2,200.00\n- LAB-9: $1,100.00\n\nLa LAB-10 es mayor por $1,100.00.',
+    '- LAB-10: $2,200.00\n- LAB-9: $1,100.00\n\nLa mayor es la **LAB-10**, por $1,100.00 MXN.',
+    ...[
+      'La **F-101** es mayor, por $5,800.00 MXN.',
+      'La F-101 es mayor; por $5,800.00.',
+      'La F-101 es mayor (por $5,800.00).',
+      'La F-101 es mayor ($5,800.00 más).',
+      'La F-101 es la mayor: $5,800.00 de diferencia.',
+      'La F-101 es mayor que la F-106, por $5,800.00.',
+      'La F-101 es la mayor de las dos, exactamente por $5,800.00.',
+      'La F-101 es más cara, por $5,800.00.',
+      'El **F-101 es el mayor**, con una diferencia de $5,800.00 MXN.',
+      'La F-101 es mayor (diferencia: $5,800.00).',
+      'La F-101 es $5,800.00 MXN mayor.',
+      'La F-101 supera a la otra, por $5,800.00.',
+      'The larger one is F-101, by $5,800.00.',
+    ].map((said) => `${both}${said}`),
   ])
     assert.deepEqual(states.strays(said), [], said);
   for (const [said, amount] of [
@@ -471,8 +487,47 @@ test('an operation between receipts is not the amount of another one', () => {
     [`${other}La F-105 es por $5,800.00.`, '$5,800.00'],
     [`${other}La F-105 es mayor por $11,600.00.`, '$11,600.00'],
     ['La F-105 es mayor por $5,800.00.', '$5,800.00'],
+    ['La F-105 es mayor, por $5,800.00.', '$5,800.00'],
+    [`${other}La F-105 es mayor, por $11,600.00.`, '$11,600.00'],
+    [`${both}La F-101 es, según la lista, por $5,800.00.`, '$5,800.00'],
   ] as const)
     assert.deepEqual(states.strays(said), [amount], said);
+});
+
+test('a payment complement has the amounts of its payments, and so do the invoices it pays', () => {
+  const states = create('', [
+    receipt('F-101', { total: '11600.00' }),
+    receipt('F-104', { total: '8120.00' }),
+    receipt('CP-1', {
+      tipo: 'pago',
+      total: undefined,
+      conteo_de_pagos: 1,
+      pagos: [
+        {
+          fecha: '2026-11-24',
+          importe: '5000.00',
+          moneda: 'MXN',
+          conteo_de_facturas: 1,
+          facturas: [
+            {
+              serie_folio: 'F-101',
+              importe: '5000.00',
+              moneda: 'MXN',
+              parcialidad: 1,
+              saldo_declarado: '6600.00',
+            },
+          ],
+        },
+      ],
+    }),
+  ]);
+  for (const said of [
+    'El CP-1 es por $5,000.00.',
+    'Lo que cubre el complemento:\n- F-101: $5,000.00 MXN',
+  ])
+    assert.deepEqual(states.strays(said), [], said);
+  assert.deepEqual(states.strays('El CP-1 es por $8,120.00.'), ['$8,120.00']);
+  assert.deepEqual(states.strays('La F-104 es por $5,000.00.'), ['$5,000.00']);
 });
 
 test('sums, balances, the own amounts and what the person wrote pass', () => {

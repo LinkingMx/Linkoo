@@ -181,7 +181,7 @@ Validado por Santi en laboratorio con un modelo real e instalado en el Nod junto
 - **Estado de pago en presente:** «todo indica que todavía no te la pagan» pasaba sin fuente. Ahora cae, igual que «aún no te pagan», «sigue sin pagarse» o «todo indica que no» (`src/server/payment-state.ts`). La respuesta empieza por «No se sabe si está pagado o pendiente» y conserva el resto. Las frases que niegan un estado siguen pasando.
 - **Importe mal formado:** el modelo escribió «$3,3450.00» por $3,450.00. Antes, el servidor no comparaba con la fuente ninguna cifra de una lectura hecha en el mismo turno, así que salía tal cual. Ahora un importe con miles imposibles sigue el camino de una cifra sin respaldo: vuelve al modelo una vez y, si insiste, sale un texto fijo sin cifras (`src/server/core-figures.ts`). Si lo escribió la persona, se le puede repetir. En voz se queda como está escrito.
 - Una cifra bien escrita pero distinta de la leída se detecta desde el paquete 19.
-- **Core congelado:** la consulta esperaba 60 segundos si había que abrir la conexión, y hasta 10 minutos si ya estaba abierta (ejecutado con un servidor que se congela). El paquete 17 lo dejó en 15 segundos, el 19 en 12.5 y el 21 en 9.5; o 4 si esa cuenta ya falló en el último minuto, y el agente recibe la orden de decir que no pudo obtener la cifra (`src/server/discovered-connections.ts`). Solo aplica a Core; las demás conexiones siguen igual.
+- **Core congelado:** la consulta esperaba 60 segundos si había que abrir la conexión, y hasta 10 minutos si ya estaba abierta (ejecutado con un servidor que se congela). El paquete 17 lo dejó en 15 segundos, el 19 en 12.5 y el 21 en 9.5; o 4 si esa cuenta ya falló en el último minuto (2 desde el paquete 22, si tampoco contestó al preguntar por el enlace), y el agente recibe la orden de decir que no pudo obtener la cifra (`src/server/discovered-connections.ts`). Solo aplica a Core; las demás conexiones siguen igual.
 - **Fuera del agente:** Core esperaba al ERP hasta 20 segundos, más que los 15 del agente. Desde el 25 de diciembre de 2026 espera 12 en total por consulta, aunque tenga que volver a pedir los permisos de la persona: 12.03 segundos medidos, contra 24.05 antes (rama `etapa-3` de Core, commit `34cecda2`, ejecutado).
 - **Reversa:** Core `38d8473f` descarta las respuestas de un ERP con el parche 13 (visto por Santi). **Core y ERP se regresan juntos**, y después se reinicia el agente.
 
@@ -189,8 +189,8 @@ Validado por Santi en laboratorio con un modelo real e instalado en el Nod junto
 Ejecutado con pruebas y modelo simulado por Laura. Validado de forma independiente por Santi en laboratorio con un modelo real e instalado en el Nod junto con el 20 el 25 de diciembre de 2026 a las 20:43 UTC, con un corte de 7.9 segundos; la reversa no se ensayó. Código en `src/server/read-figures.ts`, llamado desde `src/server/core-figures.ts`.
 - **Regla:** en una conversación que ya consultó Core, en ese turno o antes, cada importe de la respuesta debe estar en algo que Linkoo leyó o que la persona escribió. Si no, vuelve al modelo una vez; si insiste, sale un texto fijo sin cifras. El servidor nunca corrige la cifra.
 - **Se acepta:** la cifra exacta; sin centavos, con menos de un peso de diferencia; un redondeo declarado («815 mil», «1.2 millones»); la suma o la resta de dos cifras, o la suma de varias seguidas, si esas cifras tienen respaldo y están escritas en la misma respuesta o en el mensaje de la persona.
-- **No se acepta:** porcentajes aplicados, proporciones, operaciones encadenadas, sumas sin sus partes a la vista ni mezcla de monedas. Las multiplicaciones y los promedios exactos se aceptan desde el paquete 21.
-- **No se revisa:** folios, fechas, porcentajes y conteos. Tampoco el turno en que hay una imagen o un PDF.
+- **No se acepta:** proporciones, operaciones encadenadas, sumas sin sus partes a la vista ni mezcla de monedas. Las multiplicaciones y los promedios exactos se aceptan desde el paquete 21; el porcentaje exacto, desde el 22.
+- **No se revisa:** folios, fechas ni el número de un porcentaje. El conteo de comprobantes se revisa desde el paquete 22. Tampoco el turno en que hay una imagen o un PDF.
 - **Vale para** la respuesta escrita, los avisos a media tarea, la vista en vivo, el audio pedido y la llamada, que lee la respuesta ya revisada.
 - **Medición:** 27 respuestas de una sesión real repetidas con sus lecturas: 0 detenidas. Con dos cifras vecinas intercambiadas en cada importe de esas respuestas, 227 de 227 se detienen.
 - **Límites:** la cifra de otro comprobante leído sí tiene respaldo y pasa (lo revisa el paquete 20); una cifra que la persona dijo mal también. Lo leído vive en la memoria del servidor: tras un reinicio, un importe de otra fuente puede volver una vez al modelo. Un precio o un tope que el modelo sabe de memoria se detiene en estas conversaciones.
@@ -211,7 +211,8 @@ Ejecutado con pruebas y modelo simulado por Laura. Validado de forma independien
 - **Imagen o PDF:** sin construir. Haría falta sacar el texto del archivo antes de responder, para tener con qué comparar.
 
 ## Cuentas exactas, folios en otro renglón y tope de tiempo (paquete 21, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+Ejecutado con pruebas y modelo simulado por Laura. Instalado por Santi en el Nod el 25 de diciembre de 2026 a las 22:09 UTC, con un corte de 10.3 segundos; la reversa no se ensayó.
+- **Con el modelo real** (ejecutado por Santi): 0 de 5 cifras forzadas salieron y 0 de 10 respuestas correctas se detuvieron. Regresó 2 borradores correctos de 5 en preguntas cruzadas, un porcentaje correcto salió con el texto fijo, un conteo dijo 11 facturas y eran 10, y con Core congelado tardó de 13.6 a 16.2 segundos. Lo corrige el paquete 22.
 
 ### El importe de cada folio (`src/server/receipt-figures.ts`)
 - **Tarjeta con varios folios:** «LAB-1 · 30 nov 2026» y, abajo, un renglón que empieza con el importe. Ese importe se compara con el del folio de arriba.
@@ -224,7 +225,7 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 
 ### Multiplicación y promedio (`src/server/read-figures.ts`)
 - **Se acepta** el resultado exacto si lo que lo forma está a la vista: el importe y el número que lo multiplica o lo divide, en la respuesta o en el mensaje de la persona. Un promedio, además, debe decir que lo es.
-- **Sin cambio:** porcentajes, proporciones y operaciones encadenadas siguen volviendo al modelo.
+- **Sin cambio:** proporciones y operaciones encadenadas siguen volviendo al modelo. El porcentaje exacto se acepta desde el paquete 22.
 - **Medición:** 27 respuestas de la sesión real, 0 detenidas; con dos cifras vecinas intercambiadas, 227 de 227 detenidas. En 800 operaciones inventadas al azar, 800 aceptadas; con dos cifras del resultado intercambiadas, 5,472 de 5,472 detenidas.
 
 ### Tope de tiempo por respuesta en el chat (`src/runtime/index.ts`, `src/server/core-figures.ts`)
@@ -234,4 +235,18 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 
 ### Core congelado (`src/server/discovered-connections.ts`)
 - La espera baja de 12.5 a 9.5 segundos. Medido en el agente con un servidor que acepta y no contesta: de 10.2 a 11.5 segundos por respuesta, contra 10.2 a 14.3 antes.
-- **Costo:** Core espera al ERP hasta 12 segundos. Una consulta que tarde entre 9.5 y 12 ya no llega, y se dice que no se pudo obtener. Falta bajar la espera de Core.
+- **Costo:** Core espera al ERP hasta 12 segundos. Una consulta que tarde entre 9.5 y 12 ya no llega, y se dice que no se pudo obtener. El paquete 14 de Core baja esa espera a 9 segundos (en laboratorio, sin instalar en el Nod).
+
+## Respuestas devueltas sin razón, conteos y espera de Core (paquete 22, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+
+- **Una operación entre comprobantes** (`src/server/receipt-figures.ts`): «es mayor, por $5,800.00» se devolvía por la coma. Ya se acepta con coma, punto y coma, dos puntos, guion o paréntesis, y con «diferencia», «ventaja», «supera» o «rebasa». Sigue la condición: las dos partes escritas en la misma respuesta y la cuenta exacta.
+- **Pagos de un complemento** (`src/server/payment-state.ts`): lo que un complemento dice de una factura cuenta como importe de esa factura.
+- **Ningún turno sin respuesta** (`src/runtime/index.ts`): si un freno devuelve la respuesta y la corrección falla, se agota o llega vacía, la primera respuesta se revisa otra vez con lo leído hasta ese momento. Si ya tiene respaldo, sale; si no, sale el texto fijo.
+- **Porcentaje exacto** (`src/server/read-figures.ts`): se acepta el importe que sale de aplicar un porcentaje escrito, o lo que resta de él, a una cifra leída en ese turno, con medio centavo de tolerancia. Sumar el porcentaje (el IVA, por ejemplo) pide que la base esté escrita.
+- **Conteo de comprobantes** (`src/server/receipt-counts.ts`): si la respuesta dice cuántos comprobantes, facturas, notas de crédito o complementos hay y no coincide con lo consultado en ese turno, vuelve una vez al modelo con los conteos leídos; si insiste, sale un texto fijo. Si la frase o la pregunta ponen una condición (un cliente, un importe, una fecha), solo se exige que la parte no pase del total.
+- **El conteo no se revisa** si en el turno no se consultaron comprobantes, si hay una imagen, si se habla de un mes que nadie leyó o si se habla de vencidas, saldos o cartera.
+- **Medición del conteo:** 249 respuestas guardadas de Santi: se detiene la única mala, «11 de ingreso».
+- **Core congelado** (`src/server/discovered-connections.ts`): la pregunta por el enlace espera 2.5 segundos en lugar de 4 y, si no contesta, la consulta espera 2 en lugar de 4. Medido con un servidor que acepta y no contesta y un modelo simulado de 1 y 3 segundos por paso: 6.7 y 10.7 segundos, contra 10.2 a 10.6 y 14.2 con el paquete 21. El resto del tiempo es del modelo.
+- **Costo:** si Core está vivo pero tarda más de 2.5 segundos en decir el estado del enlace, la consulta que sigue solo tiene 2 segundos y puede decirse que no se pudo obtener. Si el enlace sí contesta, la consulta conserva sus 9.5 segundos.
+- **Sin cubrir:** el tope de consultas no corta un borrador lento.

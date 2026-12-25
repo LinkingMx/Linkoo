@@ -331,7 +331,7 @@ export async function createCoreGuard(options: {
             {
               malformed_figure: `Not sent: ${malformed(full).join(', ')} is not a possible amount, because thousands go in groups of three digits. Copy the amount again exactly as ${name} gave it and keep the rest of the answer. If this turn has no reading of it, look it up in ${name} first.`,
               stale_figure: `Not sent: this answer repeats a figure read from ${name} in an earlier turn. Look it up in ${name} again now and answer from that reading. If that is not possible, say so without any figure.`,
-              unread_figure: `Not sent: nothing read in this conversation gives ${figures.unread(full).join(', ')}. Copy each amount digit by digit from the reading. A sum, a difference, a product or an average is fine if it is exact and what it comes from is written in the same answer: the amounts and the number that multiplies or divides them. Otherwise answer without that amount, and do not mention this check.`,
+              unread_figure: `Not sent: nothing read in this conversation gives ${figures.unread(full).join(', ')}. Copy each amount digit by digit from the reading. A sum, a difference, a product, an average or a percentage is fine if it is exact and what it comes from is written in the same answer: the amounts and the number that multiplies or divides them, or the percentage. Otherwise answer without that amount, and do not mention this check.`,
             }[reason],
           );
         }

@@ -452,6 +452,7 @@ export const messageFailures = [
   'malformed_figure',
   'unread_figure',
   'other_receipt_figure',
+  'receipt_count',
   'unread_link',
   'unknown_payment',
   'delivery',

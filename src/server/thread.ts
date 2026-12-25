@@ -49,6 +49,7 @@ import { dataRoot, databaseUrl, ownerId } from './config.ts';
 import { createCoreGuard, startsCoreLink, type CoreAccess } from './core-figures.ts';
 import { createCoreTotals } from './core-totals.ts';
 import { createPaymentStates } from './payment-state.ts';
+import { createReceiptCounts } from './receipt-counts.ts';
 import { createWrittenSources, spokenAddresses } from './written-sources.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
@@ -2578,6 +2579,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   let core: Awaited<ReturnType<typeof createCoreGuard>> | undefined;
   let payments: ReturnType<typeof createPaymentStates> | undefined;
   const totals = createCoreTotals();
+  const counts = createReceiptCounts();
   let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
     text: string,
@@ -2591,6 +2593,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     const source = text;
     if (core) ({ text, presentation } = await core.review(text, presentation, { retry }));
     if (payments) ({ text, presentation } = payments.review(text, presentation, { retry }));
+    ({ text, presentation } = counts.review(text, presentation, { retry }));
     ({ text, presentation } = totals.review(text, presentation));
     if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
     const postedFor = sourceMessageId;
@@ -2766,7 +2769,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (turn.source === 'schedule') guard.hear(turn.prompt);
     const states = createPaymentStates({ threadId });
     payments = states;
-    if (turn.source !== 'task') states.hear(turn.prompt);
+    if (turn.source !== 'task') for (const check of [states, counts]) check.hear(turn.prompt);
     const sources = createWrittenSources({
       threadId,
       timeZone: loaded.context.timeZone,
@@ -3068,10 +3071,11 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       ...(previousReceipt ? { previousReceipt } : {}),
       history: loaded.history.map((row) => guard.withhold(describe(row))),
       onRead: (tool, params, text, pictured) => {
-        if (pictured) for (const check of [guard, states]) check.picture();
+        if (pictured) for (const check of [guard, states, counts]) check.picture();
         guard.onRead(tool, params, text);
         states.read(tool, text, params);
         totals.read(tool, text);
+        counts.read(tool, text);
         sources.read(tool, params, text);
       },
       workspacePath,
@@ -3099,6 +3103,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           !(
             guard.previews(streamId, text) &&
             states.previews(streamId, text) &&
+            counts.previews(streamId, text) &&
             sources.previews(streamId, text)
           )
         )
@@ -3275,7 +3280,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
                 askedAt = Date.now();
                 guard.ask(message.text);
                 guard.ask(loadedMessage.audioCaption);
-                for (const text of [message.text, loadedMessage.audioCaption]) states.heard(text);
+                for (const text of [message.text, loadedMessage.audioCaption]) {
+                  states.heard(text);
+                  counts.hear(text);
+                }
                 sources.learn([message.text, loadedMessage.audioCaption]);
                 pictures(uploads);
                 messages.push({
@@ -3307,6 +3315,11 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         if (states.claims(text))
           throw new Error(
             'Not recorded: this calls a receipt paid or pending, and no lookup says so. Say that it is not known and where to check it.',
+          );
+        const miscounted = counts.wrong(text);
+        if (miscounted.length)
+          throw new Error(
+            `Not recorded: the lookups of this turn do not count ${miscounted.join(', ')}. Correct the number of receipts.`,
           );
         explicitAudio = true;
         const spoken = sources.clean(totals.speak(totals.clean(text)));
@@ -3371,9 +3384,11 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         choices: result.answerChoices,
       });
       const stated = states.review(reviewed.text, reviewed.presentation);
-      const completed = totals.review(stated.text, stated.presentation);
+      const counted = counts.review(stated.text, stated.presentation);
+      const completed = totals.review(counted.text, counted.presentation);
       const kept = sources.review(completed.text, completed.presentation, {
-        choices: reviewed.blocked || stated.blocked ? undefined : result.answerChoices,
+        choices:
+          reviewed.blocked || stated.blocked || counted.blocked ? undefined : result.answerChoices,
       });
       result.message = kept.text;
       result.presentation = kept.presentation;
@@ -3385,7 +3400,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (taskContext && result.completed)
       await dependencies.settleTask?.(
         ref,
-        guard.blocked(result.completed) || states.strays(result.completed).length
+        guard.blocked(result.completed) ||
+          states.strays(result.completed).length ||
+          counts.wrong(result.completed).length
           ? (replies.at(-1)?.text ?? '')
           : sources.clean(totals.clean(states.clean(result.completed))),
         finishMessageId,

@@ -1,6 +1,7 @@
 import { MessageRejectedError } from '../ports/agent.ts';
 import { t } from '../shared/i18n.ts';
 import { presentationText, type Presentation } from '../shared/presentation.ts';
+import { jsonObjects } from './json-objects.ts';
 import { isReading, numbers } from './read-figures.ts';
 import { misplaced } from './receipt-figures.ts';
 
@@ -16,6 +17,8 @@ interface Receipt {
 }
 interface Memory {
   receipts: Map<string, Receipt>;
+  /** What the payment complements say was paid of each invoice. */
+  paid: Map<string, Set<number>>;
   last: string[];
   core: Set<number>;
   elsewhere: Set<number>;
@@ -35,6 +38,7 @@ const remembered = new Map<string, Memory>();
 function memoryOf(threadId: string) {
   const memory = remembered.get(threadId) ?? {
     receipts: new Map(),
+    paid: new Map(),
     last: [],
     core: new Set(),
     elsewhere: new Set(),
@@ -64,20 +68,20 @@ function namesOf(folio: string) {
   );
 }
 
-/** Core lists each receipt as a flat object, however deep the tool result wraps it. */
-function* listed(text: string) {
-  let value = text;
-  for (let depth = 0; depth < 4; depth++) {
-    for (const [item] of value.matchAll(/\{[^{}]*\}/g)) {
-      if (!item.includes('"serie_folio"')) continue;
-      try {
-        yield JSON.parse(item) as Record<string, unknown>;
-      } catch {}
-    }
-    if (!value.includes('\\"')) return;
-    value = value.replace(/\\n/g, ' ').replace(/\\(["\\/])/g, '$1');
-  }
-}
+const decimal = /^-?\d+(?:\.\d+)?$/;
+/** The amounts of a receipt; a payment complement has them inside, in its payments and the invoices they pay. */
+const figuresOf = (value: unknown): number[] =>
+  value && typeof value === 'object'
+    ? Object.entries(value).flatMap(([name, item]) =>
+        /^(?:id$|conteo|parcialidad)/.test(name) ? [] : figuresOf(item),
+      )
+    : decimal.test(String(value))
+      ? [Math.round(Math.abs(Number(value)) * 100)]
+      : [];
+const objects = (value: unknown) =>
+  (Array.isArray(value) ? value : []).filter(
+    (item): item is Record<string, unknown> => Boolean(item) && typeof item === 'object',
+  );
 
 const settled = '(?:pagad|cobrad|liquidad|saldad|cubiert)[oa]s?';
 const adverbs =
@@ -243,6 +247,11 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
   let pictured = false;
 
   const known = () => [...memory.receipts.values()];
+  const paidOf = (folio: string) => {
+    const paid = memory.paid.get(folio) ?? new Set<number>();
+    memory.paid.set(folio, paid);
+    return paid;
+  };
   const doubtful = (folio: string) => {
     const same = known().filter((receipt) => receipt.folio === folio);
     return same.length > 0 && same.every((receipt) => receipt.unknown);
@@ -515,7 +524,14 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
   };
   const strays = (text: string) =>
     memory.receipts.size && !pictured
-      ? misplaced(plain(text).split('\n').flatMap(sentences), known(), memory)
+      ? misplaced(
+          plain(text).split('\n').flatMap(sentences),
+          known().map((receipt) => ({
+            ...receipt,
+            figures: new Set([...receipt.figures, ...(memory.paid.get(receipt.folio) ?? [])]),
+          })),
+          memory,
+        )
       : [];
 
   return {
@@ -539,7 +555,7 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       if (isReading(tool, params)) learn(core ? memory.core : memory.elsewhere, text);
       if (!/^(?:apps|codemode)$|^mcp__/.test(tool)) return;
       const seen = new Set<string>();
-      for (const item of listed(text)) {
+      for (const item of core ? jsonObjects(text) : []) {
         const { serie_folio: folio, direccion, tipo, estado, estado_de_pago: state } = item;
         if (typeof folio !== 'string' || !/^(?:emitidos|recibidos)$/.test(String(direccion)))
           continue;
@@ -551,13 +567,7 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
           folio,
           names,
           digits: folio.match(/\d+/g)?.at(-1) ?? '',
-          figures: new Set(
-            Object.entries(item).flatMap(([name, value]) =>
-              name !== 'id' && /^-?\d+(?:\.\d+)?$/.test(String(value))
-                ? Math.round(Math.abs(Number(value)) * 100)
-                : [],
-            ),
-          ),
+          figures: new Set(figuresOf(item)),
           issued: direccion === 'emitidos',
           note: tipo === 'egreso',
           ...(typeof item.total === 'string' ? { total: item.total } : {}),
@@ -567,10 +577,17 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
             (typeof state !== 'string' || /^no se sabe/i.test(state)),
         });
         seen.add(folio);
+        for (const paid of objects(item.pagos).flatMap(({ facturas }) => objects(facturas)))
+          if (typeof paid.serie_folio === 'string')
+            for (const figure of figuresOf(paid)) paidOf(paid.serie_folio).add(figure);
       }
       for (const old of memory.receipts.keys()) {
         if (memory.receipts.size <= maxReceipts) break;
         memory.receipts.delete(old);
+      }
+      for (const old of memory.paid.keys()) {
+        if (memory.paid.size <= maxReceipts) break;
+        memory.paid.delete(old);
       }
       if (seen.size) memory.last = [...seen];
     },
