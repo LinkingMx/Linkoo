@@ -17,6 +17,7 @@ import {
 } from '../src/server/voice-live.ts';
 import { createTurnAwaiter, type TurnOutcome, type TurnSnapshot } from '../src/server/turn-wait.ts';
 import { plainSpeechText } from '../src/server/speech-text.ts';
+import { locale, setLocale } from '../src/shared/i18n.ts';
 
 function fakeProvider(state: 'ready' | 'signed_out' = 'ready') {
   const started: RealtimeVoiceStartOptions[] = [];
@@ -318,6 +319,73 @@ test('spoken results strip markdown and flag long replies without approving anyt
   );
   assert.match(spokenResult({ kind: 'failed', reason: 'secret detail' }), /revise el chat/);
   assert.doesNotMatch(spokenResult({ kind: 'failed', reason: 'secret detail' }), /secret/);
+});
+
+test('a call says every amount in words and never cuts one in half', async (t) => {
+  const before = locale();
+  setLocale('es-MX');
+  t.after(() => setLocale(before));
+  const final = (text: string) => spokenResult({ kind: 'final', text, spoken: false });
+  assert.equal(
+    final('**Saldo:** -$3,450.00 de la F-101 del 25/12/2026, 16 %. Revisa $3,3450.00.'),
+    'Saldo: menos tres mil cuatrocientos cincuenta pesos de la F-101 del 25/12/2026, 16 %. Revisa $3,3450.00.',
+  );
+  assert.match(
+    spokenResult({
+      kind: 'question',
+      text: '¿Cuál pagas?\nHay una en USD',
+      choices: ['$1,500.00 MXN', '20.00 USD', '$900.00'],
+    }),
+    /¿Cuál pagas\? Hay una en USD Opciones: mil quinientos pesos, veinte dólares estadounidenses, \$900\.00\./,
+  );
+  const said =
+    'menos novecientos noventa y nueve millones novecientos noventa y nueve mil novecientos noventa y nueve pesos con noventa y nueve centavos';
+  const words = (count: number) => 'dato '.repeat(count);
+  for (const [written, spoken] of [
+    ['-$999,999,999.99', said],
+    ['$3,3450.00 MXN', '$3,3450.00 MXN'],
+    ['$1,000.00 CAD', '$1,000.00 CAD'],
+    ['8 mil 120 pesos', '8 mil 120 pesos'],
+    ['veinte dólares estadounidenses', 'veinte dólares estadounidenses'],
+  ])
+    for (let ahead = 0; ahead <= 170; ahead++) {
+      const text = `${words(ahead)}${written} ${words(200)}`;
+      const outcomes: TurnOutcome[] = [
+        { kind: 'final', text, spoken: false },
+        { kind: 'approval', title: text },
+        { kind: 'question', text, choices: [] },
+      ];
+      for (const outcome of outcomes) {
+        const line = spokenResult(outcome);
+        const rest = line.replace(spoken!, '').replace(/^.*?dato /, '');
+        assert.doesNotMatch(rest, /menos|nove|centavos|\d|mil|veinte|estadounid/, `${ahead}`);
+      }
+    }
+  const edge = (ahead: number) => final(`${words(ahead)}-$999,999,999.99 ${words(200)}`);
+  assert.equal(edge(39), `${words(39)}${said}. El detalle completo está en el chat.`);
+  assert.equal(edge(40), `${words(40).trim()}. El detalle completo está en el chat.`);
+  const many = 'Pagaste $1,284,350.50. '.repeat(20).trim();
+  assert.ok(Buffer.byteLength(many) < 600);
+  assert.equal(
+    final(many),
+    `${'Pagaste un millón doscientos ochenta y cuatro mil trescientos cincuenta pesos con cincuenta centavos. '.repeat(4)}El detalle completo está en el chat.`,
+  );
+  const h = await harness({
+    awaitTurn: async (_owner, _turn, { onProgress }) => {
+      onProgress?.(`Van $8,120.00 y ${words(17)}$1,284,350.50 ${words(9)}`);
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return { kind: 'final', text: 'Fin.', spoken: true };
+    },
+  });
+  await h.begin();
+  await h.fake.started[0]!.delegate({
+    callId: 'm',
+    request: '¿Cuánto son $8,120.00?',
+    signal: new AbortController().signal,
+  });
+  assert.equal(h.submitted[0]!.text, '¿Cuánto son $8,120.00?');
+  assert.equal(h.fake.spoken.at(-1), `Van ocho mil ciento veinte pesos y ${words(17).trim()}.`);
+  await h.close();
 });
 
 function reader(steps: TurnSnapshot[]) {

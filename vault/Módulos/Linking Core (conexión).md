@@ -174,7 +174,7 @@ Validado de forma independiente por Santi en laboratorio con un modelo real: lo 
 - **Importes en palabras:** «8 mil 120 pesos» y «ocho mil ciento veinte pesos» ya se reconocen, y el renglón no se repite.
 - **Descripciones de Core:** se guardaban 10 minutos y, al regresar a un Core anterior, el agente contestó con las reglas de la otra versión (visto por Santi). Ahora, en una cuenta de Core ya usada desde el arranque, se piden de nuevo al empezar cada turno; si Core no responde en 4 segundos se usan las guardadas (`src/server/discovered-connections.ts`).
 - **Reversa de Core:** reiniciar el agente sigue siendo paso obligatorio hasta que se valide en laboratorio. Las instrucciones generales de Core viajan con la conexión y pueden tardar hasta 60 segundos sin uso en renovarse.
-- **Sin cubrir:** la llamada en vivo, que usa otra voz. Los importes que escribe el modelo se corrigen en el paquete 16, ver [[Voz en vivo]].
+- Los importes que escribe el modelo se corrigen en el paquete 16 y los de la llamada en vivo en el 18, ver [[Voz en vivo]].
 
 ## Pago en presente, importe mal formado y Core congelado (paquete 17, 2026-12-25)
 Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Los tres defectos los vio Santi con el paquete 15.
@@ -182,5 +182,5 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Importe mal formado:** el modelo escribió «$3,3450.00» por $3,450.00. Antes, el servidor no comparaba con la fuente ninguna cifra de una lectura hecha en el mismo turno, así que salía tal cual. Ahora un importe con miles imposibles sigue el camino de una cifra sin respaldo: vuelve al modelo una vez y, si insiste, sale un texto fijo sin cifras (`src/server/core-figures.ts`). Si lo escribió la persona, se le puede repetir. En voz se queda como está escrito.
 - **Sigue sin cubrir:** una cifra bien escrita pero distinta de la leída en ese turno no se detecta.
 - **Core congelado:** la consulta esperaba 60 segundos si había que abrir la conexión, y hasta 10 minutos si ya estaba abierta (ejecutado con un servidor que se congela). Ahora son 15 segundos, o 4 si esa cuenta ya falló en el último minuto, y el agente recibe la orden de decir que no pudo obtener la cifra (`src/server/discovered-connections.ts`). Solo aplica a Core; las demás conexiones siguen igual.
-- **Fuera del agente:** Core espera al ERP hasta 20 segundos, más que los 15 del agente. Una lectura del ERP de 15 a 20 segundos se corta.
+- **Fuera del agente:** Core esperaba al ERP hasta 20 segundos, más que los 15 del agente. Desde el 25 de diciembre de 2026 espera 12 por petición (rama `etapa-3` de Core, ejecutado). Si además tiene que volver a pedir los permisos de la persona, espera dos veces, 24 segundos: ahí el agente corta primero.
 - **Reversa:** Core `38d8473f` descarta las respuestas de un ERP con el parche 13 (visto por Santi). **Core y ERP se regresan juntos**, y después se reinicia el agente.

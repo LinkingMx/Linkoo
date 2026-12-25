@@ -16,6 +16,7 @@ import {
   type VoiceLiveStatus,
   type VoiceLiveVoice,
 } from '../shared/voice-live.ts';
+import { amountPieces, speakAmounts } from './amounts.ts';
 import { events, voiceLive, type ServerEvent } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
 import type { AwaitTurn, ReadTurn, TurnOutcome, TurnSnapshot } from './turn-wait.ts';
@@ -26,6 +27,8 @@ const longReplyBytes = 600;
 const progressGapMs = 8000;
 const progressWords = 25;
 const answerWords = 60;
+const titleChars = 200;
+const questionChars = 800;
 const chatDetail = 'El detalle completo está en el chat.';
 const approvalLine = 'Necesito que apruebes en el chat.';
 const openTaskStatuses = ['queued', 'running'];
@@ -106,17 +109,21 @@ export function spokenResult(outcome: TurnOutcome) {
   if (outcome.kind === 'final') {
     if (outcome.spoken)
       return 'El usuario ya escuchó esa respuesta. Cierra con una frase muy corta.';
-    const text = plainSpeechText(outcome.text).replace(/\s+/g, ' ');
+    const text = spokenLine(outcome.text);
     if (!text) return 'Listo. Los detalles quedaron en el chat.';
     return spokenAnswer(text);
   }
   if (outcome.kind === 'approval') {
-    const title = plainSpeechText(outcome.title).replace(/\s+/g, ' ').slice(0, 200);
+    const title = within(spokenLine(outcome.title), titleChars);
     return `Linkoo necesita aprobación${title ? ` para: ${title}` : ''}. Dile al usuario brevemente qué quiere hacer Linkoo y pídele que toque el botón Aprobar en la pantalla. No apruebes ni confirmes nada por voz.`;
   }
   if (outcome.kind === 'question') {
-    const question = plainSpeechText(outcome.text).replace(/\s+/g, ' ').slice(0, 800);
-    const choices = outcome.choices.map((choice) => plainSpeechText(choice)).filter(Boolean);
+    const options = outcome.choices
+      .map((choice) => plainSpeechText(choice).replace(/\s+/g, ' '))
+      .filter(Boolean);
+    const lines = speakAmounts([plainSpeechText(outcome.text), ...options].join('\n')).split('\n');
+    const choices = lines.splice(lines.length - options.length);
+    const question = within(lines.join(' ').replace(/\s+/g, ' '), questionChars);
     return `Linkoo tiene una pregunta para el usuario: ${question}${choices.length ? ` Opciones: ${choices.join(', ')}.` : ''} Léesela y espera su respuesta.`;
   }
   if (outcome.kind === 'absorbed')
@@ -126,34 +133,49 @@ export function spokenResult(outcome: TurnOutcome) {
   return 'La llamada se detuvo antes de terminar. La petición sigue en el chat.';
 }
 
+const spokenLine = (text: string) => speakAmounts(plainSpeechText(text)).replace(/\s+/g, ' ');
+
+const wordCount = (text: string) => text.split(' ').length;
+
+function fitting(text: string, limit: number, size: (text: string) => number) {
+  let fits = '';
+  for (const piece of amountPieces(text)) {
+    const next = fits ? `${fits} ${piece}` : piece;
+    if (size(next) > limit) break;
+    fits = next;
+  }
+  return fits;
+}
+
+const within = (text: string, limit: number) =>
+  text.length <= limit
+    ? text
+    : fitting(text, limit, ({ length }) => length) || text.slice(0, limit);
+
+function firstWords(text: string, limit: number) {
+  const start = fitting(text.split(' ', limit * 2).join(' '), limit, wordCount);
+  return start && `${start.replace(/[.,;:]+$/, '')}.`;
+}
+
 function spokenAnswer(text: string) {
   if (Buffer.byteLength(text) <= longReplyBytes) return text;
   const picked: string[] = [];
   let count = 0;
   for (const sentence of text.split(/(?<=[.!?…])\s+/)) {
-    const length = sentence.split(' ').length;
+    const length = wordCount(sentence);
     if (count + length > answerWords) {
-      if (!picked.length)
-        picked.push(
-          `${sentence
-            .split(' ')
-            .slice(0, answerWords)
-            .join(' ')
-            .replace(/[.,;:]+$/, '')}.`,
-        );
+      if (!picked.length) picked.push(firstWords(sentence, answerWords));
       break;
     }
     picked.push(sentence);
     count += length;
   }
-  return `${picked.join(' ')} ${chatDetail}`;
+  return [...picked, chatDetail].filter(Boolean).join(' ');
 }
 
 function shorten(text: string) {
-  const words = plainSpeechText(text).replace(/\s+/g, ' ').split(' ').filter(Boolean);
-  return words.length > progressWords
-    ? `${words.slice(0, progressWords).join(' ')}.`
-    : words.join(' ');
+  const line = spokenLine(text);
+  return wordCount(line) > progressWords ? firstWords(line, progressWords) : line;
 }
 
 function messageId(sessionId: string, callId: string) {
@@ -372,7 +394,7 @@ export function registerVoiceLive(app: FastifyInstance, deps: VoiceLiveDependenc
       const web = (turn.channel ?? 'web') === 'web' && !turn.proactive;
       const last = turn.messages.at(-1);
       if (turn.status === 'succeeded' && web && last) {
-        const text = plainSpeechText(last.text).replace(/\s+/g, ' ');
+        const text = spokenLine(last.text);
         if (text) line = spokenAnswer(text);
       }
     } else if (turn.status !== 'waiting') return;

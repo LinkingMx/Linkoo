@@ -66,7 +66,19 @@ El token de "Sign in with ChatGPT" **no sirve** para OpenAI Realtime: las sesion
 - Solo con la interfaz en español. Reconoce «$», MXN, M.N., pesos, USD, dólares, EUR y euros.
 - **Ante la duda se deja como está:** otras monedas, «$8.120,00», «$110k», folios, cuentas, fechas, porcentajes y un «$» solo en un texto que también nombra otra moneda, salvo que su renglón diga antes MXN o pesos.
 - Si al pasar a palabras el texto rebasa 4,096 caracteres, se lee como antes.
-- **Sin cubrir:** la llamada en vivo no pasa por aquí. La voz local corta el texto cada 300 caracteres y puede hacer una pausa dentro de un importe.
+- **Sin cubrir:** la voz local corta el texto cada 300 caracteres y puede hacer una pausa dentro de un importe. La llamada en vivo la cubre el paquete 18.
+
+## Importes en la llamada en vivo (paquete 18, 2026-12-25)
+
+> [!info] Estado
+> Ejecutado con pruebas simuladas por Laura. Sin validación independiente, sin instalar y sin una llamada real.
+
+- Todo lo que Linkoo le manda a la voz de la llamada pasa por las mismas reglas del paquete 16: respuestas, resultados tardíos, avisos de avance, preguntas con sus opciones y títulos de aprobación (`src/server/voice-live.ts`).
+- **Los límites se miden sobre lo que se dice, no sobre lo escrito.** Un importe en palabras ocupa más: una respuesta con varios importes puede acortarse antes que con el paquete 17 y terminar en «El detalle completo está en el chat.».
+- **Un importe nunca se parte.** Si no cabe, se corta antes (`amountPieces` en `src/server/amounts.ts`). Vale también para los que se quedan escritos, como «$1,000.00 CAD» o uno mal formado.
+- Un aviso de avance que empieza con un importe que no cabe en 25 palabras no se dice.
+- **Lo escrito no cambia:** el chat guarda la respuesta original y la petición de la persona viaja tal cual.
+- **Lo que no se puede asegurar aquí:** la voz es otro modelo, que recibe el texto y lo lee. Tiene la instrucción de leerlo tal como llega, pero solo una llamada real dice si la cumple.
 
 ## Límites conocidos
 
