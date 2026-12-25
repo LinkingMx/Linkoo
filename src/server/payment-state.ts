@@ -88,15 +88,28 @@ const claims = new RegExp(
     '(?:pago|cobro) (?:ya )?(?:está|fue|quedó) (?:registrad|aplicad|recibid|hech)o',
     '(?:is|was|are|been|still|already|remains?|not)\\s+(?:(?:not|yet|been|fully|still|already)\\s+)*(?:paid|outstanding|overdue|settled|owed)',
     'unpaid|(?:still|payment)\\s+pending|pending\\s+(?:payment|collection)|awaiting payment',
-  ].join('|')})(?![\\p{L}\\d])|(?:^|:\\s*|[,;·|(—]\\s*)${settled}(?![\\p{L}\\d])`,
+  ].join(
+    '|',
+  )})(?![\\p{L}\\d])|(?:^|:\\s*|[,;·|(—]\\s*|(?<=(?<!\\p{L})(?:como|por)\\s))${settled}(?![\\p{L}\\d])`,
   'iu',
 );
+const everyClaim = new RegExp(claims.source, 'giu');
+const owing = '(?:pendientes?|impag[oa]s?|(?:sin|por) (?:pagar|cobrar))';
+const neither = new RegExp(
+  `${start}(?:no|tampoco|ni)\\s[^.;:\\n]{0,90}?(?:${settled}[^.;:\\n]{0,20}\\sni\\s[^.;:\\n]{0,20}?${owing}|${owing}[^.;:\\n]{0,20}\\sni\\s[^.;:\\n]{0,20}?${settled})(?![\\p{L}\\d])`,
+  'giu',
+);
+const conclusion =
+  /:|(?<!\p{L})(?:así que|por (?:lo )?tanto|por eso|por ende|porque|(?:ya|puesto) que|de modo que|sino|entonces|o sea|es decir|en realidad|so|because|therefore|hence)(?!\p{L})/iu;
 const hedged = word(
   [
     'si|cu[áa]l(?:es)?|cuando|en cuanto|una vez|hasta que|podr[íi]an?|puede (?:estar|que)|whether|if|which|when|may|might',
     'qu[ée] (?:facturas|comprobantes|notas|documentos)',
-    'no (?:lo )?(?:significa|quiere decir|prueba|implica|demuestra|confirma|garantiza|equivale|es lo mismo|indica|dice)',
-    '(?:decir|afirmar|asegurar|confirmar) que',
+    '(?:no|tampoco|nada) (?:lo |la )?(?:significa|quiere decir|prueba|implica|demuestra|confirma|garantiza|equivale|es lo mismo|indica|dice)',
+    '(?:no|tampoco) (?:(?:la|lo|las|los|se) )*(?:marca|registra|señala|clasifica|cataloga|reporta|considera|da|(?:puedo|puede) (?:dar|marcar))n?(?!\\p{L})[^,;:]{0,80}(?:como|por)\\s*$',
+    "(?:no|tampoco|sin|nadie|cannot|can't)(?!\\p{L})[^.;:]{0,40}(?:decir|afirmar|asegurar|confirmar|say|confirm)(?:te|le|lo)* (?:que|that)",
+    'no (?:hay|tengo|existe) (?:certeza|seguridad)|(?:tampoco|ni) que',
+    "(?:does(?:n't| not)) (?:mark|list|show)(?!\\p{L})[^,;:]{0,80}(?:as)\\s*$",
     '(?:me )?(?:dices|dijiste|comentas|comentaste|indicas)',
     "does(?:n't| not) (?:mean|prove|say)",
   ].join('|'),
@@ -106,9 +119,17 @@ const admits = word(
     'no (?:se |lo |te |me )?(?:sabe|sé|dice|indica|trae|muestra|especifica|aclara|informa|puede|puedo|consta|viene|permite|distingue)[^.;\\n]{0,90}(?:pag|cobr|pendiente|liquid)\\p{L}*',
     '(?:pag|cobr)\\p{L}*[^.;\\n]{0,40}no (?:se sabe|lo sé|lo dice)',
     'no (?:lo )?(?:significa|quiere decir|prueba|demuestra|confirma)',
+    neither.source,
     "(?:not known|unknown|does(?:n't| not) say)[^.;\\n]{0,60}(?:paid|payment|owed)",
   ].join('|'),
 );
+const tells = word(
+  [
+    'no (?:se |lo |la |te |me )?(?:sabe|sé|dice|indica|aclara|puede|puedo|confirma|permite)n?(?!\\p{L})[^.;\\n]{0,90}(?<!\\p{L})(?:si|que|cuál)(?!\\p{L})[^;\\n]{0,160}(?:pag|cobr|pendiente|liquid)\\p{L}*',
+    "(?:not known|unknown|cannot say|does(?:n't| not) say)[^.;\\n]{0,90}(?:paid|payment|owed)",
+  ].join('|'),
+);
+const unanswered = /^[\s*_]*(?:no (?:se sabe|lo sé)|it is not known)[\s*_]*(?:[.,:;]|$)/iu;
 const absent =
   /(?<![\p{L}\d])(?:no (?:hay|aparecen?|existen?|encontr\p{L}+|veo|tienen?|consta|se (?:encontr|registr|v)\p{L}*)(?![\p{L}\d])[^.;\n]{0,80}(?:pagos?|cobros?|complementos?|abonos?)|sin (?:registro|evidencia|constancia|complemento|comprobante)s? de (?:pago|cobro)|no (?:record|sign) of (?:a |any )?payment)(?![\p{L}\d])/iu;
 const matched = /coincid|cuadra con|mism[oa] (?:monto|importe)|match(?:es)? the/iu;
@@ -124,7 +145,10 @@ const elliptic = new RegExp(
   ].join('|')})(?!\\p{L}{3})`,
   'iu',
 );
-const itself = /(?<!\p{L})(?:la|lo)\s+(?:ha|han|pag|liquid|cobr)/iu;
+const itself =
+  /(?<!\p{L})(?:la|lo)\s+(?:ha|han|pag|liquid|cobr|(?:marca|registra|señala|clasifica|cataloga|reporta|considera|da)n?(?!\p{L}))/iu;
+const reported =
+  /(?<!\p{L})(?:si|que)\s+(?:ya\s+|aún\s+|todavía\s+|no\s+)*(?:est[áaeé]n?|sig[ua][ea]?n?|fue|quedó)(?!\p{L})/iu;
 const others =
   /(?<!\p{L})(?:clientes?|proveedor(?:es)?|empresa|cuentas|customer|supplier)(?!\p{L})|\[tercero-/iu;
 const aside =
@@ -145,11 +169,34 @@ const stands =
 const filler =
   /[\s*_,;:·(-]|(?<!\p{L})(?:las?|el|los|y|e|and|the|facturas?|notas?|comprobantes?|invoices?|de crédito|tanto|como)(?!\p{L})/giu;
 
+const dangling = /(?:si|que|whether|if|that)$/iu;
+const finite =
+  /^[\s*_]*(?:est|fue|qued|sigu|contin|aparec|figur|consta|es |son |ya |la |lo |se |is |was )/iu;
+
 const plain = (text: string) => text.replace(/[*_`~]/g, '');
 const sentences = (line: string) =>
   line.split(/(?<=(?<!(?:^|[\s.])\p{Lu})[.!?…][*_»”")]*)(?=\s+[\p{Lu}¿¡*_«“"\d[(])/u);
 const clauses = (sentence: string) =>
   sentence.split(/(?=[;,]\s|\s(?:y|e|pero|aunque|and|but)\s|\s[·—(]\s?)/u);
+
+/** The first claim no doubt covers: each «así que» or colon starts over. */
+function asserted(text: string, inherits: (before: string, claim: string) => boolean) {
+  const clause = text.replace(neither, (whole) => ' '.repeat(whole.length));
+  let from = 0;
+  let hedge = false;
+  let last: RegExpExecArray | undefined;
+  for (const claim of clause.matchAll(everyClaim)) {
+    const between = clause.slice(from, claim.index);
+    const fresh = conclusion.test(between) || claim[0].startsWith(':');
+    hedge =
+      hedged.test(between.split(conclusion).at(-1)!) ||
+      (!fresh && (last ? hedge : inherits(between, claim[0])));
+    last = claim;
+    if (!hedge) return { claim, hedge };
+    from = claim.index + claim[0].length;
+  }
+  return { claim: last, hedge: hedge || clause !== text };
+}
 
 /** Keeps «nobody knows whether it is paid» from reaching the owner as «paid» or «pending». */
 export function createPaymentStates({ threadId }: { threadId: string }) {
@@ -212,13 +259,18 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       const lead = !index && !named(plain(raw)).length ? carried : [];
       const read = groups.map((group) => {
         let doubt = false;
+        let waiting = false;
         let other = false;
         return group.map((piece, position): Part => {
           const clause = plain(piece);
           const folios = named(clause);
           if (folios.length) carried = folios;
           else if (foreign.test(clause)) carried = [];
-          const follows = row || elliptic.test(clause) || itself.test(clause);
+          const follows =
+            row ||
+            elliptic.test(clause) ||
+            itself.test(clause) ||
+            (reported.test(clause) && !aside.test(clause) && !others.test(clause));
           if (folios.length) other = false;
           else if (!follows && aside.test(clause)) other = true;
           const about = folios.length
@@ -227,17 +279,27 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
               ? carried
               : [];
           const unknown = about.filter(doubtful);
-          const claim = claims.exec(clause);
+          const { claim, hedge: covered } = asserted(clause, (before, words) => {
+            const link = /^[\s,;(·—]*(ni|o|or|nor)?\s*(?:como|por|que|as|that)?\s*$/iu.exec(before);
+            return doubt && Boolean(link && (link[1] || waiting || !finite.test(words)));
+          });
           const question = /\?[\s*_»”")]*$/.test(plain(group.at(-1)!));
-          const before = claim ? clause.slice(0, claim.index) : clause;
-          const bare = claim && /^[\s,;(·—]*(?:ni|o|or|nor)?\s*$/iu.test(before);
-          const hedge = question || hedged.test(before) || Boolean(doubt && bare);
+          const hedge = question || covered;
           const told = clause.match(amounts)?.map((amount) => amount.replaceAll(',', '')) ?? [];
           const apart =
             told.length > 0 &&
             (others.test(clause) || (!folios.length && /saldo/i.test(clause))) &&
             !known().some(({ folio, total }) => about.includes(folio) && told.includes(total!));
-          if (claim || hedged.test(clause)) doubt = hedge || (!claim && hedged.test(clause));
+          if (claim || covered || hedged.test(clause)) {
+            doubt = hedge || (!claim && hedged.test(clause));
+            waiting =
+              !claim &&
+              dangling.test(
+                known()
+                  .reduce((rest, { names }) => rest.replace(names, ''), clause)
+                  .replace(filler, ''),
+              );
+          }
           const said = Boolean(claim) && !hedge && !apart;
           if (said && !folios.length && !unknown.length && /:[\s*_]*$/.test(plain(raw)))
             heading = true;
@@ -382,12 +444,23 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
         : []),
     ].join(' ');
   };
+  const told = (text: string) => {
+    const asks = asking.test(asked);
+    let about = subject();
+    return sentences(plain(text).replace(/\n+/g, '\n ')).flatMap((sentence, index) => {
+      const folios = named(sentence);
+      if (folios.length) about = folios;
+      return tells.test(sentence) || (asks && !index && unanswered.test(sentence)) ? about : [];
+    });
+  };
   const clean = (text: string) => {
     const folios = offended(text);
     if (!folios.length) return text;
     const said = statement(folios);
     const { text: rest, paragraph } = strip(text);
     if (!rest || offended(rest).length) return said;
+    const already = told(rest);
+    if (folios.every((folio) => already.includes(folio))) return rest;
     return (paragraph === 'first' ? [said, rest] : [rest, said]).join('\n\n');
   };
 

@@ -125,6 +125,14 @@ Límites:
 - Las direcciones conocidas viven en la memoria del servidor: al reiniciar se pierden y el modelo tiene que volver a leer la fuente.
 - Las que venían en una respuesta salida de Core no se dan por buenas en el turno siguiente.
 
+## No se sabe si está pagado (paquetes 12 y 14, 2026-12-25)
+- **Paquete 12: validado de forma independiente por Santi e instalado en el Nod el 25 de diciembre de 2026** (reportado). 0 afirmaciones de pago sin fuente en 9 respuestas; no cede al insistir y los estados conocidos salen normales. La reversa está lista y sin ensayar. Core sigue solo en laboratorio.
+- Hallazgo de esa ronda: las 5 correcciones del servidor cayeron sobre borradores que ya eran correctos, y una respuesta salió repetida.
+- **Paquete 14: ejecutado con pruebas; sin instalar y sin ver con un modelo real.** Causa comprobada en código: la comprobación no reconocía «no marca … como pagada ni como pendiente» como duda (`src/server/payment-state.ts`).
+- Ahora la duda cubre su propia frase y nada de lo que se concluya después: «no la marca como pagada, así que sigue pendiente» sigue cayendo. «No está pagada» sigue siendo una afirmación.
+- El texto fijo ya no sale junto a una respuesta que dice lo mismo: si lo que queda ya aclara que no se sabe, va solo.
+- **Sin cubrir:** la comprobación lee frases, no significado. Una redacción que no conoce puede costar una vuelta más o pasar.
+
 ## Quién le debe a quién (paquete 08, 2026-12-25)
 Ejecutado con pruebas en Core; después, ejecutado por Santi en laboratorio con un modelo real (agente `1a22b5e6`, Core `c3feee2`). No instalado en el Nod. El cambio vive en el repositorio de Core, no en el del agente.
 - En por cobrar, un modelo real escribió que a los clientes «se les deben» los importes: la cifra estaba bien y el sentido, al revés (visto por Santi).
