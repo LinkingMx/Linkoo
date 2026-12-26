@@ -12,6 +12,7 @@ import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { appConfirmation } from '../src/ports/agent.ts';
 import { createPiAgent } from '../src/providers/pi/index.ts';
 import { createAgentRuntime } from '../src/runtime/index.ts';
+import type { TurnSteps } from '../src/runtime/turn-steps.ts';
 import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
 
 type Step =
@@ -84,6 +85,7 @@ test(
     let paidBy = '';
     let ahead = 0;
     const recorded: string[] = [];
+    const timed: TurnSteps[] = [];
     let previews = '';
     events.on('event', (event: { type: string; text?: string }) => {
       if (event.type === 'delta') previews += event.text;
@@ -153,6 +155,7 @@ test(
       }),
       computer: fakeComputer(),
       workspace: fakeWorkspace(),
+      timed: (_turnId, steps) => timed.push(steps),
     });
     try {
       await db.initializeDatabase();
@@ -578,6 +581,33 @@ test(
         } finally {
           slow = 0;
         }
+      });
+
+      await t.test('the time of each step is kept without the conversation', async () => {
+        await fresh();
+        timed.length = 0;
+        await ask('And the balance now?', [
+          { tool: 'bancos_saldo' },
+          'The balance is $813,528.00.',
+          'The balance is $815,328.00.',
+        ]);
+        assert.equal(timed.length, 1);
+        const { status, corrections, steps, ms } = timed[0]!;
+        assert.deepEqual([status, corrections], ['succeeded', 1]);
+        assert.deepEqual(
+          steps.map((step) => [step.step, step.name, step.status, step.correction]),
+          [
+            ['prepare', undefined, undefined, undefined],
+            ['model', 'faux/faux-1', 'succeeded', undefined],
+            ['tool', 'apps/bancos_saldo', 'succeeded', undefined],
+            ['model', 'faux/faux-1', 'succeeded', undefined],
+            ['reply', undefined, 'unread_figure', undefined],
+            ['model', 'faux/faux-1', 'succeeded', true],
+            ['reply', undefined, 'succeeded', undefined],
+          ],
+        );
+        for (const step of steps) assert.ok(step.at >= 0 && step.at + step.ms <= ms + 2);
+        assert.doesNotMatch(JSON.stringify(timed), /balance|81\d,?\d{3}|Core/);
       });
 
       await t.test('a system that ran out of time is not asked again in that turn', async () => {

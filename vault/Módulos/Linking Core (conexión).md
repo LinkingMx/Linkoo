@@ -262,3 +262,12 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Nota al pie de una tarjeta** (`src/shared/presentation.ts`, `src/runtime/tools.ts`): hasta 600 caracteres en lugar de 220. Si aun así no cabe, termina donde termina una frase.
 - **Sin cubrir:** frases de deuda en inglés, «acreedor» o «deudor», cifras redondeadas y cifras de turnos anteriores. Un desglose incompleto o introducido por «de los cuales» no se suma. El primer borrador sigue sin tope de tiempo.
 - **Pendiente de decidir:** en una factura con complemento informado y sin aplicar, el ERP muestra el saldo en libros y Core dice «no se sabe». Propuesta sin construir: que los dos digan el saldo en libros y el importe informado sin aplicar.
+
+## Tiempo de cada paso de una respuesta (paquete 24, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+
+- **Qué deja** (`src/runtime/turn-steps.ts`): un renglón por turno en el registro del servidor, `{"event":"turn_steps",…}`, con el total, cuántas correcciones hubo y la lista de pasos: preparación, cada vuelta del modelo, cada herramienta y cada entrega de la respuesta.
+- **Cómo se lee:** `at` es en qué milisegundo del turno empezó el paso y `ms` cuánto duró. `firstMs` es lo que el modelo tardó en empezar a contestar; el resto es lo que tardó en razonar y escribir. Una entrega devuelta dice qué freno la devolvió. Los pasos se pueden encimar, así que no se suman.
+- **Sin texto de la conversación:** solo nombres de modelo y herramienta, cantidades de tokens, tiempos y resultados. Nunca la pregunta, la respuesta, los parámetros ni lo leído.
+- **Sin cubrir:** lo que el mensaje espera antes de que empiece el turno, las llamadas de voz en vivo y el detalle de lo que tarda Core por dentro. Un turno de más de 200 pasos dice cuántos dejó fuera.
+- **No cambia ningún tope de tiempo.** El corte del primer borrador espera la medición de Santi.
