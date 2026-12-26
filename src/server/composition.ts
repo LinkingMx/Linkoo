@@ -51,7 +51,7 @@ import {
   type Workspace,
 } from '../ports/computer.ts';
 import { fileBytes } from '../shared/files.ts';
-import { localeRegion, timeZoneRegion } from '../shared/date-locale.ts';
+import { localDate, localeRegion, timeZoneRegion } from '../shared/date-locale.ts';
 import type { ObservationProvider, ObservationSource } from '../ports/proactivity.ts';
 import type { IntegrationProvider } from '../ports/integrations.ts';
 import { hasWorkspaceFiles, saveIntegrationFiles } from './integration-files.ts';
@@ -1135,15 +1135,17 @@ async function initializeApplication(
     review,
     canDeliverLiteral: (channel, text, literal) =>
       channels?.canDeliverLiteral(channel, text, literal) ?? false,
-    preferences: async () =>
-      (await memory.load()).entries
+    preferences: async () => {
+      const today = localDate((await getPreferences()).timeZone);
+      return (await memory.load()).entries
         .filter(
           (entry) =>
             entry.area === 'preferences' &&
             entry.origin === 'stated' &&
-            (!entry.expires || entry.expires >= new Date().toISOString().slice(0, 10)),
+            (!entry.expires || entry.expires >= today),
         )
-        .map((entry) => entry.text),
+        .map((entry) => entry.text);
+    },
   });
   const learning = createMemoryLearning({
     pool,
@@ -3088,7 +3090,7 @@ async function initializeApplication(
         if (command === 'usage') {
           const report = await ledger.report();
           const pdf = usagePdf(report, now);
-          const name = usageFileName(now);
+          const name = usageFileName(now, report.timeZone);
           return async (client, threadId) => {
             const file = threadId
               ? await artifacts.storeArtifact(pdf, name, 'application/pdf', threadId, client)
@@ -3110,8 +3112,9 @@ async function initializeApplication(
           };
         }
         const view = await personal.memoryView();
-        const markdown = Buffer.from(memoryMarkdown(view, now));
-        const name = memoryFileName(now);
+        const { timeZone } = await getPreferences();
+        const markdown = Buffer.from(memoryMarkdown(view, now, timeZone));
+        const name = memoryFileName(now, timeZone);
         return async (client, threadId) => {
           const file = threadId
             ? await artifacts.storeArtifact(markdown, name, 'text/markdown', threadId, client)

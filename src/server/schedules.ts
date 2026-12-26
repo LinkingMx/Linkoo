@@ -22,6 +22,7 @@ import {
   type ModelSelection,
   type WorkUsage,
 } from '../shared/models.ts';
+import { homeTimeZone } from '../shared/date-locale.ts';
 import { scheduleLateAfterMs } from '../shared/presentation.ts';
 import { shorten } from '../shared/text.ts';
 import { activeThreadSql } from './history.ts';
@@ -1447,8 +1448,7 @@ export function createSchedules(dependencies: ScheduleDependencies) {
         ownerId,
       ]);
       if (own.rowCount) return;
-      const timeZone =
-        (await planning.timeZone()) ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const timeZone = (await planning.timeZone()) ?? homeTimeZone;
       const day = (at: Date) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(at);
       const runAt = scheduler
         .previewSchedule(morningBriefCron, { tz: timeZone, count: 2, from: now() })

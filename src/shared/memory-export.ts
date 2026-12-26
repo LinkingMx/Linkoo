@@ -1,3 +1,4 @@
+import { localDate } from './date-locale.ts';
 import {
   areaLabels,
   memoryAreas,
@@ -40,14 +41,13 @@ const channels: Record<string, string> = {
   whatsapp: 'WhatsApp',
 };
 
-const day = (value: string) => value.slice(0, 10);
 const text = (value: string) =>
   value
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/[\\`*_[\]<>|~#]/g, '\\$&');
 
-function note(entry: MemoryNote) {
+function note(entry: MemoryNote, day: (value: string) => string) {
   return [
     `- ${text(entry.text)}${entry.expires ? ` (until ${entry.expires})` : ''}`,
     ...entry.sources.flatMap((source) =>
@@ -63,23 +63,26 @@ function note(entry: MemoryNote) {
   ].join('\n');
 }
 
-export function memoryFileName(exported: Date) {
-  return `nod-memory-${day(exported.toISOString())}.md`;
+export function memoryFileName(exported: Date, timeZone: string | null) {
+  return `nod-memory-${localDate(timeZone, exported)}.md`;
 }
 
-export function memoryMarkdown(view: MemoryView, exported: Date) {
+export function memoryMarkdown(view: MemoryView, exported: Date, timeZone: string | null) {
+  const day = (value: string) => localDate(timeZone, new Date(value));
   const sections = statuses.flatMap(({ status, label }) => {
     const notes = view.notes.filter((entry) => entry.status === status);
     if (!notes.length) return [];
     const groups = memoryAreas.flatMap((area) => {
       const group = notes.filter((entry) => entry.area === area);
-      return group.length ? [`### ${areaLabels[area]}\n\n${group.map(note).join('\n')}`] : [];
+      return group.length
+        ? [`### ${areaLabels[area]}\n\n${group.map((entry) => note(entry, day)).join('\n')}`]
+        : [];
     });
     return [`## ${label}\n\n${groups.join('\n\n')}`];
   });
   return `${[
     '# What Linkoo remembers about you',
-    `Exported on ${day(exported.toISOString())}.`,
+    `Exported on ${localDate(timeZone, exported)}.`,
     'Linkoo keeps short notes about you so it does not have to ask twice. Each note has a status:',
     [
       ...statuses.map(({ label, meaning }) => `- **${label}**: ${meaning}`),

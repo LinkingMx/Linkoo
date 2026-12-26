@@ -7,7 +7,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import pg from 'pg';
 import { createAgentSession } from '@earendil-works/pi-coding-agent';
-import { createAssistantMessageEventStream } from '@earendil-works/pi-ai';
+import { createAssistantMessageEventStream, type ToolCall } from '@earendil-works/pi-ai';
 import { fauxAssistantMessage } from '@earendil-works/pi-ai/providers/faux';
 import { appConfirmation } from '../src/ports/agent.ts';
 import { createPiAgent } from '../src/providers/pi/index.ts';
@@ -18,7 +18,7 @@ import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
 type Step =
   | string
   | { tool: string }
-  | { name: string; arguments: Record<string, string | number> }
+  | { name: string; arguments: ToolCall['arguments'] }
   | { say: string; intent?: 'update' | 'final' }
   | { stall: true }
   | { fail: true };
@@ -801,6 +801,54 @@ test(
           ]);
           assert.doesNotMatch(previews, /\(UTC\)/);
         }
+      });
+
+      await t.test('the last evening of the year is still that day in Mexico', async (t) => {
+        await db.pool.query('TRUNCATE messages,turns,turn_events CASCADE');
+        await ask('Close the books of the synthetic company', ['Done.']);
+        await db.pool.query("UPDATE messages SET created_at='2027-01-01T03:20:00Z'");
+        const search = createHistorySearch({ pool: db.pool, ownerId });
+        const day = { query: 'books', from: '2026-12-31', to: '2026-12-31' };
+        assert.equal((await search(day)).totalMatches, 1);
+        t.mock.timers.enable({ apis: ['Date'], now: Date.parse('2027-01-01T03:30:00Z') });
+        await ask('What day is it?', ['It is the last day of the year.']);
+        const latest = JSON.stringify(JSON.parse(requests[0]!).at(-1));
+        assert.match(latest, /Current local time: 2026-12-31T21:30:00-06:00/);
+        assert.match(latest, /2026-12-31T21:20:00-06:00/);
+        assert.doesNotMatch(latest, /2027-01-01/);
+      });
+
+      await t.test('a card with an English note in a Spanish answer goes back once', async () => {
+        await fresh();
+        const send = (caption: string): Step => ({
+          name: 'send_message',
+          arguments: {
+            text: 'Estas son las facturas de la empresa que siguen vigentes.',
+            intent: 'final',
+            presentation: {
+              version: 1,
+              type: 'facts',
+              title: 'Facturas de noviembre',
+              caption,
+              sources: [],
+              items: [{ label: 'Facturas de la empresa', value: '3' }],
+            },
+          },
+        });
+        const captions = async () =>
+          (
+            await db.pool.query<{ caption: string }>(
+              "SELECT presentation->>'caption' AS caption FROM messages WHERE presentation IS NOT NULL",
+            )
+          ).rows.map(({ caption }) => caption);
+        const english = 'Sums are for vigente ingreso receipts only.';
+        const spanish = 'Las sumas son solo de comprobantes de ingreso vigentes.';
+        await ask('Enséñame las facturas', [send(english), send(spanish)]);
+        assert.match(requests[1]!, /presentation\.caption is in English/);
+        assert.deepEqual(await captions(), [spanish]);
+        await fresh();
+        await ask('Enséñame las facturas', [send(english), send(english)]);
+        assert.deepEqual(await captions(), [english]);
       });
 
       // Nothing was read here, so every address the scripted model writes is invented.

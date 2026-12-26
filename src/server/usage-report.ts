@@ -1,4 +1,4 @@
-import { clockOptions } from '../shared/date-locale.ts';
+import { clockOptions, localDate } from '../shared/date-locale.ts';
 import { t, tn } from '../shared/i18n.ts';
 import { actionText, type TrustEntry, type TrustView } from '../shared/trust.ts';
 
@@ -82,8 +82,8 @@ function month({ view, timeZone, locale }: UsageReport) {
   }`;
 }
 
-export function usageFileName(exported: Date) {
-  return `nod-usage-${exported.toISOString().slice(0, 10)}.pdf`;
+export function usageFileName(exported: Date, timeZone: string) {
+  return `nod-usage-${localDate(timeZone, exported)}.pdf`;
 }
 
 const winAnsi = new Map(

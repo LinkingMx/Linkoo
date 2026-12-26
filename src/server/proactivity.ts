@@ -20,7 +20,7 @@ import {
   proactiveUpdateSchema,
 } from '../shared/proactivity.ts';
 import { untrustedBlock } from '../shared/untrusted.ts';
-import { localTimestamp } from '../shared/date-locale.ts';
+import { homeTimeZone, localTimestamp } from '../shared/date-locale.ts';
 import { conversationCadence } from '../shared/conversation-style.ts';
 import { createPreferencesStore, deliveryTime, isQuietTime } from './preferences.ts';
 import {
@@ -159,8 +159,7 @@ For save, omit id. Set stable matterKey and primary {sourceId,id}; reuse returne
 summary is the nudge: one or two short sentences with the concrete finding, why it matters now and any useful decision. Follow the owner's format; ask a next-step question only when it helps. All nudges use proactive_issue save; the server adds a verified result link and controls delivery. Do not send another message or ask the owner to request the full draft. A private draft edit alone is no reason to interrupt. Explain future deliveries and how to stop them at most once when useful; check history first. Do not claim an outside action happened.
 Reuse primary and matterKey until the matter changes. Wording changes are not material. materialChange is none, deadline_advanced, condition_changed or new_option. Resolve handled, contradicted or no longer useful matters with fresh sources. Resolution reopens only for a changed condition with changed evidence. ownerDismissedMatters are owner controls: dismissal reopens only for a changed condition or new actionable option, never a moved deadline or version alone. Feedback useful/not_useful is not dismissal. Snoozed work waits. The server holds offers and new tasks during quiet hours, except strong high-impact offers with a deadline before quiet hours end. Finish quietly when no useful work remains. Final text and progress are private.`;
 
-function ownerTimes(records: Array<{ data: Record<string, unknown> }>, timeZone: string | null) {
-  if (!timeZone) return [];
+function ownerTimes(records: Array<{ data: Record<string, unknown> }>, timeZone: string) {
   const values =
     JSON.stringify(records.map(({ data }) => data)).match(
       /\b\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})\b/g,
@@ -684,8 +683,8 @@ export function createProactivity(options: {
             .map(({ summary }) => summary),
       ownerDismissedMatters,
       remainingReads: Math.max(0, readLimit - (issuedReads.get(turn.turnId) ?? 0)),
-      ownerTimeZone: prefs.timeZone,
-      ownerTimes: ownerTimes(parsed.data.records, prefs.timeZone),
+      ownerTimeZone: prefs.timeZone ?? homeTimeZone,
+      ownerTimes: ownerTimes(parsed.data.records, prefs.timeZone ?? homeTimeZone),
       records: parsed.data.records.map((record) => ({
         ...record,
         sourceId: descriptor.id,

@@ -12,6 +12,9 @@ interface Receipt {
   pays: string[];
   note: boolean;
   total?: string;
+  currency?: string;
+  state?: string;
+  balance?: string;
   unknown: boolean;
   digits: string;
   names: RegExp;
@@ -202,6 +205,31 @@ const answered = new RegExp(
 const foreign =
   /(?<![\p{L}\d[-])(?!(?:UTC|GMT|ISR|IVA|IEPS|PUE|PPD|RFC)(?!\p{L}))\p{Lu}{1,10}[-–]?\d{1,12}(?![\p{L}\d])/u;
 const amounts = /\d[\d,]*\.\d{2}(?!\d)/g;
+const cents = (amount: string) => Math.round(Number(amount.replaceAll(',', '')) * 100);
+const paidWord = `(?:${settled}|(?:pag|cobr|liquid|abon)(?:ó|aron|aste|amos))`;
+const owedWord = `(?:pendientes?|saldos?|(?:por|sin) (?:pagar|cobrar|liquidar)|falt\\p{L}+|adeud\\p{L}+|deben?|restan?|restantes?|quedan?(?!\\s+${settled}))`;
+const role = new RegExp(
+  `${start}(?:(?<paid>${paidWord})|(?:no|nunca|tampoco)\\s+(?:\\p{L}+\\s+){0,3}?${paidWord}|${owedWord})(?!\\p{L})`,
+  'giu',
+);
+const negated = new RegExp(
+  `${start}(?:no|ni|nunca|tampoco|sin)\\s+(?:\\p{L}+\\s+){0,3}?${owedWord}(?!\\p{L})`,
+  'iu',
+);
+const partly = word('en parte|parcial(?:mente)?|(?:una|la) parte');
+const wholly = word('total(?:mente)?|complet(?:o|a|amente)|por completo');
+const several = new RegExp(
+  `${start}(?:${settled.replace('[oa]s?', 'as')}|est[ao]s|es[ao]s|dich[ao]s|amb[ao]s|las|tod[ao]s|también|tampoco|igual(?:mente)?|cada)(?!\\p{L})`,
+  'iu',
+);
+const unclear = new RegExp(
+  `${start}(?:${settled.replace('[oa]s?', '[oa]s')}|es[ae]|est[ae]|dich[ao]|(?:est[áa]|sigue|queda|aparece|figura|tiene|lleva)n|quedaron)(?!\\p{L})`,
+  'iu',
+);
+const besides = word('otr[ao]s?|other');
+const alike = word(
+  'igual(?:mente)?|también|tampoco|además|mism[ao]s?|[ií]dem|asimismo|amb[ao]s|tod[ao]s|l[ao]s (?:dos|tres|cuatro|cinco|demás)|cada|also|too|same|both|all',
+);
 const stands =
   /\$\s?\d|(?<!\p{L})(?:es|son|está|están|hay|fue|tiene|emitid[oa]|vigente|resta|descuenta|incluye|suma|le debe|no \p{L}+|is|has|was)(?!\p{L})/iu;
 const filler =
@@ -288,6 +316,77 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
     return pointing.test(asked) && memory.last.length === 1 ? memory.last : [];
   };
 
+  const settledState = (folio?: string) => {
+    const same = known().filter((receipt) => receipt.folio === folio);
+    return same.length === 1 && !same[0]!.unknown && same[0]!.state ? same[0] : undefined;
+  };
+  const complement = (folio: string) =>
+    known().some((receipt) => receipt.folio === folio && receipt.pays.length > 0);
+  const covers = (folios: string[]) => {
+    const paid = known()
+      .filter(({ folio }) => folios.includes(folio))
+      .flatMap(({ pays }) => pays);
+    return paid.length > 0 && folios.filter(doubtful).every((folio) => paid.includes(folio));
+  };
+  const leading = (text: string) => {
+    const direct = subject();
+    if (direct.length) return direct.length === 1 ? settledState(direct[0]) : undefined;
+    if (foreign.test(asked)) return;
+    const first = text
+      .split('\n')
+      .flatMap(sentences)
+      .map((sentence) => named(plain(sentence)))
+      .find((folios) => folios.length);
+    return first?.length === 1 ? settledState(first[0]) : undefined;
+  };
+  const backs = (main: Receipt, clause: string, doubted: string[], later: boolean) => {
+    if (several.test(clause) || negated.test(clause)) return false;
+    const roles = [...clause.matchAll(role)];
+    const told = [...clause.matchAll(amounts)];
+    if (!roles.length) return false;
+    if (!told.length) {
+      const paid = roles.some(({ groups }) => groups?.paid);
+      if (!later || doubted.length < 2 || !main.state || unclear.test(clause)) return false;
+      if (/en parte/i.test(main.state))
+        return (
+          !wholly.test(clause) && (partly.test(clause) ? paid : !paid && /saldo/i.test(clause))
+        );
+      return !partly.test(clause) && /^pagado/i.test(main.state) === paid;
+    }
+    if (!main.total || !main.balance) return false;
+    const total = cents(main.total);
+    const balance = cents(main.balance);
+    const theirs = known().filter(({ folio }) => doubted.includes(folio));
+    const meant = told.map((amount) => {
+      const near = roles
+        .map((found) => ({
+          paid: Boolean(found.groups?.paid),
+          away: Math.max(
+            found.index - amount.index - amount[0].length,
+            amount.index - found.index - found[0].length,
+          ),
+        }))
+        .sort((a, b) => a.away - b.away)[0]!;
+      return { figure: cents(amount[0]), due: near.paid ? total - balance : balance };
+    });
+    return (
+      meant.some(({ figure, due }) => figure === due) &&
+      meant.every(
+        ({ figure, due }) =>
+          (figure === due || figure === total) &&
+          !theirs.some(
+            ({ folio, figures }) => figures.has(figure) || memory.paid.get(folio)?.has(figure),
+          ),
+      )
+    );
+  };
+
+  const settles = (main: Receipt | undefined, sentence: string, doubted: string[]) => {
+    if (alike.test(sentence)) return false;
+    if (!claims.test(sentence) && sentence.search(role) < 0) return true;
+    return main !== undefined && !named(sentence).length && backs(main, sentence, doubted, true);
+  };
+
   const unnamed = (clause: string) =>
     known().reduce((rest, { names }) => rest.replace(names, ''), clause);
   const split = (sentence: string) => {
@@ -314,6 +413,10 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
   const inspect = (text: string) => {
     let carried = subject();
     let heading = false;
+    let passing: string[] = [];
+    let since = -1;
+    let sentence = 0;
+    const main = leading(text);
     const unsure = admits.test(plain(text));
     const asks = asking.test(asked) && carried.some(doubtful);
     return text.split('\n').map((raw, index) => {
@@ -321,16 +424,36 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       const groups = row ? [raw.split(/(?<=\|)/)] : sentences(raw).map(split);
       const headed = heading && raw.trim() !== '';
       let open = false;
+      let own = false;
       const lead = !index && !named(plain(raw)).length ? carried : [];
       const read = groups.map((group, place) => {
         let doubt = false;
         let waiting = false;
         let other = false;
+        const whole = plain(group.join(''));
+        const together = named(whole);
+        sentence++;
+        const listing =
+          own &&
+          covers(together) &&
+          groups
+            .slice(place + 1)
+            .map((next) => plain(next.join('')))
+            .every((next) => settles(main, next, together.filter(doubtful)));
         return group.map((piece, position): Part => {
           const clause = plain(piece);
           const folios = named(clause);
-          if (folios.length) carried = folios;
-          else if (foreign.test(clause)) carried = [];
+          if (folios.length) {
+            carried = folios;
+            since = sentence;
+            passing =
+              together.length > 1 &&
+              (folios.length > 1 ||
+                besides.test(whole) ||
+                together.some((folio) => folio === main?.folio || complement(folio)))
+                ? together.filter(doubtful)
+                : [];
+          } else if (foreign.test(clause)) carried = [];
           const follows =
             row ||
             elliptic.test(clause) ||
@@ -349,7 +472,15 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
             : follows && (!other || matched.test(clause))
               ? carried
               : [];
-          const unknown = about.filter(doubtful);
+          const doubted = about.filter(doubtful);
+          const backed = (said: string) =>
+            main !== undefined &&
+            passing.length > 0 &&
+            !(row ? together : folios).length &&
+            doubted.length > 0 &&
+            (since < sentence || together.includes(main.folio)) &&
+            backs(main, said, passing, since < sentence);
+          const unknown = backed(row ? whole : clause) ? [] : doubted;
           const { claim, hedge: covered } = asserted(clause, (before, words) => {
             // «no se sabe si F-104, F-105 y las tres notas están pagados»: one doubt, for the whole list.
             if (waiting && !unnamed(before).replace(listed, '')) return true;
@@ -370,12 +501,17 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
           const said = Boolean(claim) && !hedge && !apart;
           if (said && !folios.length && !unknown.length && /:[\s*_]*$/.test(plain(raw)))
             heading = true;
-          if (said && clause.slice(claim!.index).includes(':')) open = true;
+          if (said && clause.slice(claim!.index).includes(':')) {
+            open = true;
+            own = folios.length > 0 && !folios.some(doubtful);
+          }
           const strong =
-            unknown.length > 0 && (said || (folios.length > 0 && !claim && (open || headed)));
+            unknown.length > 0 &&
+            (said || (folios.length > 0 && !claim && ((open && !listing) || headed)));
           const weak =
             unknown.length > 0 &&
             !hedged.test(clause) &&
+            !(since < sentence && backed(whole)) &&
             (absent.test(clause) || (matched.test(clause) && balance.test(plain(group.join('')))));
           const yes =
             asks && !index && !position && answered.test(clause) && carried.some(doubtful);
@@ -487,6 +623,43 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
     };
   };
 
+  const facts = (folios: string[], text: string) => {
+    const figures = ({ total, balance, currency = '' }: Receipt) =>
+      [
+        ...(total ? [`total ${total} ${currency}`.trim()] : []),
+        ...(balance ? [`saldo pendiente ${balance} ${currency}`.trim()] : []),
+        ...(total && balance
+          ? [`paid ${((cents(total) - cents(balance)) / 100).toFixed(2)} ${currency}`.trim()]
+          : []),
+      ].join(', ');
+    const doubts = known()
+      .filter(({ folio, unknown }) => unknown && folios.includes(folio))
+      .slice(0, 10)
+      .map((receipt) => {
+        const paying = known().filter(({ pays }) => pays.includes(receipt.folio));
+        return [
+          `${receipt.folio}: ${figures(receipt) || 'no total'}`,
+          ...(paying.length
+            ? [`payment complement ${paying.map(({ folio }) => folio).join(', ')} lists it`]
+            : []),
+        ].join(', ');
+      });
+    const mentioned = new Set([...subject(), ...named(plain(text))]);
+    const settled = [...mentioned]
+      .flatMap((folio) => settledState(folio) ?? [])
+      .slice(0, 10)
+      .map((receipt) =>
+        [`${receipt.folio}: «${receipt.state}»`, figures(receipt)].filter(Boolean).join(', '),
+      );
+    return [
+      ` What the lookup does say of ${doubts.length > 1 ? 'them' : 'it'}: ${doubts.join('; ')}.`,
+      ...(settled.length
+        ? [
+            `The payment state of these is known, so state it as read and never call it unknown: ${settled.join('; ')}.`,
+          ]
+        : []),
+    ].join(' ');
+  };
   const statement = (folios: string[]) => {
     const about = known().filter(({ folio, unknown }) => unknown && folios.includes(folio));
     const invoices = about.filter(({ note }) => !note);
@@ -594,6 +767,9 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
             .flatMap(({ facturas }) => objects(facturas))
             .map(({ serie_folio }) => String(serie_folio)),
           ...(typeof item.total === 'string' ? { total: item.total } : {}),
+          ...(typeof item.moneda === 'string' ? { currency: item.moneda } : {}),
+          ...(typeof state === 'string' ? { state } : {}),
+          ...(typeof item.saldo_pendiente === 'string' ? { balance: item.saldo_pendiente } : {}),
           unknown:
             estado === 'vigente' &&
             (tipo === 'ingreso' || tipo === 'egreso') &&
@@ -658,7 +834,7 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
         warned = true;
         throw new MessageRejectedError(
           'unknown_payment',
-          `Not sent: no lookup says whether ${folios.join(', ')} is paid, so this answer cannot call it paid, pending, unpaid or still owed. An amount that matches a balance, or a payment complement that was not found, proves nothing. Answer that it is not known, that the lookup does not say it for certain, and that it can be checked in Linkoo ERP, in Facturación > Comprobantes, column “Pago”. The payment of a sale is in a complement the company issued (Emitidos); that of a purchase, in one it received (Recibidos). Keep the rest of the answer.`,
+          `Not sent: no lookup says whether ${folios.join(', ')} is paid, so this answer cannot call it paid, pending, unpaid or still owed.${facts(folios, full)} An amount that matches a balance, or a payment complement that was not found, proves nothing. For ${folios.join(', ')}, answer that it is not known, that the lookup does not say it for certain, and that it can be checked in Linkoo ERP, in Facturación > Comprobantes, column “Pago”. The payment of a sale is in a complement the company issued (Emitidos); that of a purchase, in one it received (Recibidos). Write the folio beside each payment phrase. Keep the rest of the answer, and do not mention this check.`,
         );
       }
       const mentioned = named(plain(full));

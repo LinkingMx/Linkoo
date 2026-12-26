@@ -9,6 +9,7 @@ import { recordedAction, toolTitle } from './action-presentation.ts';
 import { workspaceCommandsSql, workspaceCommand } from './workspace-commands.ts';
 import type { ChannelPresentation } from './channels.ts';
 import { classifyVerificationReply } from '../shared/verification-code.ts';
+import { homeTimeZone } from '../shared/date-locale.ts';
 import { previewableUrl } from '../shared/link-preview.ts';
 import { logFailure } from './failure-log.ts';
 import {
@@ -1137,19 +1138,20 @@ export function createTasks(options: {
       await clearChatContext(thread.id, randomUUID(), { channel, client, acknowledge: false });
       return { threadId: thread.id, replies: [{ text: chatClearedMessage }] };
     }
-    const timeZone = (
-      await client.query<{ time_zone: string | null }>(
-        'SELECT time_zone FROM preferences WHERE owner_id=$1',
-        [ownerId],
-      )
-    ).rows[0]?.time_zone;
+    const timeZone =
+      (
+        await client.query<{ time_zone: string | null }>(
+          'SELECT time_zone FROM preferences WHERE owner_id=$1',
+          [ownerId],
+        )
+      ).rows[0]?.time_zone || homeTimeZone;
     const reply = (data: object, replyTo?: string | null) => ({
       text: '',
       ...(replyTo ? { replyToMessageId: replyTo } : {}),
       presentation: {
         kind: 'command' as const,
         command,
-        data: { ...data, ...(timeZone ? { timeZone } : {}) },
+        data: { ...data, timeZone },
       },
     });
     const target = replyToMessageId

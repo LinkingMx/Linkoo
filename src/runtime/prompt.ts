@@ -13,6 +13,7 @@ import {
 } from '../shared/conversation-style.ts';
 import { mcpToolNames } from './tools.ts';
 import { userFormat } from './time-context.ts';
+import { homeTimeZone, localTimestamp } from '../shared/date-locale.ts';
 
 export const coreSkills = ['connected-apps', 'schedules-and-watches', 'artifacts', 'video-links'];
 
@@ -229,7 +230,7 @@ function memoryForPrompt(brief: MemoryBrief, budget: number) {
   return result;
 }
 
-function taskLedger(tasks: NonNullable<RuntimeContext['tasks']>) {
+function taskLedger(tasks: NonNullable<RuntimeContext['tasks']>, local: (at: string) => string) {
   const now = Date.now();
   const week = now - 7 * 86_400_000;
   const day = now - 86_400_000;
@@ -247,9 +248,9 @@ function taskLedger(tasks: NonNullable<RuntimeContext['tasks']>) {
     title: task.title,
     status: task.status,
     ...(task.closedAt
-      ? { result: task.result.slice(0, 400), closedAt: task.closedAt }
+      ? { result: task.result.slice(0, 400), closedAt: local(task.closedAt) }
       : task.status === 'failed'
-        ? { lastFailedAt: task.updatedAt }
+        ? { lastFailedAt: local(task.updatedAt) }
         : { now: task.now }),
     ...(task.question ? { question: task.question.slice(0, 400) } : {}),
     ...(task.browserHandoff ? { browserHandoff: true } : {}),
@@ -263,12 +264,14 @@ function requestParts(
   omittedImages: Set<string>,
   imageAnalysis?: string,
 ) {
+  const local = (at: string | Date) =>
+    localTimestamp(context.timeZone ?? homeTimeZone, new Date(at));
   const recentConversation = (
     resumed ? context.history.filter((item) => item.unseen) : context.history
   ).map(({ role, text, createdAt, reaction, attachments }) => ({
     role,
     text,
-    ...(createdAt ? { createdAt: new Date(createdAt).toISOString() } : {}),
+    ...(createdAt ? { createdAt: local(createdAt) } : {}),
     ...(reaction ? { reaction } : {}),
     ...(attachments?.length ? { attachments } : {}),
   }));
@@ -277,7 +280,7 @@ function requestParts(
   const data = {
     mode,
     task: context.taskContext ?? null,
-    taskLedger: taskLedger(context.tasks ?? []),
+    taskLedger: taskLedger(context.tasks ?? [], local),
     ...(context.approvals?.length ? { approvals: context.approvals } : {}),
     channel: context.channel || 'web',
     ...(context.speech ? { speech: context.speech } : {}),
@@ -332,13 +335,22 @@ function requestParts(
               role,
               text,
               ...(shortened ? { shortened } : {}),
-              ...(createdAt ? { createdAt: new Date(createdAt).toISOString() } : {}),
+              ...(createdAt ? { createdAt: local(createdAt) } : {}),
             }),
           ),
         }
       : {}),
     workspaceAttachments: workspaceAttachments(context.attachments, omittedImages),
-    ...(context.conversationLanguage ? { conversationLanguage: context.conversationLanguage } : {}),
+    ...(context.conversationLanguage
+      ? {
+          conversationLanguage: Object.fromEntries(
+            Object.entries(context.conversationLanguage).map(([who, said]) => [
+              who,
+              { ...said, at: local(said.at) },
+            ]),
+          ),
+        }
+      : {}),
     currentInstruction: context.prompt,
     ...(imageAnalysis ? { imageAnalysis } : {}),
   };
