@@ -18,6 +18,15 @@ interface Query {
   /** Receipts in force by direction, kind and currency: what the totals count without the list. */
   sums: Array<Required<Traits> & { count: number }>;
 }
+/** «14 comprobantes: 10 ingresos (9 vigentes y 1 cancelado), 3 notas y 1 pago». */
+interface Piece {
+  count: number;
+  written: string;
+  traits: Traits;
+  parts: Piece[];
+  /** What comes after its semicolon can be another way of counting the same receipts. */
+  ends?: boolean;
+}
 interface Claim {
   count: number;
   written: string;
@@ -140,7 +149,7 @@ function claimsOf(text: string, names: Set<string>) {
         )
           delete traits.tipo;
         if (!inside || !last) last = traits;
-        const value = /\d/.test(count!) ? Number(count) : spelled.indexOf(count!) + 2;
+        const value = spokenCount(count!);
         const year = /^(?:19|20)\d\d$/.test(count!);
         if (year || partial.test(sentence.slice(0, match.index))) continue;
         claims.push({
@@ -161,6 +170,164 @@ function claimsOf(text: string, names: Set<string>) {
     }
   }
   return claims;
+}
+
+const spokenCount = (count: string) =>
+  /\d/.test(count) ? Number(count) : /^un/.test(count) ? 1 : spelled.indexOf(count) + 2;
+const piece = new RegExp(
+  `${number.replace(')(?!', '|un[ao]?)(?!')} (?:(?:de|en) (?:los |las )?)?(?<what>(?:${noun.replace('?<noun>', '?:recibos? de nomina|pagos?|')}|(?:${trait})(?!\\p{L}))(?:,? (?:${trait}|en mxn|en usd)(?!\\p{L}))*)`,
+  'uy',
+);
+const aside = new RegExp(
+  `(?: (?:por|de|con|suman?|que suman?))? ?\\$ ?[\\d,.]*\\d(?: (?:mxn|usd|eur|pesos|dolares))?|(?: (?:en|de|del|total|${months.join('|')}|20\\d\\d)(?![\\p{L}\\d]))+`,
+  'uy',
+);
+const between = /, (?:y |e |mas )?| (?:y|e|mas|\+) |; (?:y )?/uy;
+const bullet = /\n\s*[-•] ?/uy;
+/** The list was not over: the rest comes in other words. */
+const continued =
+  /^[\s.;,)]*(?:ademas|tambien|aparte|junto|sin contar|faltan?|quedan?|mas|y|e|(?:hay |el |la |los |las )?(?:otr[oa]s?|restantes?|demas))(?!\p{L})/u;
+
+/** The counts told apart right after the whole, each with its own parts. */
+function breakdownsOf(text: string, names: Set<string>, open: boolean) {
+  const spoken = fold(text);
+  const at = (pattern: RegExp, index: number) => {
+    pattern.lastIndex = index;
+    return pattern.exec(spoken);
+  };
+  const single = (index: number, above: Traits): { piece: Piece; end: number } | undefined => {
+    const match = at(piece, index);
+    if (!match) return;
+    const { count, what } = match.groups!;
+    const own = traitsOf(what!);
+    if (/^pago/.test(what!)) own.tipo = 'pago';
+    if (/nomina/.test(what!)) own.tipo = 'nomina';
+    const traits = { ...above, ...own };
+    if (/^(?:comprobante|cfdi)/.test(what!) && !own.tipo) delete traits.tipo;
+    const found: Piece = {
+      count: spokenCount(count!),
+      written: match[0].trim(),
+      traits,
+      parts: [],
+    };
+    let end = index + match[0].length;
+    for (;;) {
+      const skipped = at(aside, end)?.[0].length;
+      if (skipped) {
+        end += skipped;
+        continue;
+      }
+      const opened = /^ ?\(/.exec(spoken.slice(end, end + 2))?.[0].length;
+      if (!opened) return { piece: found, end };
+      const inner = list(end + opened, traits, ')');
+      const close = inner ? inner.end : spoken.indexOf(')', end);
+      if (close < 0) return;
+      if (inner) found.parts = inner.parts;
+      end = close + 1;
+    }
+  };
+  const list = (
+    from: number,
+    above: Traits,
+    closer?: ')',
+  ): { parts: Piece[]; end: number } | undefined => {
+    const parts: Piece[] = [];
+    const gap = /^[ \n]*(?=\n)/.exec(spoken.slice(from))?.[0].length;
+    const listed = !closer && gap !== undefined && at(bullet, from + gap);
+    let end = listed ? listed.index + listed[0].length : from;
+    if (!listed && !closer) end += /^ */.exec(spoken.slice(from))![0].length;
+    let last = false;
+    for (;;) {
+      const next = single(end, above);
+      if (!next) return;
+      parts.push(next.piece);
+      end = next.end;
+      if (listed) {
+        const line = spoken.indexOf('\n', end);
+        const inner = spoken[end] === ':' ? list(end + 1, next.piece.traits) : undefined;
+        if (inner && !next.piece.parts.length) next.piece.parts = inner.parts;
+        if (line < 0) return open ? undefined : { parts, end: spoken.length };
+        const another = at(bullet, line);
+        if (!another) {
+          const after = spoken.slice(line).trim();
+          return (open && !after) || continued.test(after) ? undefined : { parts, end: line };
+        }
+        end = line + another[0].length;
+        continue;
+      }
+      const rest = spoken.slice(end);
+      if (closer && rest.startsWith(closer)) return { parts, end };
+      const separator = at(between, end)?.[0];
+      if (separator && at(piece, end + separator.length)) {
+        next.piece.ends = separator.startsWith(';');
+        last = / (?:y|e|mas) $/.test(separator);
+        end += separator.length;
+        continue;
+      }
+      if (closer || continued.test(rest)) return;
+      if (!rest) return open ? undefined : { parts, end };
+      if (/^ ?[.;:!?)\n]|^ - /.test(rest)) return { parts, end };
+      // «…y 1 recibo de pago, todos de noviembre»: over, unless the sentence still counts something.
+      const clause = /^,[^.\n]*/.exec(rest)?.[0];
+      return last && clause && (!open || clause.length < rest.length) && !/\d/.test(clause)
+        ? { parts, end }
+        : undefined;
+    }
+  };
+
+  const found: Piece[] = [];
+  for (let index = 0; index < spoken.length;) {
+    const match = new RegExp(piece.source, 'gu');
+    match.lastIndex = index;
+    const start = match.exec(spoken)?.index;
+    if (start === undefined) break;
+    const whole = single(start, {});
+    index = whole?.end ?? start + 1;
+    if (!whole) continue;
+    if (!whole.piece.parts.length) {
+      const gap = /^([^\n.:;($]{0,80}):/.exec(spoken.slice(whole.end));
+      const words = gap?.[1]!.match(/\p{L}+|\d+/gu) ?? [];
+      if (
+        !gap ||
+        /inclu|entre|cual/.test(gap[1]!) ||
+        !words.every((word) => /^20\d\d$/.test(word) || neutral.has(word) || names.has(word))
+      )
+        continue;
+      const inner = list(whole.end + gap[0].length, whole.piece.traits);
+      if (!inner) continue;
+      whole.piece.parts = inner.parts;
+      index = inner.end;
+    }
+    found.push(whole.piece);
+  }
+  return found;
+}
+
+/** The parts that make the whole; in «10 ingresos, 9 vigentes y 1 cancelado» the last two make the ten. */
+function arranged({ count, parts }: Piece): Piece[] | undefined {
+  const walk = (from: number, left: number): Piece[] | undefined => {
+    if (!left) {
+      if (from === parts.length) return [];
+      const rest = walk(from, count);
+      return rest ?? (parts[from - 1]!.ends ? [] : undefined);
+    }
+    const part = parts[from];
+    if (!part || part.count > left || !part.count) return;
+    const rest = walk(from + 1, left - part.count);
+    if (rest) return [part, ...rest];
+    let run = 0;
+    for (let next = from + 1; next < parts.length && run < part.count; next++) {
+      run += parts[next]!.count;
+      const after = run === part.count ? walk(next + 1, left - part.count) : undefined;
+      if (!after) continue;
+      const inside = parts
+        .slice(from + 1, next + 1)
+        .map((one) => ({ ...one, traits: { ...part.traits, ...one.traits } }));
+      return [{ ...part, parts: part.parts.length ? part.parts : inside }, ...after];
+    }
+    return;
+  };
+  return parts.length < 2 || !count ? parts : walk(0, count);
 }
 
 const keys = ['direccion', 'tipo', 'estado', 'moneda'] as const;
@@ -258,10 +425,53 @@ export function createReceiptCounts() {
     for (const [name, item] of Object.entries(value))
       if (/conteo|cantidad|numero_de/.test(name) && isCount(item)) given.add(item);
   };
-  const wrong = (text: string) => {
+  /** The parts of a whole that every lookup listed: each one has to be all there is of its kind. */
+  const misread = (whole: Piece): Piece[] => {
+    const read = [...queries.values()].slice(0, 6);
+    const parts = arranged(whole) ?? [];
+    if (narrowed || !read.every(complete) || parts.length < 2) return [];
+    const cancelled = parts.some((part) => part.traits.estado === 'cancelado');
+    const counted = (chosen: Query[], traits: Traits) =>
+      chosen.reduce((sum, query) => sum + [...countsOf(query, traits, true)!][0]!, 0);
+    const options = (piece: Piece) => [
+      piece.traits,
+      ...(cancelled ? [] : [{ ...piece.traits, estado: 'vigente' }]),
+    ];
+    let found: Piece[] | undefined;
+    for (let mask = 1; mask < 2 ** read.length; mask++) {
+      const chosen = read.filter((_, bit) => mask & (2 ** bit));
+      const all = { ...whole.traits };
+      if (parts.some(({ traits }) => traits.tipo !== whole.traits.tipo)) delete all.tipo;
+      if (!options({ ...whole, traits: all }).some((of) => counted(chosen, of) === whole.count))
+        continue;
+      const off = parts.filter(
+        (part) =>
+          !given.has(part.count) && options(part).every((of) => counted(chosen, of) !== part.count),
+      );
+      if (!off.length) return [];
+      found ??= off;
+    }
+    return found ?? [];
+  };
+  const wrong = (text: string, open = false): Array<{ written: string }> => {
     if (!queries.size || pictured) return [];
     const read = [...queries.values()];
     const names = new Set(read.flatMap(({ names }) => names));
+    const unsound = (whole: Piece): Array<{ written: string }> =>
+      whole.parts.length
+        ? [
+            ...(arranged(whole)
+              ? []
+              : [
+                  {
+                    written: `${whole.written}: ${whole.parts.map(({ count }) => count).join(' + ')} = ${whole.parts.reduce((sum, { count }) => sum + count, 0)}`,
+                  },
+                ]),
+            ...whole.parts.flatMap(unsound),
+          ]
+        : [];
+    const apartFrom = breakdownsOf(text, names, open);
+    const parts = apartFrom.flatMap(unsound);
     const folios = new Set(
       read.flatMap(({ receipts }) =>
         [...receipts.values()]
@@ -279,11 +489,16 @@ export function createReceiptCounts() {
           !read.some((query) => query.months!.has(month)),
       )
     )
-      return [];
+      return parts;
+    const nested = (whole: Piece): Piece[] => [
+      ...misread(whole),
+      ...(arranged(whole) ?? []).flatMap(nested),
+    ];
+    parts.push(...apartFrom.flatMap(nested));
     const claims = claimsOf(text, names);
     // «14 facturas: 11 de ingreso y 3 notas»: said of all the receipts, and told apart right there.
     const split = claims.some(({ traits }) => traits.tipo && traits.tipo !== 'ingreso');
-    return claims.filter(({ count, traits, invoices, exact }) => {
+    const alone = claims.filter(({ count, traits, invoices, exact }) => {
       if (given.has(count)) return false;
       const options = [{ of: traits, whole: false }];
       if (split && invoices) options.push({ of: { ...traits, tipo: undefined }, whole: true });
@@ -305,6 +520,19 @@ export function createReceiptCounts() {
         return !sums.has(count);
       });
     });
+    return [
+      ...parts,
+      ...alone.filter(({ written }) => !parts.some((part) => part.written === written)),
+    ];
+  };
+  const currencies = ({ receipts }: Query) => {
+    const inForce = new Map<string, number>();
+    for (const { tipo, estado, moneda } of receipts.values())
+      if (tipo === 'ingreso' && estado === 'vigente')
+        inForce.set(String(moneda), (inForce.get(String(moneda)) ?? 0) + 1);
+    return inForce.size > 1
+      ? `; de ingreso vigentes: ${[...inForce].map(([name, count]) => `${count} en ${name}`).join(', ')}`
+      : '';
   };
   const summary = () =>
     [...queries.values()]
@@ -319,7 +547,7 @@ export function createReceiptCounts() {
             const cancelled = count({ tipo, estado: 'cancelado' });
             return `; ${count({ tipo })} de ${tipo}${cancelled ? ` (${count({ tipo }) - cancelled} vigentes, ${cancelled} cancelado)` : ''}`;
           })
-          .join('')}`;
+          .join('')}${currencies(query)}`;
       })
       .join(' | ');
 
@@ -385,7 +613,7 @@ export function createReceiptCounts() {
       const text = (drafts.get(streamId) ?? '') + chunk;
       drafts.set(streamId, text);
       if (stopped.has(streamId)) return false;
-      if (!wrong(text).length) return true;
+      if (!wrong(text, true).length) return true;
       stopped.add(streamId);
       return false;
     },
@@ -402,7 +630,7 @@ export function createReceiptCounts() {
         warned = true;
         throw new MessageRejectedError(
           'receipt_count',
-          `Not sent: the lookups of this turn do not count ${found.map(({ written }) => `«${written}»`).join(', ')}. They count: ${summary()}. Correct the number of receipts, keep the rest of the answer, and do not mention this check.`,
+          `Not sent: the lookups of this turn do not count ${found.map(({ written }) => `«${written}»`).join(', ')}. They count: ${summary()}. Correct the number of receipts, make the parts add up to their whole, keep the rest of the answer, and do not mention this check.`,
         );
       }
       return {

@@ -562,3 +562,57 @@ test('a question without a folio recalls the only receipt of the previous answer
   assert.equal(recall('¿Ya me la pagaron?', 'Son la LAB-2 y la LAB-8.'), undefined);
   assert.equal(recall('¿Ya me la pagaron?', 'No encontré esa factura.'), undefined);
 });
+
+test('a payment complement stays the subject after an answer that lists what it pays', () => {
+  const pays = (folio: string, ...facturas: string[]) =>
+    receipt(folio, {
+      tipo: 'pago',
+      total: undefined,
+      pagos: [
+        {
+          importe: '900.00',
+          facturas: facturas.map((serie_folio) => ({ serie_folio, importe: '300.00' })),
+        },
+      ],
+    });
+  const states = create('', [
+    receipt('F-101'),
+    receipt('F-102'),
+    receipt('F-103'),
+    pays('CP-1', 'F-101'),
+    pays('CP-2', 'F-101', 'F-102'),
+    pays('CP-3', 'F-101', 'F-102'),
+  ]);
+  for (const [question, answer, folio] of [
+    ['¿Sigue vigente?', 'El CP-1 paga la F-101.', 'CP-1'],
+    ['¿Esa factura ya está pagada?', 'El CP-1 paga la F-101.', 'F-101'],
+    ['¿De qué fecha es?', 'El CP-2 paga la F-101 y la F-102.', 'CP-2'],
+    ['¿Esa factura ya está pagada?', 'El CP-2 paga la F-101 y la F-102.', undefined],
+    ['¿De qué fecha es?', 'El CP-2 paga la F-101; la F-103 no.', undefined],
+    ['¿De qué fecha es?', 'El CP-2 y el CP-3 pagan la F-101.', undefined],
+    ['¿Y la F-103?', 'El CP-1 paga la F-101.', undefined],
+  ] as const)
+    assert.equal(states.recall(question, answer), folio, `${question} ${answer}`);
+});
+
+test('one doubt covers the whole list of receipts it names, and no other', () => {
+  const states = create('Enséñame los comprobantes', [
+    receipt('F-101', { estado_de_pago: 'Pagado' }),
+    receipt('F-103', { estado_de_pago: 'Pendiente de pago' }),
+    receipt('F-104'),
+    receipt('F-105'),
+    receipt('F-106'),
+  ]);
+  for (const said of [
+    'Pago registrado: F-101 pagado; F-103 pendiente de pago; F-104, F-105, F-106 y las tres notas de crédito no se sabe si están pagados.',
+    'No se sabe con certeza si F-104, F-105 y F-106 están pagados o pendientes.',
+    'No se sabe con certeza si F-104, F-105, F-106 ni las notas de crédito están pagados.',
+  ])
+    assert.equal(states.clean(said), said);
+  for (const said of [
+    'F-103 pendiente; F-104 y F-105 pendientes de pago.',
+    'No se sabe si F-104 está pagada; F-105 y F-106 están pagadas.',
+    'Están pendientes F-103, F-104 y F-105.',
+  ])
+    assert.notEqual(states.clean(said), said, said);
+});

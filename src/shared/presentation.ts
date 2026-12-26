@@ -8,6 +8,8 @@ const text = (length: number) =>
     .min(1)
     .max(length)
     .refine((value) => Boolean(value.trim()));
+/** A footnote carries what the figures of the card do not say, so it has to fit whole. */
+export const noteLimit = 600;
 const id = text(40).regex(/^[A-Za-z0-9_-]+$/);
 const url = text(2048)
   .refine((value) => Boolean(previewableUrl(value)?.startsWith('https://')), {
@@ -300,7 +302,7 @@ const itemsInput = z.strictObject({
     )
     .min(1)
     .max(20),
-  note: text(220)
+  note: text(noteLimit)
     .describe('One short line of context not already in the title; omit if redundant.')
     .optional(),
 });
@@ -393,7 +395,7 @@ const schedulePresentation = z.strictObject({
     )
     .min(1)
     .max(24),
-  note: text(220)
+  note: text(noteLimit)
     .describe('One short line of context not already in the title; omit if redundant.')
     .optional(),
 });
@@ -444,7 +446,7 @@ const factsPresentation = z.strictObject({
     })
     .describe('Primary link to open and verify the result on its site or in Linkoo.')
     .optional(),
-  note: text(220)
+  note: text(noteLimit)
     .describe('One short line of context not already in the title; omit if redundant.')
     .optional(),
 });
@@ -498,7 +500,7 @@ const comparePresentation = z.strictObject({
     .min(1)
     .max(12),
   verdict: text(240).describe('The one-line recommendation, shown first.').optional(),
-  note: text(220)
+  note: text(noteLimit)
     .describe('One short line of context not already in the title; omit if redundant.')
     .optional(),
 });

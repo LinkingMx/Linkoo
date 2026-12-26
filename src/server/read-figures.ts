@@ -42,6 +42,9 @@ const counted = new RegExp(
 );
 const percentage =
   /(?<![\p{L}\d.,/$-])(\d{1,3}(?:[.,]\d{1,4})?)\s?(?:%|por ciento(?!\p{L})|percent(?!\p{L}))/giu;
+/** «Al año» says the twelve without writing it. */
+const yearly =
+  /(?<!\p{L})(?:anual(?:es|mente|iza\p{L}*)?|al año|(?:doce|12) meses|annual(?:ly|i[sz]ed?)?|(?:per|a) year|twelve months)(?!\p{L})/iu;
 const averages =
   /promedi|averag|(?<!\p{L})(?:la media|mean|dividid[oa]|dividiendo|entre \d|cada un[oa]|por (?:factura|comprobante|nota|cliente|mes)|al mes|per (?:invoice|receipt|month|client))(?!\p{L})|÷/iu;
 const factors = (text: string, pattern: RegExp) => [
@@ -170,9 +173,11 @@ export function createReadFigures(threadId: string) {
     const visible = [...given, ...[...missing].filter((item) => !left.includes(item))];
     const words = `${wrote}\n${text}`.replace(/\*\*|[_`~]/g, '');
     const shares = rates(words);
+    const year = yearly.test(words);
     const times = [
       ...factors(words, multiplies),
       ...shares.flatMap((rate) => [rate, 1 - rate, 1 + rate]),
+      ...(year ? [12] : []),
     ];
     const counts = factors(words, counted).filter(Number.isInteger);
     const bare = text.replace(/[*_`~]/g, '');
@@ -186,6 +191,8 @@ export function createReadFigures(threadId: string) {
           [...fresh].some((figure) => Math.abs(figure * part - value) <= 0.5 + 1e-6),
         ),
       );
+    const annualized = ({ value, reach }: Said) =>
+      year && [...fresh].some((figure) => Math.abs(figure * 12 - value) <= reach);
     const averaged = ({ value, reach, currency, at }: Said) => {
       const near =
         at >= 0 && length === bare.length ? bare.slice(Math.max(0, at - 120), at + 80) : bare;
@@ -208,7 +215,7 @@ export function createReadFigures(threadId: string) {
       });
     };
     return left
-      .filter((item) => !multiplied(item) && !shared(item) && !averaged(item))
+      .filter((item) => !multiplied(item) && !shared(item) && !annualized(item) && !averaged(item))
       .map((item) => ({ ...item, open: item.at >= 0 && item.at + item.written.length >= length }));
   };
 

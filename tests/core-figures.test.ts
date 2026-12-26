@@ -80,6 +80,8 @@ test(
     let cards: string[] = [];
     let slow = 0;
     let counted = false;
+    let frozen = false;
+    let paidBy = '';
     let ahead = 0;
     const recorded: string[] = [];
     let previews = '';
@@ -179,6 +181,21 @@ test(
           callTool: async (_endpoint, _headers, tool) => {
             calls.push(tool);
             ahead += slow;
+            if (frozen)
+              return {
+                content: [
+                  {
+                    type: 'text',
+                    text: `El sistema contable tardó demasiado.\n${JSON.stringify({
+                      estado: 'no_disponible',
+                      solicitud_id: 'synthetic',
+                      motivo: 'tiempo_agotado',
+                      mensaje:
+                        'El sistema contable tardó demasiado en responder. No hay cifra que dar.',
+                    })}`,
+                  },
+                ],
+              };
             if (read && tool === 'bancos_saldo')
               return {
                 content: [
@@ -205,7 +222,21 @@ test(
                       datos: {
                         ...(counted ? { conteo: 3, sumas_de_ingreso_vigentes: [] } : {}),
                         sumas: [invoiced],
-                        comprobantes: receipts,
+                        comprobantes: paidBy
+                          ? [
+                              ...receipts,
+                              {
+                                id: 9,
+                                serie_folio: 'P-9',
+                                direccion: 'emitidos',
+                                tipo: 'pago',
+                                estado: 'vigente',
+                                pagos: [
+                                  { importe: '7000.00', facturas: [{ serie_folio: paidBy }] },
+                                ],
+                              },
+                            ]
+                          : receipts,
                       },
                       alcance: { consultado_en: '2026-12-25T07:55:00-06:00' },
                     })}`,
@@ -424,7 +455,7 @@ test(
           'The balance is $815,328.00, and 10% of it is $81,523.80.',
           'If only 70% is paid, you get $570,792.60.',
           'The balance is $815,328.00, times 12 it is $9,783,963.00.',
-          'The balance is $815,328.00, over a year it is $9,783,936.00.',
+          'The balance is $815,328.00, in all it is $9,783,936.00.',
           'Three amounts give $815,328.00, an average of $271,767.00.',
           'The balance is $815,328.00; $101,916.00 is due on 8 invoices.',
         ]) {
@@ -549,6 +580,50 @@ test(
         }
       });
 
+      await t.test('a system that ran out of time is not asked again in that turn', async () => {
+        await fresh();
+        const balance: Step = { tool: 'bancos_saldo' };
+        const without = 'I could not get the balance: the accounting system took too long.';
+        frozen = true;
+        try {
+          const cut = await ask('And the balance now?', [
+            balance,
+            balance,
+            { tool: 'comprobantes_buscar' },
+            without,
+          ]);
+          assert.deepEqual(cut, { status: 'succeeded', replies: [without] });
+          assert.deepEqual(
+            calls.filter((tool) => tool !== 'enlace_estado'),
+            ['bancos_saldo'],
+          );
+          assert.match(seen(), /Not run: the accounting system behind this connection/);
+          await ask('And now?', [balance, without]);
+          assert.ok(calls.includes('bancos_saldo'));
+        } finally {
+          frozen = false;
+        }
+        const right = 'The balance is $815,328.00.';
+        assert.deepEqual((await ask('Try again', [balance, right])).replies, [right]);
+      });
+
+      await t.test('a month taken to the year may leave the twelve unsaid', async () => {
+        await fresh();
+        const look: Step = { tool: 'comprobantes_buscar' };
+        const month = 'The credit notes of the month are for $7,050.25';
+        for (const wrong of [
+          `${month}: annualized, $84,630.00.`,
+          `${month}, and then $84,603.00.`,
+        ]) {
+          const kept = 'I will not take one month to the whole year.';
+          assert.deepEqual((await ask('And the notes?', [look, wrong, kept])).replies, [kept]);
+          assert.match(requests.at(-1)!, /nothing read in this conversation gives/);
+        }
+        const yearly = `${month}: annualized, $84,603.00.`;
+        const { replies } = await ask('And the notes?', [look, yearly]);
+        assert.ok(replies.length === 1 && replies[0]!.startsWith(yearly), replies.join());
+      });
+
       await t.test("the person's own figures and other answers pass", async () => {
         await fresh();
         for (const amount of ['$900,000.00', '$815,328.00']) {
@@ -655,6 +730,15 @@ test(
         await ask('And LAB-4?', [look, 'LAB-4 is still pending.']);
         assert.match(latest(), /And LAB-4/);
         assert.doesNotMatch(latest(), /previousReceipt/);
+        paidBy = 'LAB-6';
+        try {
+          const both = 'P-9 pays LAB-6: $7,000.00.';
+          await ask('What does P-9 pay?', [look, both]);
+          await ask('Is it issued?', [look, 'Yes.']);
+          assert.match(latest(), /previousReceipt[^}]*P-9/);
+        } finally {
+          paidBy = '';
+        }
       });
 
       await t.test('a sum reaches the owner with its credit notes', async () => {

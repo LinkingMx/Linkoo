@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { answerChoiceInputSchema, answerChoicesSchema } from '../shared/answer-choices.ts';
 import {
   flightItems,
+  noteLimit,
   presentationInputSchema,
   presentationPickChoices,
   presentationSchema,
@@ -238,6 +239,13 @@ const flightReferences = z.looseObject({
 });
 const clip = (value: unknown, max: number) =>
   typeof value === 'string' && value.length > max ? `${value.slice(0, max - 1).trimEnd()}…` : value;
+/** A note that does not fit ends where a sentence does: half of one can say the opposite. */
+const clipNote = (note: string) => {
+  if (note.length <= noteLimit) return note;
+  const kept = note.slice(0, noteLimit - 1);
+  const whole = /^[^]*[.!?](?=\s)/.exec(kept)?.[0];
+  return whole ?? `${kept.replace(/\s+\S*$/, '')}…`;
+};
 const coerceStatus = (value: unknown) => {
   if (typeof value !== 'string') return value;
   const label = value.trim();
@@ -343,7 +351,7 @@ export const normalizePresentationInput = (value: unknown) => {
     }
   if (typeof record.note === 'string') {
     const trimmed = record.note.trim();
-    if (trimmed) record.note = clip(trimmed, 220);
+    if (trimmed) record.note = clipNote(trimmed);
     else delete record.note;
   }
   if (typeof record.verdict === 'string') {
