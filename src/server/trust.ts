@@ -25,6 +25,7 @@ import {
 import { createTrustReview } from './trust-review.ts';
 import { homeTimeZone } from '../shared/date-locale.ts';
 import { startsCoreLink } from './core-figures.ts';
+import { countsMissingReport } from './report-sources.ts';
 
 export type TrustReason = 'background' | 'schedule' | 'unrequested' | 'rule';
 
@@ -233,13 +234,19 @@ export function createTrust(options: {
     const answer =
       replacementNeedsApproval || startsCoreLink(action, args)
         ? { run: false }
-        : await review(instructions, input, signal, undefined, trustResponseSchema(sources)).catch(
-            (error: unknown) => {
+        : !rules && countsMissingReport(action, args)
+          ? { run: true, source: 'read' }
+          : await review(
+              instructions,
+              input,
+              signal,
+              undefined,
+              trustResponseSchema(sources),
+            ).catch((error: unknown) => {
               failed = true;
               if (!signal?.aborted) logFailure('trust_check_failed', error);
               return undefined;
-            },
-          );
+            });
     signal?.throwIfAborted();
     unchanged();
     const evaluated = evaluateTrustBasis(

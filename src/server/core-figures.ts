@@ -267,7 +267,8 @@ export async function createCoreGuard(options: {
     enough(askedAt: number, action: string, args: unknown) {
       const { tool, connectionId } = (args ?? {}) as { tool?: unknown; connectionId?: unknown };
       const looks =
-        action === 'CONNECTED_MCP_CALL' && !/^(?:accion|enlace)_|_proponer$/.test(String(tool));
+        action === 'CONNECTED_MCP_CALL' &&
+        !/^(?:accion|enlace)_|_(?:proponer|anotar)$/.test(String(tool));
       if (looks && late.has(connectionId as string))
         throw Object.assign(
           new Error(
