@@ -48,6 +48,7 @@ import {
 import { dataRoot, databaseUrl, ownerId } from './config.ts';
 import { createCoreGuard, startsCoreLink, type CoreAccess } from './core-figures.ts';
 import { createCoreTotals } from './core-totals.ts';
+import { createDebtDirection } from './debt-direction.ts';
 import { createPaymentStates } from './payment-state.ts';
 import { createReceiptCounts } from './receipt-counts.ts';
 import { createWrittenSources, spokenAddresses } from './written-sources.ts';
@@ -2580,6 +2581,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   let payments: ReturnType<typeof createPaymentStates> | undefined;
   const totals = createCoreTotals();
   const counts = createReceiptCounts();
+  const debts = createDebtDirection();
   let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
     text: string,
@@ -2594,6 +2596,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     if (core) ({ text, presentation } = await core.review(text, presentation, { retry }));
     if (payments) ({ text, presentation } = payments.review(text, presentation, { retry }));
     ({ text, presentation } = counts.review(text, presentation, { retry }));
+    ({ text, presentation } = debts.review(text, presentation));
     ({ text, presentation } = totals.review(text, presentation));
     if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
     const postedFor = sourceMessageId;
@@ -3076,6 +3079,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         states.read(tool, text, params);
         totals.read(tool, text);
         counts.read(tool, text);
+        debts.read(tool, text);
         sources.read(tool, params, text);
       },
       workspacePath,
@@ -3104,6 +3108,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             guard.previews(streamId, text) &&
             states.previews(streamId, text) &&
             counts.previews(streamId, text) &&
+            debts.previews(streamId, text) &&
             sources.previews(streamId, text)
           )
         )
@@ -3180,6 +3185,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           signal: operation,
           admit,
         });
+        guard.answered(action, args, result);
         await guard.refresh();
         operation.throwIfAborted();
         if (result && typeof result === 'object' && appConfirmation in result) return result;
@@ -3322,7 +3328,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             `Not recorded: the lookups of this turn do not count ${miscounted.join(', ')}. Correct the number of receipts.`,
           );
         explicitAudio = true;
-        const spoken = sources.clean(totals.speak(totals.clean(text)));
+        const spoken = sources.clean(totals.speak(totals.clean(debts.clean(text))));
         const audio = await fenced(() => dependencies.speech.synthesize(spoken, signal))();
         return attach(audio.bytes, audio.fileName, audio.mimeType);
       },
@@ -3385,7 +3391,8 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       });
       const stated = states.review(reviewed.text, reviewed.presentation);
       const counted = counts.review(stated.text, stated.presentation);
-      const completed = totals.review(counted.text, counted.presentation);
+      const directed = debts.review(counted.text, counted.presentation);
+      const completed = totals.review(directed.text, directed.presentation);
       const kept = sources.review(completed.text, completed.presentation, {
         choices:
           reviewed.blocked || stated.blocked || counted.blocked ? undefined : result.answerChoices,
@@ -3404,7 +3411,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           states.strays(result.completed).length ||
           counts.wrong(result.completed).length
           ? (replies.at(-1)?.text ?? '')
-          : sources.clean(totals.clean(states.clean(result.completed))),
+          : sources.clean(totals.clean(debts.clean(states.clean(result.completed)))),
         finishMessageId,
       );
     else if (taskContext && result.status === 'succeeded' && finishMessageId)

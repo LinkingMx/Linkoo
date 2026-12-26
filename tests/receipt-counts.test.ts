@@ -79,7 +79,7 @@ const right = Q07.replace('11 de ingreso', '10 de ingreso');
 
 test('the laboratory answer that said 11 invoices instead of 10 is sent back with the right counts', () => {
   const counts = create(question, lookup());
-  assert.deepEqual(counts.wrong(Q07), ['11 de ingreso']);
+  assert.deepEqual(counts.wrong(Q07), ['14 comprobantes: 11 + 3 + 1 = 15', '11 de ingreso']);
   assert.deepEqual(counts.wrong(right), []);
   assert.throws(
     () => counts.review(Q07, undefined, { retry: true }),
@@ -121,7 +121,7 @@ test('counts that the lookups do not give are caught however they are written', 
     'De las 25 facturas de noviembre, solo LAB-2 está pagada.',
     'You issued 11 facturas in total.',
   ])
-    assert.equal(create(question, lookup()).wrong(text).length, 1, text);
+    assert.ok(create(question, lookup()).wrong(text).length, text);
 });
 
 test('right counts, parts of a whole and other numbers go out', () => {
@@ -178,7 +178,7 @@ test('counts follow what each lookup covers: pages, folios, totals without a lis
     lookup(november.slice(7)),
   );
   assert.deepEqual(pages.wrong(right), []);
-  assert.equal(pages.wrong(Q07).length, 1);
+  assert.ok(pages.wrong(Q07).length);
 
   const folio = (name: string) => lookup([row(name)], { conteo: 1, sumas_de_ingreso_vigentes: [] });
   const three = create(
@@ -254,4 +254,70 @@ test('a card is checked with its text, and a stream stops at the wrong count', (
   assert.equal(stream.previews('one', 'facturas'), false);
   assert.equal(stream.previews('one', ' en noviembre'), false);
   assert.equal(stream.previews('two', 'La empresa emitió 10 facturas'), true);
+});
+
+/** Said by the agent with version 22 on December 25, 2026. It passed: 9, 8 and 1 are counts of a part. */
+const C3 =
+  'En noviembre de 2026, la Empresa A de laboratorio emitió 14 comprobantes: 9 ingresos (8 vigentes y 1 cancelado), 3 notas de crédito y 1 recibo de pago.\n\nEn MXN, la empresa les cobra a sus clientes $110,040.50 por los ingresos vigentes.';
+
+test('the parts of a count have to add up to their whole', () => {
+  const counts = create(question, lookup());
+  assert.equal(counts.wrong(C3)[0], '14 comprobantes: 9 + 3 + 1 = 13');
+  assert.throws(
+    () => counts.review(C3, undefined, { retry: true }),
+    /«14 comprobantes: 9 \+ 3 \+ 1 = 13».*8 en MXN, 1 en USD.*add up/,
+  );
+  for (const text of [
+    'Emitió 14 comprobantes:\n\n- 9 ingresos (8 vigentes y 1 cancelado)\n- 3 notas de crédito\n- 1 recibo de pago\n\nLas notas restan.',
+    'Emitió **14 comprobantes**: 10 de ingreso (8 vigentes y uno cancelado), 3 notas de crédito y un recibo de pago.',
+    'Emitió 14 comprobantes en noviembre de 2026: 9 facturas por $110,040.50 MXN, 3 notas de crédito y 1 recibo de pago, todos de la empresa.',
+    'Hay 10 comprobantes de ingreso: 8 vigentes en pesos y 1 cancelado.',
+    'Emitió 14 comprobantes: 10 de ingreso; 3 notas de crédito.',
+  ])
+    assert.ok(
+      create(question, lookup())
+        .wrong(text)
+        .some((written) => written.includes('=')),
+      text,
+    );
+});
+
+test('parts that add up are compared one by one with what there is of each kind and state', () => {
+  for (const text of [
+    'Emitió 14 comprobantes: 9 ingresos, 4 notas de crédito y 1 recibo de pago.',
+    'Emitió 14 comprobantes: 10 de ingreso (8 vigentes y 2 cancelados), 3 notas de crédito y 1 recibo de pago.',
+    'Emitió 14 comprobantes: 12 vigentes y 2 cancelados.',
+    'Son 9 facturas vigentes: 7 en pesos y 2 en dólares.',
+  ])
+    assert.ok(create(question, lookup()).wrong(text).length, text);
+  assert.deepEqual(
+    create(question, lookup()).wrong(
+      'Emitió 14 comprobantes: 8 vigentes de ingreso, 5 cancelados y 1 recibo de pago.',
+    ).length > 0,
+    true,
+  );
+});
+
+test('right breakdowns go out in any order, nested, in bullets, or with something left to say', () => {
+  for (const text of [
+    C3.replace('9 ingresos (8', '10 ingresos (9'),
+    'Emitió 14 comprobantes: 9 facturas vigentes, 1 cancelada, 3 notas de crédito y 1 complemento.',
+    'Emitió 14 comprobantes: 10 de ingreso, 9 vigentes y 1 cancelado, 3 notas de crédito y 1 recibo de pago.',
+    'Emitió 14 comprobantes: 10 de ingreso, 3 notas de crédito y 1 recibo de pago; 13 vigentes y 1 cancelado.',
+    'Emitió 14 comprobantes: 13 vigentes y 1 cancelado.',
+    'Emitió 14 comprobantes:\n- 10 de ingreso: 8 en pesos vigentes, 1 en dólares y 1 cancelado\n- 3 notas de crédito\n- 1 recibo de pago',
+    'Hay 14 comprobantes: 10 de ingreso y 3 notas de crédito. Además, 1 recibo de pago.',
+    'Hay 14 comprobantes: 10 de ingreso y 3 notas de crédito, además de 1 recibo de pago.',
+    'Hay 14 comprobantes, incluidos 9 vigentes de ingreso y 3 notas de crédito.',
+    'Hay 14 comprobantes, entre ellos: 9 facturas vigentes y 3 notas de crédito.',
+    '10 comprobantes de ingreso (uno cancelado) y 3 notas de crédito.',
+    'Son 9 facturas vigentes: 8 en pesos y 1 en dólares.',
+    '8 comprobantes vigentes menos 3 notas de crédito.',
+  ])
+    assert.deepEqual(create(question, lookup()).wrong(text), [], text);
+  const stream = create(question, lookup());
+  for (const word of C3.replace('9 ingresos (8', '10 ingresos (9').split(/(?<= )/))
+    assert.equal(stream.previews('good', word), true, word);
+  const bad = create(question, lookup());
+  assert.ok(!C3.split(/(?<= )/).every((word) => bad.previews('bad', word)) || bad.wrong(C3).length);
 });

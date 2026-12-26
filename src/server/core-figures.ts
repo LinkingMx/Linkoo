@@ -3,6 +3,7 @@ import { MessageRejectedError } from '../ports/agent.ts';
 import { presentationText, type Presentation } from '../shared/presentation.ts';
 import { questionWithChoices, type AnswerChoices } from '../shared/answer-choices.ts';
 import { t } from '../shared/i18n.ts';
+import { jsonObjects } from './json-objects.ts';
 import { createReadFigures } from './read-figures.ts';
 
 export interface CoreAccess {
@@ -193,6 +194,8 @@ export async function createCoreGuard(options: {
   let earlier: CoreAccess | undefined;
   let told = false;
   const warned = new Set<string>();
+  /** Connections whose accounting system did not answer in time in this turn. */
+  const late = new Set<string>();
   const drafts = new Map<string, string>();
   const refresh = async () => {
     now = (
@@ -244,19 +247,36 @@ export async function createCoreGuard(options: {
     refresh,
     hear,
     ask(text?: string | null) {
+      late.clear();
       hear(text);
       figures.ask(text ?? '');
     },
     learn: figures.learn,
     picture: figures.picture,
     onRead: figures.read,
+    /** The accounting system took all the time Core gives it: another try in this turn waits as long for nothing. */
+    answered(action: string, args: unknown, result: unknown) {
+      const { connectionId } = (args ?? {}) as { connectionId?: unknown };
+      if (action !== 'CONNECTED_MCP_CALL' || typeof connectionId !== 'string') return;
+      const text = JSON.stringify(result) ?? '';
+      if (!text.includes('tiempo_agotado')) return;
+      for (const { estado, motivo } of jsonObjects(text))
+        if (estado === 'no_disponible' && motivo === 'tiempo_agotado') late.add(connectionId);
+    },
     /** Core already answered, and the person has waited enough: what is still missing is said, not searched for. */
     enough(askedAt: number, action: string, args: unknown) {
       const { tool, connectionId } = (args ?? {}) as { tool?: unknown; connectionId?: unknown };
+      const looks =
+        action === 'CONNECTED_MCP_CALL' && !/^(?:accion|enlace)_|_proponer$/.test(String(tool));
+      if (looks && late.has(connectionId as string))
+        throw Object.assign(
+          new Error(
+            'Not run: the accounting system behind this connection just ran out of time, and it would again. Do not look anything else up there for this answer: reply now that the figure could not be obtained because the system took too long, give no amount for it, keep what was already read, and offer to try again later.',
+          ),
+          { notRun: true },
+        );
       if (now?.type !== 'core_read' || Date.now() - askedAt < lookupsMs) return;
-      if (action !== 'CONNECTED_MCP_CALL' || JSON.parse(now.detail).connectionId !== connectionId)
-        return;
-      if (/^(?:accion|enlace)_|_proponer$/.test(String(tool))) return;
+      if (!looks || JSON.parse(now.detail).connectionId !== connectionId) return;
       throw Object.assign(
         new Error(
           `Not run: the person has been waiting for ${lookupsMs / 1000} seconds. Do not look anything else up in ${now.name} for this answer: reply now with what was already read, and say what is missing.`,

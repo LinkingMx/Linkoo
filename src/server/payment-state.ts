@@ -8,6 +8,8 @@ import { misplaced } from './receipt-figures.ts';
 interface Receipt {
   folio: string;
   issued: boolean;
+  /** The invoices a payment complement pays. */
+  pays: string[];
   note: boolean;
   total?: string;
   unknown: boolean;
@@ -181,7 +183,7 @@ const elliptic = new RegExp(
   'iu',
 );
 const itself =
-  /(?<!\p{L})(?:la|lo)\s+(?:ha|han|pag|liquid|cobr|(?:marca|registra|señala|clasifica|cataloga|reporta|considera|da)n?(?!\p{L}))/iu;
+  /(?<!\p{L})(?:la|lo)\s+(?:ha|han|(?:pag|liquid|cobr)(?!ad[oa]s?(?!\p{L}))|(?:marca|registra|señala|clasifica|cataloga|reporta|considera|da)n?(?!\p{L}))/iu;
 const reported =
   /(?<!\p{L})(?:si|que)\s+(?:ya\s+|aún\s+|todavía\s+|no\s+)*(?:est[áaeé]n?|sig[ua][ea]?n?|fue|quedó)(?!\p{L})/iu;
 const others =
@@ -204,6 +206,11 @@ const stands =
   /\$\s?\d|(?<!\p{L})(?:es|son|está|están|hay|fue|tiene|emitid[oa]|vigente|resta|descuenta|incluye|suma|le debe|no \p{L}+|is|has|was)(?!\p{L})/iu;
 const filler =
   /[\s*_,;:·(-]|(?<!\p{L})(?:las?|el|los|y|e|and|the|facturas?|notas?|comprobantes?|invoices?|de crédito|tanto|como)(?!\p{L})/giu;
+/** What a list of receipts has besides their folios. */
+const listed = new RegExp(
+  `${filler.source}|(?<!\\p{L})(?:ni|o|u|or|nor|esas|estas|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|complementos?|\\d{1,3})(?!\\p{L})`,
+  'giu',
+);
 
 const dangling = /(?:si|que|whether|if|that)$/iu;
 const finite =
@@ -263,23 +270,36 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
         .map((receipt) => receipt.folio),
     ),
   ];
+  /** The receipt a text is about: the only one it names, or the complement that pays all the others. */
+  const mainOf = (folios: string[]) => {
+    if (folios.length < 2) return folios[0];
+    const complements = folios.filter((folio) => {
+      const same = known().filter((receipt) => receipt.folio === folio);
+      return (
+        same.length === 1 &&
+        folios.every((other) => other === folio || same[0]!.pays.includes(other))
+      );
+    });
+    return complements.length === 1 ? complements[0] : undefined;
+  };
   const subject = () => {
     const direct = named(asked);
     if (direct.length || foreign.test(asked)) return direct;
     return pointing.test(asked) && memory.last.length === 1 ? memory.last : [];
   };
 
+  const unnamed = (clause: string) =>
+    known().reduce((rest, { names }) => rest.replace(names, ''), clause);
   const split = (sentence: string) => {
     const parts: string[] = [];
     let joined = '';
     for (const clause of clauses(sentence)) {
       const folios = named(plain(clause));
-      const rest = folios.length
-        ? known().reduce((text, { names }) => text.replace(names, ''), plain(clause))
-        : clause;
+      const rest = folios.length ? unnamed(plain(clause)) : clause;
       if (folios.length && !rest.replace(filler, '')) {
         const before = parts.at(-1);
-        if (!joined && before && claims.test(plain(before))) parts[parts.length - 1] += clause;
+        if (!joined && before && !clause.startsWith(';') && claims.test(plain(before)))
+          parts[parts.length - 1] += clause;
         else joined += clause;
         continue;
       }
@@ -331,6 +351,8 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
               : [];
           const unknown = about.filter(doubtful);
           const { claim, hedge: covered } = asserted(clause, (before, words) => {
+            // «no se sabe si F-104, F-105 y las tres notas están pagados»: one doubt, for the whole list.
+            if (waiting && !unnamed(before).replace(listed, '')) return true;
             const link = /^[\s,;(·—]*(ni|o|or|nor)?\s*(?:como|por|que|as|that)?\s*$/iu.exec(before);
             return doubt && Boolean(link && (link[1] || waiting || !finite.test(words)));
           });
@@ -343,13 +365,7 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
             !known().some(({ folio, total }) => about.includes(folio) && told.includes(total!));
           if (claim || covered || hedged.test(clause)) {
             doubt = hedge || (!claim && hedged.test(clause));
-            waiting =
-              !claim &&
-              dangling.test(
-                known()
-                  .reduce((rest, { names }) => rest.replace(names, ''), clause)
-                  .replace(filler, ''),
-              );
+            waiting = !claim && dangling.test(unnamed(clause).replace(filler, ''));
           }
           const said = Boolean(claim) && !hedge && !apart;
           if (said && !folios.length && !unknown.length && /:[\s*_]*$/.test(plain(raw)))
@@ -544,7 +560,11 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
       const text = plain(question);
       if (named(text).length || foreign.test(text)) return;
       const folios = named(plain(answer));
-      return folios.length === 1 ? folios[0] : undefined;
+      const main = mainOf(folios);
+      if (!main || folios.length === 1 || !/(?<!\p{L})(?:factura|invoice)/iu.test(text))
+        return main;
+      // «Esa factura», after a complement and the only one it pays.
+      return folios.length === 2 ? folios.find((folio) => folio !== main) : undefined;
     },
     strays,
     picture() {
@@ -570,6 +590,9 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
           figures: new Set(figuresOf(item)),
           issued: direccion === 'emitidos',
           note: tipo === 'egreso',
+          pays: objects(item.pagos)
+            .flatMap(({ facturas }) => objects(facturas))
+            .map(({ serie_folio }) => String(serie_folio)),
           ...(typeof item.total === 'string' ? { total: item.total } : {}),
           unknown:
             estado === 'vigente' &&
@@ -639,7 +662,8 @@ export function createPaymentStates({ threadId }: { threadId: string }) {
         );
       }
       const mentioned = named(plain(full));
-      if (mentioned.length) memory.last = mentioned;
+      const main = mainOf(mentioned);
+      if (mentioned.length) memory.last = main ? [main] : mentioned;
       return folios.length ? { text: clean(full) } : { text, presentation };
     },
   };

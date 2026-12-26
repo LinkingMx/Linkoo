@@ -2,7 +2,8 @@ import { lightestEffort, type ModelSelection } from '../src/shared/models.ts';
 import type { Context, UserMessage } from '@earendil-works/pi-ai';
 import { ModelAuthError, type ModelAccess } from '../src/ports/models.ts';
 import { createPiModelBackend, createPiModelRuntime } from '../src/providers/pi/models.ts';
-import { presentationSchema, type Presentation } from '../src/shared/presentation.ts';
+import { noteLimit, presentationSchema, type Presentation } from '../src/shared/presentation.ts';
+import { normalizePresentationInput } from '../src/runtime/tools.ts';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
@@ -105,6 +106,20 @@ function smallContextAccess(
     },
   };
 }
+
+test('the footnote of a card fits whole or ends where a sentence does', () => {
+  const noted = (note: string) =>
+    (normalizePresentationInput({ version: 1, type: 'facts', note }) as { note: string }).note;
+  const laboratory =
+    'El estado de pago es el registrado en Linkoo ERP al consultar; no se sabe con certeza si F-104, F-105, F-106 ni las notas de crédito están pagados o siguen pendientes. Se puede revisar en Linkoo ERP, en Facturación > Comprobantes, columna Pago.';
+  assert.ok(laboratory.length > 220);
+  assert.equal(noted(laboratory), laboratory);
+  const long = `${laboratory} ${'Otra frase completa de la nota. '.repeat(20)}`;
+  const cut = noted(long);
+  assert.ok(cut.length <= noteLimit && cut.length > noteLimit - 40);
+  assert.ok(long.startsWith(cut) && cut.endsWith('nota.'));
+  assert.match(noted('sin punto '.repeat(90)), /(?:sin|punto)…$/);
+});
 
 test('models and routers complete tool discovery inside the endpoint context', async (t) => {
   const { createSkillLibrary } = await import('../src/providers/pi/skills.ts');
@@ -4508,7 +4523,7 @@ test('send_message validates structured visuals and delivers each distinct prese
     });
     assert.equal(replies.length, 0);
     assert.equal(result.presentation?.type, 'items');
-    assert.equal(result.presentation?.note?.length, 220);
+    assert.equal(result.presentation?.note?.length, 250);
     if (result.presentation?.type === 'items') {
       assert.deepEqual(result.presentation.items[0]?.status, { label: 'Overdue', tone: 'failed' });
       assert.equal(result.presentation.items[0]?.url, undefined);

@@ -238,7 +238,7 @@ Ejecutado con pruebas y modelo simulado por Laura. Instalado por Santi en el Nod
 - **Costo:** Core espera al ERP hasta 12 segundos. Una consulta que tarde entre 9.5 y 12 ya no llega, y se dice que no se pudo obtener. El paquete 14 de Core baja esa espera a 9 segundos (en laboratorio, sin instalar en el Nod).
 
 ## Respuestas devueltas sin razón, conteos y espera de Core (paquete 22, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+Ejecutado con pruebas por Laura. Validado por Santi en laboratorio con modelo real: 4 de 5 metas; el conteo falló 1 de 5 y se corrige en el paquete 23. Instalado en el Nod el 25-dic-2026, según el informe de Santi; Core sigue sin conectarse ahí y la reversa no se ensayó.
 
 - **Una operación entre comprobantes** (`src/server/receipt-figures.ts`): «es mayor, por $5,800.00» se devolvía por la coma. Ya se acepta con coma, punto y coma, dos puntos, guion o paréntesis, y con «diferencia», «ventaja», «supera» o «rebasa». Sigue la condición: las dos partes escritas en la misma respuesta y la cuenta exacta.
 - **Pagos de un complemento** (`src/server/payment-state.ts`): lo que un complemento dice de una factura cuenta como importe de esa factura.
@@ -250,3 +250,15 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Core congelado** (`src/server/discovered-connections.ts`): la pregunta por el enlace espera 2.5 segundos en lugar de 4 y, si no contesta, la consulta espera 2 en lugar de 4. Medido con un servidor que acepta y no contesta y un modelo simulado de 1 y 3 segundos por paso: 6.7 y 10.7 segundos, contra 10.2 a 10.6 y 14.2 con el paquete 21. El resto del tiempo es del modelo.
 - **Costo:** si Core está vivo pero tarda más de 2.5 segundos en decir el estado del enlace, la consulta que sigue solo tiene 2 segundos y puede decirse que no se pudo obtener. Si el enlace sí contesta, la consulta conserva sus 9.5 segundos.
 - **Sin cubrir:** el tope de consultas no corta un borrador lento.
+
+## Cuentas que suman, sentido de la deuda y sistema contable lento (paquete 23, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+
+- **Las partes suman el total** (`src/server/receipt-counts.ts`): «14 comprobantes: 9 ingresos, 3 notas de crédito y 1 recibo de pago» suma 13 y vuelve al modelo. También se compara cada parte por tipo, estado y moneda con lo consultado. Antes cada número se revisaba solo y pasaba si coincidía con algún grupo: 9 eran los ingresos vigentes.
+- **Quién le debe a quién** (`src/server/debt-direction.ts`): lo decide el sentido que Core declara en el saldo, no el modelo. Una frase o el nombre de un dato en una tarjeta que lo invierte se escribe al derecho con la misma cifra, sin gastar otra vuelta al modelo. Aplica a texto, tarjeta y audio.
+- **Sistema contable agotado** (`src/server/core-figures.ts`): cuando Core contesta «tiempo agotado», en ese turno no se le hace otra consulta. El modelo recibe la orden de decir que no obtuvo la cifra. El turno siguiente vuelve a consultar. No aplica a enlaces ni a propuestas.
+- **Un mes llevado al año** (`src/server/read-figures.ts`): se acepta por 12 exacto si el texto dice «anual», «al año» o «doce meses», aunque el 12 no esté escrito.
+- **Complemento como tema** (`src/server/payment-state.ts`): si la respuesta nombra un complemento y las facturas que paga, la pregunta siguiente se refiere al complemento. «Esa factura» se refiere a la factura cuando es una sola.
+- **Nota al pie de una tarjeta** (`src/shared/presentation.ts`, `src/runtime/tools.ts`): hasta 600 caracteres en lugar de 220. Si aun así no cabe, termina donde termina una frase.
+- **Sin cubrir:** frases de deuda en inglés, «acreedor» o «deudor», cifras redondeadas y cifras de turnos anteriores. Un desglose incompleto o introducido por «de los cuales» no se suma. El primer borrador sigue sin tope de tiempo.
+- **Pendiente de decidir:** en una factura con complemento informado y sin aplicar, el ERP muestra el saldo en libros y Core dice «no se sabe». Propuesta sin construir: que los dos digan el saldo en libros y el importe informado sin aplicar.
