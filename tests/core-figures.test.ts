@@ -17,7 +17,7 @@ import { fakeComputer, fakeWorkspace } from './runtime-fixtures.ts';
 
 type Step =
   | string
-  | { tool: string }
+  | { tool: string; input?: ToolCall['arguments'] }
   | { name: string; arguments: ToolCall['arguments'] }
   | { say: string; intent?: 'update' | 'final' }
   | { stall: true }
@@ -136,7 +136,7 @@ test(
                               name: 'apps',
                               arguments: {
                                 action: 'CONNECTED_MCP_CALL',
-                                args: { ...core, tool: step.tool, input: {} },
+                                args: { ...core, tool: step.tool, input: step.input ?? {} },
                               },
                             }),
                     },
@@ -214,6 +214,30 @@ test(
                   },
                 ],
               };
+            if (tool === 'reporte_consultar')
+              return {
+                content: [
+                  {
+                    type: 'text',
+                    text: JSON.stringify({
+                      solicitud_id: 'synthetic',
+                      estado: 'ok',
+                      alcance: {
+                        razon_social: { id: 1, nombre: 'Empresa A' },
+                        periodo: { desde: '2026-11-01', hasta: '2026-11-30' },
+                        fuente: 'Linkoo ERP · Reporte ventas_por_mes',
+                        consultado_en: '2026-12-26T10:05:00-06:00',
+                      },
+                      datos: {
+                        reporte: 'ventas_por_mes',
+                        columnas: ['mes', 'importe'],
+                        totales: [['TOTAL', '43250.10']],
+                        renglones: [['2026-11', '43250.10']],
+                      },
+                    }),
+                  },
+                ],
+              };
             if (tool === 'comprobantes_buscar')
               return {
                 content: [
@@ -281,10 +305,14 @@ test(
         ],
       );
       await grantVault.put(core.connectionId, 'synthetic-token');
+      let reviewed = 0;
       const trust = createTrust({
         pool: db.pool,
         ownerId,
-        review: async () => ({ run: true, source: 'message:0' }),
+        review: async () => {
+          reviewed++;
+          return { run: true, source: 'message:0' };
+        },
       });
       await thread.startThreadWorkers({
         runTurn: runtime.runTurn,
@@ -362,6 +390,45 @@ test(
           const later = await ask('Thanks, what can you do for me?', ['I can help with mail.']);
           assert.deepEqual(later.replies, ['I can help with mail.']);
         });
+
+      await t.test(
+        'a saved report is cited by code, and an unread figure still stops',
+        async () => {
+          await fresh();
+          const cited =
+            'Fuente: reporte `ventas_por_mes`, Empresa A, 01/11/2026 a 30/11/2026, consultado 26/12/2026 10:05.';
+          const good = await ask('¿Cuánto vendí en noviembre?', [
+            { tool: 'reporte_consultar' },
+            'Vendiste $43,250.10 en noviembre.',
+          ]);
+          assert.deepEqual(good.replies, [`Vendiste $43,250.10 en noviembre.\n\n${cited}`]);
+          const bad = await ask('¿Y en total?', [
+            { tool: 'reporte_consultar' },
+            'Vendiste $99,111.22 en total.',
+            'Vendiste $99,111.22 en total.',
+            'Vendiste $99,111.22 en total.',
+          ]);
+          assert.doesNotMatch(bad.replies.join(), /99,111/);
+        },
+      );
+
+      await t.test('counting a missing report asks no one', async () => {
+        await fresh();
+        reviewed = 0;
+        const asked = { tema: 'nomina', medida: 'promedio', tipo_de_periodo: 'mes' };
+        await ask('¿Cuál es el promedio?', [
+          { tool: 'reporte_faltante_anotar', input: asked },
+          'Ningún reporte guardado lo contesta todavía.',
+        ]);
+        assert.equal(reviewed, 0);
+        assert.deepEqual(cards, []);
+        assert.ok(calls.includes('reporte_faltante_anotar'));
+        await ask('¿Y otra cosa?', [
+          { tool: 'reporte_faltante_anotar', input: { ...asked, tema: 'el sueldo de Juan' } },
+          'Ningún reporte guardado lo contesta todavía.',
+        ]);
+        assert.equal(reviewed, 1);
+      });
 
       await t.test('delegacion_revocada: Core denies and the model quotes the past', async () => {
         await fresh();

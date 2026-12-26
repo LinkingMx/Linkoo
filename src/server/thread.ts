@@ -51,6 +51,7 @@ import { createCoreTotals } from './core-totals.ts';
 import { createDebtDirection } from './debt-direction.ts';
 import { createPaymentStates } from './payment-state.ts';
 import { createReceiptCounts } from './receipt-counts.ts';
+import { createReportSources } from './report-sources.ts';
 import { createCardLanguage } from './card-language.ts';
 import { createWrittenSources, spokenAddresses } from './written-sources.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
@@ -2588,6 +2589,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   const totals = createCoreTotals();
   const counts = createReceiptCounts();
   const debts = createDebtDirection();
+  const reported = createReportSources({
+    compare: process.env.LINKOO_COMPARE_SOURCES !== 'off',
+  });
   const language = createCardLanguage();
   let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
@@ -2605,6 +2609,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     ({ text, presentation } = counts.review(text, presentation, { retry }));
     ({ text, presentation } = debts.review(text, presentation));
     ({ text, presentation } = totals.review(text, presentation));
+    ({ text, presentation } = reported.review(text, presentation));
     if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
     if (retry) language.review(text, presentation);
     const postedFor = sourceMessageId;
@@ -3088,6 +3093,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
         totals.read(tool, text);
         counts.read(tool, text);
         debts.read(tool, text);
+        reported.read(tool, params, text);
         sources.read(tool, params, text);
       },
       workspacePath,
@@ -3117,6 +3123,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
             states.previews(streamId, text) &&
             counts.previews(streamId, text) &&
             debts.previews(streamId, text) &&
+            reported.previews(streamId, text) &&
             sources.previews(streamId, text)
           )
         )
@@ -3335,6 +3342,10 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           throw new Error(
             `Not recorded: the lookups of this turn do not count ${miscounted.join(', ')}. Correct the number of receipts.`,
           );
+        if (reported.disputes(text))
+          throw new Error(
+            'Not recorded: a saved report and the lookup of its own that answers the same do not agree on this figure. Say that two sources do not agree and that no figure is given until it is checked.',
+          );
         explicitAudio = true;
         const spoken = sources.clean(totals.speak(totals.clean(debts.clean(text))));
         const audio = await fenced(() => dependencies.speech.synthesize(spoken, signal))();
@@ -3401,9 +3412,12 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
       const counted = counts.review(stated.text, stated.presentation);
       const directed = debts.review(counted.text, counted.presentation);
       const completed = totals.review(directed.text, directed.presentation);
-      const kept = sources.review(completed.text, completed.presentation, {
+      const cited = reported.review(completed.text, completed.presentation);
+      const kept = sources.review(cited.text, cited.presentation, {
         choices:
-          reviewed.blocked || stated.blocked || counted.blocked ? undefined : result.answerChoices,
+          reviewed.blocked || stated.blocked || counted.blocked || cited.blocked
+            ? undefined
+            : result.answerChoices,
       });
       result.message = kept.text;
       result.presentation = kept.presentation;
@@ -3419,7 +3433,9 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
           states.strays(result.completed).length ||
           counts.wrong(result.completed).length
           ? (replies.at(-1)?.text ?? '')
-          : sources.clean(totals.clean(debts.clean(states.clean(result.completed)))),
+          : sources.clean(
+              totals.clean(debts.clean(states.clean(reported.clean(result.completed)))),
+            ),
         finishMessageId,
       );
     else if (taskContext && result.status === 'succeeded' && finishMessageId)

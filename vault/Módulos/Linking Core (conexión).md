@@ -282,3 +282,14 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Sin cubrir en las notas:** frases muy cortas («Current receipts only»), títulos, etiquetas y celdas. Ahí solo queda la instrucción al modelo.
 - **El día de la persona** (`src/shared/date-locale.ts`, `src/runtime/time-context.ts`, `src/runtime/prompt.ts`): «hoy», las horas de los mensajes anteriores y las de tareas van en la zona guardada de la persona. Si no hay, en `America/Mexico_City`. Antes el modelo recibía la hora UTC, y desde las 18:00 de México decía el día siguiente. Aplica también a memoria, historial, límites de gasto, reportes, horas de silencio y primer resumen.
 - **Costo:** quien no tenga zona guardada y viva fuera del centro de México verá la hora de México hasta que guarde la suya.
+
+## Reportes guardados y biblioteca legal (paquete 27, 2026-12-26)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Necesita el paquete 16 de Core, que está apagado fuera de laboratorio.
+
+- **Orden de las fuentes** (`src/runtime/prompt.ts`): primero la consulta propia, luego un reporte guardado y luego la biblioteca legal. El conocimiento general del modelo solo explica conceptos: nunca da una cifra ni una regla fiscal como cierta. Es una instrucción al modelo, no un freno.
+- **La fuente la escribe el servidor** (`src/server/report-sources.ts`): si la respuesta usa una cifra de un reporte leído en ese turno, se agrega un renglón con el reporte, la razón social, el periodo y la hora de la consulta. Si cita un artículo que se leyó, se agrega la ley, el artículo y la última reforma. No se repite si la respuesta ya lo dice.
+- **Dos fuentes que no coinciden:** si en el turno se leyeron un reporte y la consulta propia que contesta lo mismo, y difieren por más de un centavo, no sale ninguna de las dos cifras. La respuesta nombra las dos fuentes. En el registro queda `report_sources_differ` con el nombre del reporte, sin importes ni empresa.
+- **Qué se compara:** cargos y abonos de la balanza, y el total por cobrar y por pagar. No se compara una consulta filtrada, con cierre anual o que avisa que deja algo fuera.
+- **Interruptor:** `LINKOO_COMPARE_SOURCES=off` apaga la comparación; sin valor está encendida. La fuente no se apaga.
+- **Pregunta sin reporte** (`src/server/trust.ts`): `reporte_faltante_anotar` se manda sin pedir confirmación solo si lleva las tres palabras de listas cerradas y nada más. Si la persona tiene reglas propias, esas mandan.
+- **Sin cubrir:** el IVA del mes y los resultados no se comparan. Un artículo citado sin haberse leído no se detiene. Un conteo chico solo lleva fuente cuando se leyó un solo reporte. Los importes que trae el texto de una ley cuentan como leídos.
