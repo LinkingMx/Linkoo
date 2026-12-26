@@ -293,3 +293,11 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Interruptor:** `LINKOO_COMPARE_SOURCES=off` apaga la comparación; sin valor está encendida. La fuente no se apaga.
 - **Pregunta sin reporte** (`src/server/trust.ts`): `reporte_faltante_anotar` se manda sin pedir confirmación solo si lleva las tres palabras de listas cerradas y nada más. Si la persona tiene reglas propias, esas mandan.
 - **Sin cubrir:** el IVA del mes y los resultados no se comparan. Un artículo citado sin haberse leído no se detiene. Un conteo chico solo lleva fuente cuando se leyó un solo reporte. Los importes que trae el texto de una ley cuentan como leídos.
+
+## Desglose con todos sus grupos (paquete 26, 2026-12-26)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real. Va encima del paquete 27.
+
+- **Desglose incompleto** (`src/server/receipt-counts.ts`): si la respuesta da el total de comprobantes de la consulta, cuenta por lo menos dos tipos y no nombra otro que sí existe, vuelve una vez con el nombre de lo que falta. La segunda vez sale como esté, porque sus números son correctos.
+- **Si solo llegaron los totales:** el servidor no sabe qué son los comprobantes que las sumas no cuentan. El aviso pide decir cuántos son y que la consulta no los distingue.
+- **No vuelve** si la persona preguntó por un tipo o puso una condición, si hubo más de una consulta de comprobantes, si hay una imagen o si la respuesta dice que es una parte («incluye», «otros», «el resto»).
+- **La corrección que nadie vio:** el aviso ya pedía no mencionar la revisión desde el paquete 22, y aun así una respuesta empezó con «Corrección a los conteos». Ahora dice que la persona no vio el borrador y que se escriba como primera respuesta. Es una instrucción al modelo, no un freno.

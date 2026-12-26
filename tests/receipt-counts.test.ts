@@ -321,3 +321,83 @@ test('right breakdowns go out in any order, nested, in bullets, or with somethin
   const bad = create(question, lookup());
   assert.ok(!C3.split(/(?<= )/).every((word) => bad.previews('bad', word)) || bad.wrong(C3).length);
 });
+
+/** C1 of the laboratory of December 25, 2026: right numbers, and the payment receipt is not named. */
+const C1 = `Consulté los comprobantes emitidos de **Empresa A de laboratorio** de noviembre de 2026 (Linkoo ERP, consultado el 25/12/2026 19:06, UTC-6).
+
+- **Ingreso vigentes en MXN:** $110,040.50 (8 comprobantes), lo que la empresa les cobra a sus clientes.
+- **Notas de crédito vigentes en MXN:** $10,500.25 (3), otorgadas por la empresa a sus clientes.
+- **Neto en MXN:** $99,540.25.
+- **Ingreso vigentes en USD:** 1,000.00 USD (1 comprobante), sin notas de crédito.
+
+En total hay 14 comprobantes en el mes, 13 vigentes y 1 cancelado.
+
+Tampoco indica si están pagados, así que no se sabe su estado de pago.`;
+const C4 =
+  'En noviembre de 2026, **Empresa A de laboratorio** tiene 14 comprobantes emitidos. Los de ingreso vigentes en MXN suman **$110,040.50** (8 comprobantes); las notas de crédito vigentes restan **$10,500.25** (3), así que quedan **$99,540.25**. Hay además 1 ingreso vigente en USD por **1,000.00 USD**, sin notas de crédito.';
+const sentBack = (
+  text: string,
+  { asked = question, readings = [lookup()] }: { asked?: string; readings?: string[] } = {},
+) => {
+  const counts = create(asked, ...readings);
+  try {
+    counts.review(text, undefined, { retry: true });
+    return '';
+  } catch (error) {
+    assert.ok(error instanceof MessageRejectedError && error.reason === 'receipt_count');
+    // Once at most: the same text goes out the second time, whole.
+    assert.deepEqual(counts.review(text, undefined, { retry: true }), {
+      text,
+      presentation: undefined,
+    });
+    return error.message;
+  }
+};
+
+test('a breakdown that leaves a group out goes back once, and then goes out as it is', () => {
+  assert.match(sentBack(C1), /leaves out 1 de pago\. .*3 de egreso; 1 de pago/);
+  assert.match(sentBack(C4), /leaves out 1 de pago, 1 cancelado\./);
+  const totals = lookup([], {});
+  assert.match(sentBack(C1, { readings: [totals] }), /leaves out 1 that the totals count neither/);
+  assert.match(sentBack(C4, { readings: [totals] }), /leaves out 2 that the totals count neither/);
+  // Its numbers are right: without a way back it is not touched, and it is not recorded as wrong.
+  const last = create(question, lookup());
+  assert.equal(last.review(C1).text, C1);
+  assert.deepEqual(last.wrong(C1), []);
+});
+
+test('a breakdown with every group, or that does not claim to be whole, is not sent back', () => {
+  for (const text of [
+    `${C1}\n\n- **Pago:** 1 complemento de pago, sin importe.`,
+    C1.replace('Tampoco', 'Además hay 1 recibo de pago. Tampoco'),
+    C1.replace('Tampoco', 'El CP-1 no lleva importe. Tampoco'),
+    C1.replace('Tampoco', 'El resto no lleva importe. Tampoco'),
+    right,
+    'Emitió 14 comprobantes: 13 vigentes y 1 cancelado.',
+    'Emitió 14 comprobantes en noviembre de 2026.\n\n- Ingreso: 10\n- Notas de crédito: 3\n- Pago: 1',
+    'Son 14 comprobantes. Los importes de ingreso vigentes suman $110,040.50 MXN sin restar notas de crédito.',
+    'Hay 8 facturas de ingreso vigentes en pesos y 3 notas de crédito.',
+  ])
+    assert.equal(sentBack(text), '', text);
+  assert.equal(
+    sentBack(C1, { asked: '¿Cuánto suman las notas de crédito que emitimos en noviembre?' }),
+    '',
+  );
+  assert.equal(sentBack(C1, { readings: [] }), '');
+  assert.equal(sentBack(`${C1} Hay 1 comprobante de pago.`, { readings: [lookup([], {})] }), '');
+});
+
+test('what is sent back asks for a first answer, not for a correction, and one return is not two', () => {
+  const counts = create(question, lookup());
+  assert.throws(
+    () => counts.review(Q07, undefined, { retry: true }),
+    /never saw that draft: write this as your first answer, without «corrección»/,
+  );
+  assert.equal(counts.review(C1, undefined, { retry: true }).text, C1);
+  assert.match(sentBack(C1), /never saw that draft/);
+
+  const other = create(question, lookup());
+  assert.throws(() => other.review(C1, undefined, { retry: true }), /leaves out/);
+  assert.throws(() => other.review(Q07, undefined, { retry: true }), /do not count/);
+  assert.equal(other.review(Q07, undefined, { retry: true }).blocked, true);
+});

@@ -37,6 +37,9 @@ interface Claim {
   exact: boolean;
 }
 
+/** «Corrección a los conteos…» opened an answer whose first draft nobody saw. */
+const unseen =
+  'The person never saw that draft: write this as your first answer, without «corrección», «corrijo» or any word about a check, a review or an earlier version.';
 const maxQueries = 20;
 const isCount = (value: unknown): value is number =>
   Number.isSafeInteger(value) && Number(value) >= 0;
@@ -55,6 +58,20 @@ const spelled =
   'dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis diecisiete dieciocho diecinueve veinte'.split(
     ' ',
   );
+/** How an answer names each kind of receipt; «estado de pago» and «método de pago» name none. */
+const naming: Array<[string, RegExp]> = [
+  ['ingreso', /(?<!\p{L})(?:ingresos?|facturas?)(?!\p{L})/u],
+  ['egreso', /(?<!\p{L})(?:egresos?|notas? de credito)(?!\p{L})/u],
+  [
+    'pago',
+    /complementos?(?!\p{L})|(?:recibos?|comprobantes?|cfdis?|tipo) (?:de )?pagos?(?!\p{L})|(?:^|[-•|:,(\n] ?|(?<!\p{L})(?:\d+|una?|y) (?:de )?)pagos?(?!\p{L})/u,
+  ],
+  ['traslado', /(?<!\p{L})(?:traslados?|cartas? porte)(?!\p{L})/u],
+  ['nomina', /(?<!\p{L})nominas?(?!\p{L})/u],
+];
+/** Says that what it tells apart is not all of it. */
+const unfinished =
+  /inclu[iy]|entre (?:ell|l)[ao]s|(?<!\p{L})(?:otr[oa]s?|demas|resto|restantes?)(?!\p{L})/u;
 const months =
   'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(
     ' ',
@@ -419,6 +436,8 @@ export function createReceiptCounts() {
   let narrowed = false;
   let pictured = false;
   let warned = false;
+  let completed = false;
+  let asked = '';
 
   const learn = (value: unknown): void => {
     if (!value || typeof value !== 'object') return;
@@ -534,6 +553,71 @@ export function createReceiptCounts() {
       ? `; de ingreso vigentes: ${[...inForce].map(([name, count]) => `${count} en ${name}`).join(', ')}`
       : '';
   };
+  /** What an answer leaves out when it gives the whole of a lookup and counts only some of its kinds. */
+  const unnamed = (text: string): string | undefined => {
+    const [query, another] = queries.values();
+    if (!query || another || pictured || narrowed) return;
+    // Who asks for one kind is not asking for the others.
+    if (naming.slice(1).some(([, name]) => name.test(asked)) || /ingreso/.test(asked)) return;
+    const spoken = fold(text);
+    const whole = claimsOf(text, new Set(query.names)).some(
+      ({ count, traits }) =>
+        count === query.total && !traits.tipo && !traits.estado && !traits.moneda,
+    );
+    if (!whole || unfinished.test(spoken)) return;
+    const receipts = [...query.receipts.values()];
+    const listed = complete(query);
+    const of = (traits: Traits) => receipts.filter((item) => matches(item, traits)).length;
+    const lines = spoken.split(/\n|(?<=\p{L}{2}[.!?)]|\d[.!?])\s+|;\s/u).map((line) => ({
+      line,
+      counts: new Set(
+        [...line.matchAll(new RegExp(number, 'gu'))].map(({ groups }) =>
+          spokenCount(groups!.count!),
+        ),
+      ),
+    }));
+    const counted = naming.filter(([tipo, name]) => {
+      const sizes = listed ? [{ tipo }, { tipo, estado: 'vigente' }].map(of) : [];
+      for (const sum of query.sums) if (sum.tipo === tipo) sizes.push(sum.count);
+      return lines.some(
+        ({ line, counts }) => name.test(line) && sizes.some((size) => size && counts.has(size)),
+      );
+    });
+    if (counted.length < 2) return;
+    const kindless = naming.filter(([, name]) => !name.test(spoken)).map(([tipo]) => tipo);
+    const cancelled = /cancelad/.test(spoken);
+    if (listed) {
+      const shown = (tipo: string) =>
+        receipts.some(
+          (item) =>
+            item.tipo === tipo &&
+            typeof item.serie_folio === 'string' &&
+            text.includes(item.serie_folio),
+        );
+      const missing = kindless
+        .filter((tipo) => of({ tipo }) && !shown(tipo))
+        .map((tipo) => `${of({ tipo })} de ${tipo}`);
+      // «10 de ingreso» already has the cancelled one inside.
+      const lost = naming.reduce((sum, [tipo, name]) => {
+        const off = of({ tipo, estado: 'cancelado' });
+        const said = lines.some(({ line, counts }) => name.test(line) && counts.has(of({ tipo })));
+        return off && !said && !kindless.includes(tipo) ? sum + off : sum;
+      }, 0);
+      if (lost && !cancelled && !/vigente/.test(asked)) missing.push(`${lost} cancelado`);
+      return missing.join(', ') || undefined;
+    }
+    // Only the totals came: what they do not count is a payment, a transfer, payroll or cancelled.
+    if (kindless.length < 3) return;
+    const left = query.total - query.sums.reduce((sum, { count }) => sum + count, 0);
+    const said = [...spoken.matchAll(new RegExp(`${number} (?:\\p{L}+ ){0,3}cancelad`, 'gu'))].map(
+      ({ groups }) => spokenCount(groups!.count!),
+    );
+    if (cancelled && !said.length) return;
+    const rest = left - Math.max(0, ...said);
+    return rest > 0
+      ? `${rest} that the totals count neither as ingreso nor as egreso in force`
+      : undefined;
+  };
   const summary = () =>
     [...queries.values()]
       .map((query) => {
@@ -557,10 +641,11 @@ export function createReceiptCounts() {
       pictured = true;
     },
     hear(text?: string | null) {
-      const asked = fold(text ?? '');
-      narrowed ||= conditions.test(asked);
-      for (const { count } of claimsOf(asked, new Set())) given.add(count);
-      for (const [, count] of asked.matchAll(/(?<!\p{L})l[oa]s (\d{1,4})(?![\d.,])/gu))
+      const said = fold(text ?? '');
+      asked += `\n${said}`;
+      narrowed ||= conditions.test(said);
+      for (const { count } of claimsOf(said, new Set())) given.add(count);
+      for (const [, count] of said.matchAll(/(?<!\p{L})l[oa]s (\d{1,4})(?![\d.,])/gu))
         given.add(Number(count));
     },
     read(tool: string, text: string) {
@@ -622,15 +707,26 @@ export function createReceiptCounts() {
       presentation?: Presentation,
       { retry = false }: { retry?: boolean } = {},
     ): { text: string; presentation?: Presentation; blocked?: boolean } {
-      const found = wrong(
-        [text, presentation ? presentationText(presentation) : ''].filter(Boolean).join('\n\n'),
-      );
-      if (!found.length) return { text, presentation };
-      if (retry && !warned) {
-        warned = true;
+      const full = [text, presentation ? presentationText(presentation) : '']
+        .filter(Boolean)
+        .join('\n\n');
+      const found = wrong(full);
+      if (!found.length) {
+        // Its numbers are right, so it goes back once at most and is never left out.
+        const missing = retry && !completed && unnamed(full);
+        if (!missing) return { text, presentation };
+        completed = true;
         throw new MessageRejectedError(
           'receipt_count',
-          `Not sent: the lookups of this turn do not count ${found.map(({ written }) => `«${written}»`).join(', ')}. They count: ${summary()}. Correct the number of receipts, make the parts add up to their whole, keep the rest of the answer, and do not mention this check.`,
+          `Not sent: this answer gives the whole and tells it apart, but leaves out ${missing}. The lookup counts: ${summary()}. Send the same answer with that group named beside the others, or, if the lookup does not say what those receipts are, say how many there are and that it does not say. ${unseen}`,
+        );
+      }
+      if (retry && !warned) {
+        warned = true;
+        completed = true;
+        throw new MessageRejectedError(
+          'receipt_count',
+          `Not sent: the lookups of this turn do not count ${found.map(({ written }) => `«${written}»`).join(', ')}. They count: ${summary()}. Correct the number of receipts, make the parts add up to their whole, and keep the rest of the answer. ${unseen}`,
         );
       }
       return {
