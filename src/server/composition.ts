@@ -1032,6 +1032,8 @@ async function initializeApplication(
       if (event.type === 'tool_end') captureAnalytics(toolUsed(event));
       adapters.observe?.(turnId, event);
     },
+    timed: (turnId, steps) =>
+      console.info(JSON.stringify({ event: 'turn_steps', turnId, ...steps })),
   });
   const speechPreferences = createPreferencesStore(pool, ownerId);
   const speechProvider = ledger.speech(adapters.speech);

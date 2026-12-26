@@ -57,6 +57,7 @@ import { modelImageBudget, modelImageBytes, modelImageTypes } from '../shared/mo
 import { currentUserTime, localResultTimes } from './time-context.ts';
 import { connectedTools, mcpNamespaces, nodTools, normalizePresentationInput } from './tools.ts';
 import type { ReplyDelivery, Turn } from './turn.ts';
+import { toolStepName, turnSteps, type TurnSteps } from './turn-steps.ts';
 import type { ExecutionScope, WorkspaceCommandRecord } from '../shared/execution.ts';
 import type { MemoryBrief } from '../ports/memory-recall.ts';
 import { delimit } from './untrusted.ts';
@@ -306,6 +307,8 @@ export function createAgentRuntime(dependencies: {
   redactError?(text: string): string;
   redactCommand?(text: string): string;
   observe?(turnId: string, event: RuntimeObservation): void;
+  /** Receives how long each step of a turn took, without any text of the conversation. */
+  timed?(turnId: string, steps: TurnSteps): void;
   keepWarm?(threadId: string): Promise<boolean>;
   prepareMemory?(
     context: RuntimeContext,
@@ -350,6 +353,8 @@ export function createAgentRuntime(dependencies: {
       finished = resolve;
     });
     let browsed = false;
+    const timing = turnSteps();
+    const modelTiming = timing.model();
     let session: AgentSession | undefined;
     let status: RuntimeResult['status'] = 'succeeded';
     let waitingForUser = false;
@@ -502,10 +507,15 @@ export function createAgentRuntime(dependencies: {
         (sameTarget && restates(trimmed, lastReply) && (!visual || visual === lastPresentation))
       )
         return { delivered: false, presentation: outcome };
-      if (handoff) await context.reply(trimmed, id, replyToMessageId, presentation, true);
+      const send = (...message: Parameters<typeof context.reply>) =>
+        timing.reply(
+          () => context.reply(...message),
+          (error) => (error instanceof MessageRejectedError ? error.reason : 'failed'),
+        );
+      if (handoff) await send(trimmed, id, replyToMessageId, presentation, true);
       else
         try {
-          await context.reply(trimmed, id, replyToMessageId, presentation);
+          await send(trimmed, id, replyToMessageId, presentation);
         } catch (error) {
           if (needsLookup(error)) returned ??= [trimmed, undefined, replyToMessageId, presentation];
           throw error;
@@ -754,7 +764,12 @@ export function createAgentRuntime(dependencies: {
           output?: unknown;
           error?: string;
           failure?: MessageFailure;
-        }) =>
+        }) => {
+          const durationMs = performance.now() - started;
+          timing.tool(toolStepName(name, params), durationMs, fields.status, {
+            ...(source === execution ? {} : { child: true as const }),
+            ...(nested ? { nested: true as const } : {}),
+          });
           observe({
             execution: source,
             type: 'tool_end',
@@ -762,8 +777,9 @@ export function createAgentRuntime(dependencies: {
             name,
             ...fields,
             finishedAt: new Date().toISOString(),
-            durationMs: performance.now() - started,
+            durationMs,
           });
+        };
         observe({
           execution: source,
           type: 'tool_start',
@@ -1315,6 +1331,7 @@ export function createAgentRuntime(dependencies: {
         }, childTimeoutMs);
         childTimer.unref?.();
         await context.emit('agent_start', title, { execution: source });
+        const childTiming = timing.model(true);
         let child: AgentSession | undefined;
         try {
           child = await agent.open({
@@ -1360,6 +1377,7 @@ export function createAgentRuntime(dependencies: {
             },
             onEvent: (event) => {
               countUsage(event);
+              childTiming.event(event);
               if (event.type === 'message_start') {
                 draftText = '';
                 draftFresh = true;
@@ -1409,6 +1427,7 @@ export function createAgentRuntime(dependencies: {
           completed = true;
         } finally {
           clearTimeout(childTimer);
+          childTiming.cut();
           if (child) children.delete(child);
           await Promise.resolve()
             .then(() => child?.dispose())
@@ -1607,6 +1626,7 @@ export function createAgentRuntime(dependencies: {
           }),
         onEvent: (event) => {
           countUsage(event);
+          modelTiming.event(event);
           if (
             finalDelivered &&
             ['message_start', 'text_delta', 'thinking', 'message_end', 'final'].includes(event.type)
@@ -1787,6 +1807,7 @@ export function createAgentRuntime(dependencies: {
           waitingReplyTo = undefined;
         }
       };
+      timing.prepared();
       const prompting = session!.prompt(
         audio
           ? instruct(firstInstruction(nativeContext, resumed && !compact, omitted, analysis))
@@ -1813,6 +1834,7 @@ export function createAgentRuntime(dependencies: {
         finalText = '';
         taskResult = '';
         let late = false;
+        timing.correcting(true);
         const timer = setTimeout(
           () => {
             if (requestRevision !== revision || lastReply !== delivered) return;
@@ -1840,6 +1862,8 @@ export function createAgentRuntime(dependencies: {
           contextExhausted = false;
         } finally {
           clearTimeout(timer);
+          modelTiming.cut();
+          timing.correcting(false);
         }
       }
       if (returned && speaks && status === 'succeeded' && !stopped) await deliverChecked(returned);
@@ -1930,6 +1954,22 @@ export function createAgentRuntime(dependencies: {
       } finally {
         await Promise.allSettled([...activeToolCalls]);
         activeTurns.delete(context.turnId);
+        modelTiming.cut();
+        if (!screened)
+          try {
+            dependencies.timed?.(
+              context.turnId,
+              timing.finish(
+                waitingForUser
+                  ? 'waiting'
+                  : completed
+                    ? 'succeeded'
+                    : signal.aborted
+                      ? 'cancelled'
+                      : 'failed',
+              ),
+            );
+          } catch {}
         if (!screened)
           await context
             .emit(
