@@ -252,7 +252,7 @@ Ejecutado con pruebas por Laura. Validado por Santi en laboratorio con modelo re
 - **Sin cubrir:** el tope de consultas no corta un borrador lento.
 
 ## Cuentas que suman, sentido de la deuda y sistema contable lento (paquete 23, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+Ejecutado con pruebas y modelo simulado por Laura. Probado por Santi con modelo real, junto con el paquete 24: puntos 1 a 6 cumplidos. Instalado en el Nod el 25-dic-2026 a las 19:20 de México, con un corte de 14.7 segundos; la reversa no se ensayó. Medido por Santi: conteo falso 0 de 7 y sistema contable congelado en 12.7 y 18.2 segundos. Quedó abierto que el freno de estado de pago degradó 1 de 5 respuestas; se corrige en el paquete 25.
 
 - **Las partes suman el total** (`src/server/receipt-counts.ts`): «14 comprobantes: 9 ingresos, 3 notas de crédito y 1 recibo de pago» suma 13 y vuelve al modelo. También se compara cada parte por tipo, estado y moneda con lo consultado. Antes cada número se revisaba solo y pasaba si coincidía con algún grupo: 9 eran los ingresos vigentes.
 - **Quién le debe a quién** (`src/server/debt-direction.ts`): lo decide el sentido que Core declara en el saldo, no el modelo. Una frase o el nombre de un dato en una tarjeta que lo invierte se escribe al derecho con la misma cifra, sin gastar otra vuelta al modelo. Aplica a texto, tarjeta y audio.
@@ -264,10 +264,21 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Pendiente de decidir:** en una factura con complemento informado y sin aplicar, el ERP muestra el saldo en libros y Core dice «no se sabe». Propuesta sin construir: que los dos digan el saldo en libros y el importe informado sin aplicar.
 
 ## Tiempo de cada paso de una respuesta (paquete 24, 2026-12-25)
-Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+Ejecutado con pruebas y modelo simulado por Laura. Probado por Santi con modelo real, junto con el paquete 23: puntos 1 a 6 cumplidos. Instalado en el Nod el 25-dic-2026 a las 19:20 de México, con un corte de 14.7 segundos; la reversa no se ensayó. El escenario L3 promedió 14.1 segundos.
 
 - **Qué deja** (`src/runtime/turn-steps.ts`): un renglón por turno en el registro del servidor, `{"event":"turn_steps",…}`, con el total, cuántas correcciones hubo y la lista de pasos: preparación, cada vuelta del modelo, cada herramienta y cada entrega de la respuesta.
 - **Cómo se lee:** `at` es en qué milisegundo del turno empezó el paso y `ms` cuánto duró. `firstMs` es lo que el modelo tardó en empezar a contestar; el resto es lo que tardó en razonar y escribir. Una entrega devuelta dice qué freno la devolvió. Los pasos se pueden encimar, así que no se suman.
 - **Sin texto de la conversación:** solo nombres de modelo y herramienta, cantidades de tokens, tiempos y resultados. Nunca la pregunta, la respuesta, los parámetros ni lo leído.
 - **Sin cubrir:** lo que el mensaje espera antes de que empiece el turno, las llamadas de voz en vivo y el detalle de lo que tarda Core por dentro. Un turno de más de 200 pasos dice cuántos dejó fuera.
 - **No cambia ningún tope de tiempo.** El corte del primer borrador espera la medición de Santi.
+
+## Estado de pago conocido, tarjetas en español y día de México (paquete 25, 2026-12-25)
+Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente, sin instalar y sin ver con un modelo real.
+
+- **Un estado que Core sí dio** (`src/server/payment-state.ts`): si la consulta trae una factura «Pagado en parte» y otras de estado desconocido, una frase cierta sobre la primera se devolvía cuando las otras aparecían cerca, o cuando el renglón llevaba dos puntos. Ya no. Lo que sí se detiene sigue igual: afirmar o negar el pago de una factura cuyo estado no se conoce.
+- **Qué se le dice al modelo al devolver:** los datos leídos de cada comprobante (estado, total, pagado y saldo pendiente), con la orden de afirmarlos y no llamarlos desconocidos. Solo los de estado desconocido se contestan como «no se sabe». También se le pide no mencionar la revisión.
+- **Medición:** de 36,000 redacciones ciertas armadas por combinación, antes se devolvían 21,530 y ahora 0. De las falsas probadas, no pasa ninguna que antes se detuviera.
+- **Notas de tarjeta en inglés** (`src/server/card-language.ts`, `src/runtime/tools.ts`): la frase la redactó el modelo; no hay texto fijo en inglés. La herramienta ahora pide los textos de la tarjeta en el idioma de la conversación. Si la respuesta va en español y la nota trae una frase en inglés, regresa una sola vez para traducirla. Si el modelo insiste, sale como está.
+- **Sin cubrir en las notas:** frases muy cortas («Current receipts only»), títulos, etiquetas y celdas. Ahí solo queda la instrucción al modelo.
+- **El día de la persona** (`src/shared/date-locale.ts`, `src/runtime/time-context.ts`, `src/runtime/prompt.ts`): «hoy», las horas de los mensajes anteriores y las de tareas van en la zona guardada de la persona. Si no hay, en `America/Mexico_City`. Antes el modelo recibía la hora UTC, y desde las 18:00 de México decía el día siguiente. Aplica también a memoria, historial, límites de gasto, reportes, horas de silencio y primer resumen.
+- **Costo:** quien no tenga zona guardada y viva fuera del centro de México verá la hora de México hasta que guarde la suya.

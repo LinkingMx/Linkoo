@@ -1,3 +1,5 @@
+export const homeTimeZone = 'America/Mexico_City';
+
 export function localeRegion(value: string | null | undefined) {
   if (!value) return null;
   try {
@@ -75,4 +77,8 @@ export function localTimestamp(timeZone: string, at: Date) {
   );
   const offset = parts.timeZoneName === 'GMT' ? '+00:00' : parts.timeZoneName!.slice(3);
   return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}${offset}`;
+}
+
+export function localDate(timeZone: string | null | undefined, at = new Date()) {
+  return localTimestamp(timeZone || homeTimeZone, at).slice(0, 10);
 }

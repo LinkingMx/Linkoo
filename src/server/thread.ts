@@ -51,6 +51,7 @@ import { createCoreTotals } from './core-totals.ts';
 import { createDebtDirection } from './debt-direction.ts';
 import { createPaymentStates } from './payment-state.ts';
 import { createReceiptCounts } from './receipt-counts.ts';
+import { createCardLanguage } from './card-language.ts';
 import { createWrittenSources, spokenAddresses } from './written-sources.ts';
 import { delta, refresh, turnSettled, working } from './events.ts';
 import { plainSpeechText } from './speech-text.ts';
@@ -76,7 +77,12 @@ import {
 } from '../ports/agent.ts';
 import { isMessageReaction, reactionEmoji } from '../shared/emoji.ts';
 import { defaultPreferences, isQuietTime } from './preferences.ts';
-import { formattingLocale, timeZoneRegion } from '../shared/date-locale.ts';
+import {
+  formattingLocale,
+  homeTimeZone,
+  localTimestamp,
+  timeZoneRegion,
+} from '../shared/date-locale.ts';
 import type { AgentReactionInput } from './agent-reactions.ts';
 import type { ChatConfirmationInput, ChatConfirmationResult } from './approvals.ts';
 import type { WorkConsumers } from './work-admission.ts';
@@ -2278,7 +2284,7 @@ async function loadTurnContext(turn: any, dependencies: ThreadDependencies) {
           .recall(String(turn.prompt ?? ''), history.rows[0]?.createdAt, sourceMessageId)
           .catch(() => [])
       : [];
-  const timeZone: string | undefined = preference?.time_zone || undefined;
+  const timeZone: string = preference?.time_zone || homeTimeZone;
   return {
     sourceMessageId,
     ...source,
@@ -2287,13 +2293,13 @@ async function loadTurnContext(turn: any, dependencies: ThreadDependencies) {
       ...(restarted?.rows[0]?.at ? { contextRestart: restarted.rows[0].at.toISOString() } : {}),
       firstConversationTurn: source.firstConversationTurn,
       timeZone,
-      locale: preference?.locale || formattingLocale(timeZone ? timeZoneRegion(timeZone) : null),
+      locale: preference?.locale || formattingLocale(timeZoneRegion(timeZone)),
       hourCycle: preference?.hour_cycle || defaultPreferences.hourCycle,
       notificationRule: preference?.notification_rule ?? defaultPreferences.notificationRule,
       rules: preference?.rules ?? defaultPreferences.rules,
       quietHours: isQuietTime({
         ...defaultPreferences,
-        timeZone: timeZone ?? null,
+        timeZone,
         quietHoursEnabled: preference?.quiet_hours_enabled ?? defaultPreferences.quietHoursEnabled,
         quietStart: preference?.quiet_start ?? defaultPreferences.quietStart,
         quietEnd: preference?.quiet_end ?? defaultPreferences.quietEnd,
@@ -2315,7 +2321,7 @@ async function loadTurnContext(turn: any, dependencies: ThreadDependencies) {
             approvals: approvals.rows.map(({ title, status, createdAt }) => ({
               title,
               status,
-              createdAt: createdAt.toISOString(),
+              createdAt: localTimestamp(timeZone, createdAt),
             })),
           }
         : {}),
@@ -2582,6 +2588,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
   const totals = createCoreTotals();
   const counts = createReceiptCounts();
   const debts = createDebtDirection();
+  const language = createCardLanguage();
   let written: ReturnType<typeof createWrittenSources> | undefined;
   const post = async (
     text: string,
@@ -2599,6 +2606,7 @@ async function executeTurn(turn: any, dependencies: ThreadDependencies) {
     ({ text, presentation } = debts.review(text, presentation));
     ({ text, presentation } = totals.review(text, presentation));
     if (written) ({ text, presentation } = written.review(text, presentation, { retry }));
+    if (retry) language.review(text, presentation);
     const postedFor = sourceMessageId;
     let plain = !attachments.length && !presentation;
     const created = new Map<string, Artifact>();

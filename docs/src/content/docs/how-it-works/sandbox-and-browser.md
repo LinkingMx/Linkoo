@@ -101,13 +101,13 @@ The CLI then runs with an environment built from scratch: a fixed `PATH`, a priv
 
 The browser is a separate trusted container. It doesn't share mounts or a network namespace with the workspace. The server drives Vercel Labs [agent-browser](https://github.com/vercel-labs/agent-browser) over a persistent multiplexed stdin bridge to a private Unix socket.
 
-| Setting    | Value                                                                   |
-| ---------- | ----------------------------------------------------------------------- |
-| Display    | One headed Chromium on a private 1920x1080 virtual display              |
-| Viewport   | 1440x900, with Noto fonts and software WebGL                            |
-| Time zone  | The owner's saved IANA time zone, or UTC when unknown or invalid        |
-| Language   | The owner's formatting locale, such as en-GB, sent as `Accept-Language` |
-| HTTP cache | Under `/tmp`, outside the owner's profile                               |
+| Setting    | Value                                                                         |
+| ---------- | ----------------------------------------------------------------------------- |
+| Display    | One headed Chromium on a private 1920x1080 virtual display                    |
+| Viewport   | 1440x900, with Noto fonts and software WebGL                                  |
+| Time zone  | The owner's saved IANA time zone, or `America/Mexico_City` when none is saved |
+| Language   | The owner's formatting locale, such as en-GB, sent as `Accept-Language`       |
+| HTTP cache | Under `/tmp`, outside the owner's profile                                     |
 
 ### One browser, a tab per session
 

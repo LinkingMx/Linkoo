@@ -454,6 +454,7 @@ export const messageFailures = [
   'other_receipt_figure',
   'receipt_count',
   'unread_link',
+  'card_language',
   'unknown_payment',
   'delivery',
 ] as const;

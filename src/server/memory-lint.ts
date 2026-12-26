@@ -1,3 +1,4 @@
+import { localDate } from '../shared/date-locale.ts';
 import { archive, areaEntries, areas, pathOf, same, type Entry, type Tree } from './memory-tree.ts';
 
 const staleMs = 60 * 86_400_000;
@@ -5,11 +6,12 @@ const rank = (entry: Entry) => (entry.origin === 'stated' ? 2 : 1);
 const better = (a: Entry, b: Entry) =>
   rank(a) - rank(b) || a.sources.length - b.sources.length || a.updated.localeCompare(b.updated);
 
-export function repair(tree: Tree, now: Date) {
+export function repair(tree: Tree, now: Date, timeZone?: string | null) {
   const iso = now.toISOString();
+  const today = localDate(timeZone, now);
   let changes = 0;
   for (const entry of [...tree.entries]) {
-    if (entry.expires && entry.expires < iso.slice(0, 10)) archive(tree, entry, 'expired', iso);
+    if (entry.expires && entry.expires < today) archive(tree, entry, 'expired', iso);
     else if (
       entry.origin === 'inferred' &&
       (!entry.fact || entry.fact.kind === 'plan') &&

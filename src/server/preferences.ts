@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Pool, PoolClient } from 'pg';
+import { homeTimeZone } from '../shared/date-locale.ts';
 import { isSpeechVoiceId } from '../shared/speech.ts';
 import { voiceLiveVoices } from '../shared/voice-live.ts';
 import { snapshotAnalytics, type CaptureAnalytics } from './analytics.ts';
@@ -58,7 +59,7 @@ function clock(timeZone: string) {
 }
 export function isQuietTime(preferences: QuietHours, now = new Date()) {
   if (!preferences.quietHoursEnabled) return false;
-  const current = clock(preferences.timeZone ?? 'UTC').format(now);
+  const current = clock(preferences.timeZone ?? homeTimeZone).format(now);
   const { quietStart, quietEnd } = preferences;
   return (
     quietStart !== quietEnd &&

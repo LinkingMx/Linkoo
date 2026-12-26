@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import type { MemoryCurator } from '../ports/memory-curator.ts';
 import type { RuntimeContext } from '../ports/agent.ts';
 import type { MemoryBrief } from '../ports/memory-recall.ts';
+import { homeTimeZone, localDate, localTimestamp } from '../shared/date-locale.ts';
 import type { MemoryService } from './memory.ts';
 import { createHistorySearch } from './history.ts';
 import { unsafe } from './memory-tree.ts';
@@ -78,7 +79,7 @@ export function createMemoryRecall(options: {
     )
       return;
     const view = await options.memory.view();
-    const today = new Date().toISOString().slice(0, 10);
+    const today = localDate(context.timeZone);
     const notes = view.notes.filter(
       (note) => (!note.expires || note.expires >= today) && !unsafe(note.text),
     );
@@ -144,7 +145,7 @@ export function createMemoryRecall(options: {
           id: message.id,
           role: message.role,
           text: message.text.slice(0, 1200),
-          at: message.created_at.toISOString(),
+          at: localTimestamp(context.timeZone ?? homeTimeZone, message.created_at),
           shortened: message.shortened || message.text.length > 1200,
         });
       }

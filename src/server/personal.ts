@@ -350,12 +350,13 @@ export function createPersonalService(dependencies: PersonalDependencies) {
     app.get('/api/memory', memoryView);
     app.get('/api/memory/export', async (_request, reply) => {
       const now = new Date();
+      const { timeZone } = await preferences.get();
       return reply
         .header('Content-Type', 'text/markdown; charset=utf-8')
         .header('Cache-Control', 'private, no-store')
         .header('X-Content-Type-Options', 'nosniff')
-        .header('Content-Disposition', `attachment; filename="${memoryFileName(now)}"`)
-        .send(memoryMarkdown(await memoryView(), now));
+        .header('Content-Disposition', `attachment; filename="${memoryFileName(now, timeZone)}"`)
+        .send(memoryMarkdown(await memoryView(), now, timeZone));
     });
     app.patch('/api/memory', (request) => changed(memory?.settings(request.body)));
     app.post('/api/memory/notes', (request) => changed(memory?.add(request.body), 'save'));

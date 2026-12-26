@@ -23,6 +23,7 @@ import {
 } from './owner-instructions.ts';
 
 import { createTrustReview } from './trust-review.ts';
+import { homeTimeZone } from '../shared/date-locale.ts';
 import { startsCoreLink } from './core-figures.ts';
 
 export type TrustReason = 'background' | 'schedule' | 'unrequested' | 'rule';
@@ -111,7 +112,7 @@ export function createTrust(options: {
           ? await recentOwnerWords(pool, ownerId, turn.threadId, origin.messageIds, origin.taskId)
           : undefined;
       const words: TrustWords = {
-        timeZone: preferences?.time_zone ?? 'UTC',
+        timeZone: preferences?.time_zone ?? homeTimeZone,
         ...said?.words,
         ...(origin.source === 'schedule' && instruction
           ? {

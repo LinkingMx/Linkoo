@@ -2842,7 +2842,7 @@ test(
             [],
           );
           assert.equal(reviews.at(-1)?.userMessages.at(-1).text, 'Summarise my inbox.');
-          assert.equal(reviews.at(-1)?.timeZone, 'UTC');
+          assert.equal(reviews.at(-1)?.timeZone, 'America/Mexico_City');
           await db.pool.query(
             "UPDATE preferences SET time_zone='Europe/Madrid' WHERE owner_id=$1",
             [ownerId],

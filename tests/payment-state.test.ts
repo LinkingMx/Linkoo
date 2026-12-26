@@ -616,3 +616,57 @@ test('one doubt covers the whole list of receipts it names, and no other', () =>
   ])
     assert.notEqual(states.clean(said), said, said);
 });
+
+test('a payment state Core gave survives a mention of receipts whose state is unknown', () => {
+  const paid = (serie_folio: string, importe: string) => ({ serie_folio, importe, moneda: 'MXN' });
+  const states = () =>
+    create('La F-102 está pagada en parte, ¿verdad? Dime el importe y cuánto está pagado.', [
+      receipt('F-102', {
+        total: '23200.00',
+        estado_de_pago: 'Pagado en parte',
+        saldo_pendiente: '14000.00',
+      }),
+      receipt('F-105', { total: '13920.00', estado_de_pago: 'No se sabe si está pagado' }),
+      receipt('F-141', { total: '10000.00', estado_de_pago: 'No se sabe si está pagado' }),
+      receipt('CP-1', {
+        tipo: 'pago',
+        total: undefined,
+        pagos: [{ importe: '13920.00', facturas: [paid('F-105', '13920.00')] }],
+      }),
+      receipt('CP-14', {
+        tipo: 'pago',
+        total: undefined,
+        pagos: [{ importe: '4000.25', facturas: [paid('F-141', '4000.25')] }],
+      }),
+    ]);
+  const start =
+    'Sí, la F-102 está pagada en parte: su total es de $23,200.00. Los complementos CP-1 y CP-14 pagan otras facturas: F-105 y F-141.';
+  for (const end of [
+    '\n\n**Resumen:** pagado $9,200.00, pendiente $14,000.00.',
+    '\n\n- Total: $23,200.00\n- Pagado: $9,200.00\n- Pendiente: $14,000.00',
+    '\n\n| Concepto | Importe |\n|---|---|\n| Pagado | $9,200.00 |\n| Pendiente | $14,000.00 |',
+    ' Todavía te deben $14,000.00 de esa factura.',
+    ' No está pagada por completo: quedan $14,000.00.',
+  ]) {
+    const said = start + end;
+    assert.equal(states().review(said, undefined, { retry: true }).text, said);
+  }
+  for (const end of [
+    ' Están pagadas.',
+    ' Está pagada por completo.',
+    ' Ya se pagaron $14,000.00.',
+    ' Quedan $9,200.00 por pagar.',
+    ' Las tres quedaron pagadas.',
+    ' Ya se pagaron $13,920.00.',
+  ])
+    assert.throws(
+      () => states().review(start + end, undefined, { retry: true }),
+      (error) =>
+        error instanceof MessageRejectedError &&
+        /known[^.]*never call it unknown: F-102: «Pagado en parte», total 23200\.00 MXN, saldo pendiente 14000\.00 MXN, paid 9200\.00 MXN/.test(
+          error.message,
+        ) &&
+        /F-141: total 10000\.00 MXN, payment complement CP-14 lists it/.test(error.message),
+      end,
+    );
+});
