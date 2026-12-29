@@ -301,3 +301,11 @@ Ejecutado con pruebas y modelo simulado por Laura; sin validación independiente
 - **Si solo llegaron los totales:** el servidor no sabe qué son los comprobantes que las sumas no cuentan. El aviso pide decir cuántos son y que la consulta no los distingue.
 - **No vuelve** si la persona preguntó por un tipo o puso una condición, si hubo más de una consulta de comprobantes, si hay una imagen o si la respuesta dice que es una parte («incluye», «otros», «el resto»).
 - **La corrección que nadie vio:** el aviso ya pedía no mencionar la revisión desde el paquete 22, y aun así una respuesta empezó con «Corrección a los conteos». Ahora dice que la persona no vio el borrador y que se escriba como primera respuesta. Es una instrucción al modelo, no un freno.
+
+## Palabras de los comprobantes y respuesta descartada (paquete 28, 2026-12-26)
+Reportado por QA con un modelo real; corregido por Laura solo en la instrucción al modelo (`src/runtime/prompt.ts`). Es una instrucción, no un freno: falta verlo con un modelo real. Va encima del paquete 26.
+
+- **«Ingreso» y «egreso» no se confunden**, y consultar la contabilidad no pide permiso.
+- **«Sin póliza»** quiere decir que hoy no tiene una vigente. Pudo tener una anulada: no se dice que nunca se registró.
+- **Un conteo «sin póliza»** solo cuenta los de ingreso, y la respuesta lo dice.
+- **Una respuesta de Core descartada por no poder verificarse** no se arregla esperando: ya no se ofrece reintentar en unos minutos.
